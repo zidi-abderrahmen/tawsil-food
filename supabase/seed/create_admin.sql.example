@@ -1,0 +1,17 @@
+-- Template only: replace the placeholders before running in the Supabase SQL Editor.
+INSERT INTO public.users (
+    id,
+    nom,
+    prenom,
+    email,
+    role,
+    status
+)
+VALUES (
+    'AUTH_USER_UUID',
+    'ADMIN_LAST_NAME',
+    'ADMIN_FIRST_NAME',
+    'ADMIN_EMAIL',
+    'ADMIN'::public.user_role,
+    'ACTIVE'::public.user_status
+);
