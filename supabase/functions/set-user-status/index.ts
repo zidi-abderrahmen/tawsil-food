@@ -107,6 +107,11 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return jsonResponse(403, { error: "An active ADMIN account is required" });
   }
 
+  const targetUserId = payload.userId;
+  if (nextStatus === "SUSPENDED" && targetUserId === authData.user.id) {
+    return jsonResponse(409, { error: "You cannot suspend your own account" });
+  }
+
   const adminClient = createClient(supabaseUrl, serviceRoleKey, {
     auth: {
       autoRefreshToken: false,
@@ -114,7 +119,6 @@ Deno.serve(async (request: Request): Promise<Response> => {
     },
   });
 
-  const targetUserId = payload.userId;
   const { data: targetProfile, error: targetProfileError } = await adminClient
     .from("users")
     .select("id")
