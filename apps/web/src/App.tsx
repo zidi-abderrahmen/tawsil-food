@@ -190,6 +190,7 @@ function App() {
           '/admin/restaurants',
           '/admin/restaurant-owners',
           '/admin/delivery-accounts',
+          '/admin/orders',
         ].includes(currentPath)
       ) {
         window.history.replaceState(null, '', '/admin')
