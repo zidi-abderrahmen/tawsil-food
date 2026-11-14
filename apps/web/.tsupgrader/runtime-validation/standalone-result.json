@@ -1,0 +1,101 @@
+{
+  "planHash": "77cde91ec45a80e9a240a73c6593c42855ce0e47b215be443fad9ba0235e0216",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-11-14T18:42:15.2993862Z",
+  "retryCount": 0,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 0,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "web-builds",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\n\u003E web@0.0.0 build\n\u003E tsc -b \u0026\u0026 vite build\n\nvite v8.3.8 building client environment for production...\ntransforming...\n\u2713 68 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                   0.66 kB \u2502 gzip:   0.38 kB\ndist/assets/index-BlROkcr0.css   24.71 kB \u2502 gzip:   5.30 kB\ndist/assets/index-Bdez2cCL.js   485.83 kB \u2502 gzip: 134.42 kB\n\n\u2713 built in 250ms\n",
+        "durationMs": 2113
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\n\u003E web@0.0.0 test:edge-functions\n\u003E node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test ../../supabase/functions/create-restaurant-owner/handler.test.mjs\n\n\u2714 rejects a non-ADMIN before attempting account creation (22.060246ms)\n\u2714 reports incomplete creation when restaurant creation and rollback both fail (0.692256ms)\n\u2714 reports incomplete creation when profile creation and rollback both fail (0.473497ms)\n\u2714 reports incomplete creation when rollback throws (0.70007ms)\n\u2139 tests 4\n\u2139 suites 0\n\u2139 pass 4\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 107.584896\n",
+        "durationMs": 306,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "dev-server-serves-home",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!doctype html\u003E\n\u003Chtml lang=\u0022fr\u0022\u003E\n  \u003Chead\u003E\n    \u003Cscript type=\u0022module\u0022\u003Eimport { injectIntoGlobalHook } from \u0022/@react-refresh\u0022;\ninjectIntoGlobalHook(window);\nwindow.$RefreshReg$ = () =\u003E {};\nwindow.$RefreshSig$ = () =\u003E (type) =\u003E type;\u003C/script\u003E\n\n    \u003Cscript type=\u0022module\u0022 src=\u0022/@vite/client\u0022\u003E\u003C/script\u003E\n\n    \u003Cmeta charset=\u0022UTF-8\u0022 /\u003E\n    \u003Clink rel=\u0022icon\u0022 type=\u0022image/svg\u002Bxml\u0022 href=\u0022/favicon.svg\u0022 /\u003E\n    \u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1.0\u0022 /\u003E\n    \u003Cmeta name=\u0022theme-color\u0022 content=\u0022#f7f8fa\u0022 /\u003E\n    \u003Cmeta\n      name=\u0022description\u0022\n      content=\u0022Espace professionnel TawsilFood pour l\u0027administration et les restaurants.\u0022\n    /\u003E\n    \u003Ctitle\u003ETawsilFood | Espace professionnel\u003C/title\u003E\n  \u003C/head\u003E\n  \u003Cbody\u003E\n    \u003Cdiv id=\u0022root\u0022\u003E\u003C/div\u003E\n    \u003Cscript type=\u0022module\u0022 src=\u0022/src/main.tsx\u0022\u003E\u003C/script\u003E\n  \u003C/body\u003E\n\u003C/html\u003E\n\n--- server output ---\n\n\u003E web@0.0.0 dev\n\u003E vite --host 127.0.0.1\n\n\n  VITE v8.3.8  ready in 138 ms\n\n  \u279C  Local:   http://127.0.0.1:5173/\n",
+        "durationMs": 369
+      }
+    ],
+    "executions": [
+      {
+        "source": "web-builds",
+        "resolvedExecutable": "/home/abdo/.nvm/versions/node/v24.15.0/bin/npm",
+        "args": [
+          "run",
+          "build"
+        ],
+        "cwd": "/home/abdo/Documents/DSI-3.2/Projet-d\u0027Int\u00E9gration/tawsil-food/apps/web",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux"
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "/home/abdo/.nvm/versions/node/v24.15.0/bin/npm",
+        "args": [
+          "run",
+          "test:edge-functions"
+        ],
+        "cwd": "/home/abdo/Documents/DSI-3.2/Projet-d\u0027Int\u00E9gration/tawsil-food/apps/web",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux"
+      },
+      {
+        "source": "dev-server-serves-home",
+        "resolvedExecutable": "/home/abdo/.nvm/versions/node/v24.15.0/bin/npm",
+        "args": [
+          "run",
+          "dev",
+          "--",
+          "--host",
+          "127.0.0.1"
+        ],
+        "cwd": "/home/abdo/Documents/DSI-3.2/Projet-d\u0027Int\u00E9gration/tawsil-food/apps/web",
+        "env": {},
+        "prependPath": [],
+        "platform": "linux"
+      }
+    ]
+  }
+}
