@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import AdminArea from './admin/AdminArea'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './App.css'
 
@@ -60,11 +61,18 @@ function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured)
   const [profileResult, setProfileResult] = useState<ProfileResult | null>(null)
+  const [currentPath, setCurrentPath] = useState(() => window.location.pathname)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [signInError, setSignInError] = useState('')
   const [signInPending, setSignInPending] = useState(false)
   const [signOutError, setSignOutError] = useState('')
+
+  useEffect(() => {
+    const handlePopState = () => setCurrentPath(window.location.pathname)
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
 
   useEffect(() => {
     const client = supabase
@@ -163,7 +171,6 @@ function App() {
     if (!destination) return
 
     const enforceRoleRoute = () => {
-      const currentPath = window.location.pathname
       const isInRoleArea =
         profile.role === 'ADMIN'
           ? currentPath === '/admin' || currentPath.startsWith('/admin/')
@@ -171,13 +178,28 @@ function App() {
 
       if (!isInRoleArea) {
         window.history.replaceState(null, '', destination)
+        setCurrentPath(destination)
+        return
+      }
+
+      if (
+        profile.role === 'ADMIN' &&
+        !['/admin', '/admin/users', '/admin/restaurants'].includes(currentPath)
+      ) {
+        window.history.replaceState(null, '', '/admin')
+        setCurrentPath('/admin')
       }
     }
 
     enforceRoleRoute()
-    window.addEventListener('popstate', enforceRoleRoute)
-    return () => window.removeEventListener('popstate', enforceRoleRoute)
-  }, [profileResult, session])
+  }, [currentPath, profileResult, session])
+
+  const navigate = (path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, '', path)
+    }
+    setCurrentPath(path)
+  }
 
   const handleSignIn = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -387,6 +409,20 @@ function App() {
     )
   }
 
+  if (profile.role === 'ADMIN') {
+    const displayName = [profile.prenom, profile.nom].filter(Boolean).join(' ')
+    return (
+      <AdminArea
+        displayName={displayName}
+        email={session.user.email ?? ''}
+        currentPath={currentPath}
+        signOutError={signOutError}
+        onNavigate={navigate}
+        onSignOut={handleSignOut}
+      />
+    )
+  }
+
   const displayName = [profile.prenom, profile.nom].filter(Boolean).join(' ')
   const areaName = roleName(profile.role)
 
@@ -409,7 +445,7 @@ function App() {
       </header>
       <main className="workspace-main">
         <p className="eyebrow">Espace {areaName}</p>
-        <h1>{profile.role === 'ADMIN' ? 'Administration' : 'Espace Restaurant'}</h1>
+        <h1>Espace Restaurant</h1>
         <p className="workspace-intro">
           Votre session est active et votre accès est vérifié par votre rôle.
         </p>
