@@ -1,0 +1,20 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml:1:1-3:12
+INJECTED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml:1:1-3:12
+	package
+		INJECTED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml:1:11-69
+uses-permission#android.permission.INTERNET
+ADDED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml:2:5-67
+	android:name
+		ADDED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml:2:22-64
+uses-sdk
+INJECTED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml
+INJECTED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/abdo/Documents/DSI-3.2/Projet-d'Intégration/tawsil-food/apps/android/core/auth/src/main/AndroidManifest.xml
