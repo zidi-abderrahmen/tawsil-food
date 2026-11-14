@@ -1,0 +1,208 @@
+package com.ia.tawsilfood.auth
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
+
+private sealed interface AuthScreenState {
+    data object Loading : AuthScreenState
+    data object ConfigurationMissing : AuthScreenState
+    data class SignedOut(val error: String? = null) : AuthScreenState
+    data class Account(
+        val profile: UserProfile,
+        val decision: AuthAccessDecision,
+        val error: String? = null,
+    ) : AuthScreenState
+}
+
+@Composable
+fun AuthFlow(
+    appName: String,
+    expectedRole: String,
+) {
+    val repository = remember { SupabaseAuthRepository() }
+    val scope = rememberCoroutineScope()
+    var screenState by remember { mutableStateOf<AuthScreenState>(AuthScreenState.Loading) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+
+    LaunchedEffect(repository, expectedRole) {
+        screenState = if (!repository.isConfigured) {
+            AuthScreenState.ConfigurationMissing
+        } else {
+            try {
+                repository.restoreProfile()?.toAccountState(expectedRole)
+                    ?: AuthScreenState.SignedOut()
+            } catch (error: Exception) {
+                AuthScreenState.SignedOut(error.message ?: "Impossible de vérifier la session.")
+            }
+        }
+    }
+
+    fun signOut() {
+        val previousAccount = screenState as? AuthScreenState.Account
+        screenState = AuthScreenState.Loading
+        scope.launch {
+            screenState = try {
+                repository.signOut()
+                AuthScreenState.SignedOut()
+            } catch (error: Exception) {
+                previousAccount?.copy(error = error.message ?: "La déconnexion a échoué.")
+                    ?: AuthScreenState.SignedOut(error.message ?: "La déconnexion a échoué.")
+            }
+        }
+    }
+
+    fun submitCredentials() {
+        screenState = AuthScreenState.Loading
+        scope.launch {
+            screenState = try {
+                val profile = repository.signIn(email, password)
+                password = ""
+                profile.toAccountState(expectedRole)
+            } catch (error: Exception) {
+                AuthScreenState.SignedOut(error.message ?: "La connexion a échoué.")
+            }
+        }
+    }
+
+    Scaffold { contentPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(appName, style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(8.dp))
+
+            when (val state = screenState) {
+                AuthScreenState.Loading -> {
+                    CircularProgressIndicator()
+                    Spacer(Modifier.height(12.dp))
+                    Text("Vérification de la session…")
+                }
+
+                AuthScreenState.ConfigurationMissing -> {
+                    Text("Configuration Supabase requise")
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "Ajoutez supabase.url et supabase.anonKey dans " +
+                            "apps/android/local.properties, puis reconstruisez l’application. " +
+                            "Utilisez uniquement la clé publique anon.",
+                    )
+                }
+
+                is AuthScreenState.SignedOut -> {
+                    Text(
+                        if (expectedRole == "CLIENT") "Connexion client"
+                        else "Connexion livreur",
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Spacer(Modifier.height(20.dp))
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Adresse e-mail") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine = true,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Mot de passe") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                    )
+                    state.error?.let {
+                        Spacer(Modifier.height(12.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Button(
+                        onClick = ::submitCredentials,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = email.isNotBlank() && password.isNotBlank(),
+                    ) {
+                        Text("Se connecter")
+                    }
+                }
+
+                is AuthScreenState.Account -> {
+                    when (state.decision) {
+                        AuthAccessDecision.ALLOWED -> {
+                            val name = listOf(state.profile.prenom, state.profile.nom)
+                                .filter(String::isNotBlank)
+                                .joinToString(" ")
+                            Text(
+                                "Bienvenue${if (name.isBlank()) "" else ", $name"}",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text("$appName : session active.")
+                        }
+
+                        AuthAccessDecision.WRONG_ROLE ->
+                            Text("Ce compte n’a pas le rôle $expectedRole requis.")
+
+                        AuthAccessDecision.PENDING ->
+                            Text("Votre compte est en attente de validation.")
+
+                        AuthAccessDecision.SUSPENDED ->
+                            Text("Votre compte est suspendu. Contactez un administrateur.")
+
+                        AuthAccessDecision.UNKNOWN_STATUS ->
+                            Text("Le statut de ce compte ne permet pas l’accès.")
+                    }
+                    state.error?.let {
+                        Spacer(Modifier.height(12.dp))
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Button(onClick = ::signOut) {
+                        Text("Se déconnecter")
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun UserProfile.toAccountState(expectedRole: String) =
+    AuthScreenState.Account(
+        profile = this,
+        decision = determineAuthAccess(this, expectedRole),
+    )

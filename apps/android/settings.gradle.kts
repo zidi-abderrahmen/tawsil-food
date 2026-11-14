@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "Tawsil Food"
 include(":app")
 include(":app-delivery")
+include(":core:auth")
