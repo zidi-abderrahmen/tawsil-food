@@ -1,0 +1,312 @@
+.login-screen,
+.setup-screen,
+.message-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(244, 127, 55, 0.14), transparent 34rem),
+    #f7f8fa;
+}
+
+.login-card,
+.setup-card,
+.message-card {
+  width: min(100%, 440px);
+  padding: 40px;
+  border: 1px solid #e8e9ed;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(27, 35, 51, 0.09);
+}
+
+.login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #17212b;
+  font-size: 17px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #ed6b32;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.eyebrow {
+  margin: 32px 0 8px;
+  color: #c85425;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.login-card h1,
+.setup-card h1,
+.message-card h1,
+.workspace-main h1 {
+  margin: 0;
+  color: #17212b;
+  font-size: clamp(29px, 5vw, 36px);
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.login-description,
+.setup-card > p,
+.message-card > p,
+.workspace-intro {
+  margin: 12px 0 0;
+  color: #69737f;
+  font-size: 15px;
+}
+
+.login-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 30px;
+  text-align: left;
+}
+
+.login-form label {
+  margin-top: 7px;
+  color: #303b46;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.login-form input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 13px;
+  border: 1px solid #dfe3e8;
+  border-radius: 9px;
+  background: #fff;
+  color: #17212b;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.login-form input:focus {
+  border-color: #ed6b32;
+  box-shadow: 0 0 0 3px rgba(237, 107, 50, 0.14);
+}
+
+.login-form button,
+.button-secondary {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.login-form button {
+  margin-top: 10px;
+  background: #e85f29;
+  color: #fff;
+  transition: background 140ms ease, transform 140ms ease;
+}
+
+.login-form button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #cf4c1b;
+}
+
+.login-form button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.button-secondary {
+  border: 1px solid #e0e4e9;
+  background: #fff;
+  color: #34404b;
+}
+
+.button-secondary:hover {
+  background: #f5f6f8;
+}
+
+.login-footnote,
+.security-note {
+  margin: 22px 0 0;
+  color: #7a838d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.security-note {
+  padding-top: 15px;
+  border-top: 1px solid #eceef1;
+}
+
+.message {
+  padding: 11px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.message-error {
+  margin: 8px 0;
+  background: #fff0ed;
+  color: #a5341c;
+}
+
+.message-card .button-secondary {
+  margin-top: 22px;
+}
+
+.loading-screen {
+  min-height: 100vh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  color: #69737f;
+}
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #f1d5c8;
+  border-top-color: #e85f29;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.workspace {
+  min-height: 100vh;
+  background: #f7f8fa;
+}
+
+.workspace-header {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 12px clamp(20px, 5vw, 72px);
+  border-bottom: 1px solid #e8e9ed;
+  background: #fff;
+}
+
+.account-controls {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.account-copy {
+  display: grid;
+  gap: 2px;
+  color: #27333e;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.account-role {
+  color: #7a838d;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.workspace-main {
+  width: min(100% - 40px, 1040px);
+  margin: 0 auto;
+  padding: 64px 0;
+}
+
+.workspace-main .eyebrow {
+  margin-top: 0;
+}
+
+.workspace-intro {
+  margin-top: 10px;
+}
+
+.workspace-notice {
+  display: flex;
+  gap: 15px;
+  margin-top: 36px;
+  padding: 23px 24px;
+  border: 1px solid #e8e9ed;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.notice-indicator {
+  width: 10px;
+  height: 10px;
+  flex: 0 0 auto;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #31a56b;
+  box-shadow: 0 0 0 4px #e6f5ed;
+}
+
+.workspace-notice h2 {
+  margin: 0;
+  color: #27333e;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.workspace-notice p {
+  margin: 6px 0 0;
+  color: #69737f;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 560px) {
+  .login-card,
+  .setup-card,
+  .message-card {
+    padding: 28px 23px;
+  }
+
+  .workspace-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 20px;
+  }
+
+  .account-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
