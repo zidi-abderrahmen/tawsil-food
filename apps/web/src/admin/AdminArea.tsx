@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import RestaurantOwnersContent from './RestaurantOwnersContent'
 import RestaurantsContent from './RestaurantsContent'
 import './AdminArea.css'
 
@@ -124,6 +125,12 @@ const adminPages = [
     label: 'Restaurants',
     title: 'Restaurants',
     description: 'Consultez et gérez les restaurants de la plateforme.',
+  },
+  {
+    path: '/admin/restaurant-owners',
+    label: 'Restaurateurs',
+    title: 'Comptes restaurateurs',
+    description: 'Consultez les restaurateurs et créez leur compte avec le restaurant associé.',
   },
 ] as const
 
@@ -879,6 +886,8 @@ function AdminArea({
             <UsersContent currentUserId={currentUserId} />
           ) : activePage.path === '/admin/restaurants' ? (
             <RestaurantsContent />
+          ) : activePage.path === '/admin/restaurant-owners' ? (
+            <RestaurantOwnersContent />
           ) : (
             <section className="admin-placeholder" aria-live="polite">
               <span className="notice-indicator" aria-hidden="true" />
