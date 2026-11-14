@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import RestaurantsContent from './RestaurantsContent'
 import './AdminArea.css'
 
 const orderStatuses = [
@@ -876,6 +877,8 @@ function AdminArea({
             />
           ) : activePage.path === '/admin/users' ? (
             <UsersContent currentUserId={currentUserId} />
+          ) : activePage.path === '/admin/restaurants' ? (
+            <RestaurantsContent />
           ) : (
             <section className="admin-placeholder" aria-live="polite">
               <span className="notice-indicator" aria-hidden="true" />
