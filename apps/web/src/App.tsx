@@ -184,7 +184,12 @@ function App() {
 
       if (
         profile.role === 'ADMIN' &&
-        !['/admin', '/admin/users', '/admin/restaurants'].includes(currentPath)
+        ![
+          '/admin',
+          '/admin/users',
+          '/admin/restaurants',
+          '/admin/restaurant-owners',
+        ].includes(currentPath)
       ) {
         window.history.replaceState(null, '', '/admin')
         setCurrentPath('/admin')
