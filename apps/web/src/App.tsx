@@ -415,6 +415,7 @@ function App() {
       <AdminArea
         displayName={displayName}
         email={session.user.email ?? ''}
+        currentUserId={session.user.id}
         currentPath={currentPath}
         signOutError={signOutError}
         onNavigate={navigate}

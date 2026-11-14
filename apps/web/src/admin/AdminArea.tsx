@@ -28,6 +28,17 @@ type RecentOrder = {
   clientName: string
 }
 
+type AdminUser = {
+  id: string
+  nom: string
+  prenom: string
+  email: string
+  telephone: string | null
+  role: UserRole
+  status: UserStatus
+  createdAt: string | null
+}
+
 type DashboardData = {
   orderCounts: Record<OrderStatus, number>
   userCounts: Record<UserRole, Record<UserStatus, number>>
@@ -42,9 +53,20 @@ type DashboardState =
   | { status: 'error' }
   | { status: 'success'; data: DashboardData }
 
+type UserListState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'success'; users: AdminUser[]; total: number }
+
+type UserActionNotice = {
+  status: 'success' | 'error'
+  message: string
+}
+
 type AdminAreaProps = {
   displayName: string
   email: string
+  currentUserId: string
   currentPath: string
   signOutError: string
   onNavigate: (path: string) => void
@@ -74,6 +96,14 @@ const userStatusLabels: Record<UserStatus, string> = {
   ACTIVE: 'Actifs',
   SUSPENDED: 'Suspendus',
 }
+
+const userStatusNames: Record<UserStatus, string> = {
+  PENDING: 'En attente',
+  ACTIVE: 'Actif',
+  SUSPENDED: 'Suspendu',
+}
+
+const userPageSize = 20
 
 const adminPages = [
   {
@@ -105,8 +135,44 @@ const isCount = (value: unknown): value is number =>
 const isOrderStatus = (value: unknown): value is OrderStatus =>
   typeof value === 'string' && orderStatuses.some((status) => status === value)
 
+const isUserRole = (value: unknown): value is UserRole =>
+  typeof value === 'string' && userRoles.some((role) => role === value)
+
+const isUserStatus = (value: unknown): value is UserStatus =>
+  typeof value === 'string' && userStatuses.some((status) => status === value)
+
 const isMoney = (value: unknown): value is string =>
   typeof value === 'string' && /^\d+(?:\.\d{1,3})?$/.test(value)
+
+function parseAdminUser(value: unknown): AdminUser | null {
+  if (!isRecord(value)) return null
+
+  const createdAt = value.created_at
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.nom !== 'string' ||
+    typeof value.prenom !== 'string' ||
+    typeof value.email !== 'string' ||
+    (value.telephone !== null && typeof value.telephone !== 'string') ||
+    !isUserRole(value.role) ||
+    !isUserStatus(value.status) ||
+    (createdAt !== null &&
+      (typeof createdAt !== 'string' || Number.isNaN(Date.parse(createdAt))))
+  ) {
+    return null
+  }
+
+  return {
+    id: value.id,
+    nom: value.nom,
+    prenom: value.prenom,
+    email: value.email,
+    telephone: value.telephone,
+    role: value.role,
+    status: value.status,
+    createdAt,
+  }
+}
 
 function parseCounts<T extends string>(
   value: unknown,
@@ -338,9 +404,341 @@ function DashboardContent({
   )
 }
 
+function UsersContent({ currentUserId }: { currentUserId: string }) {
+  const [roleFilter, setRoleFilter] = useState<UserRole | 'ALL'>('ALL')
+  const [statusFilter, setStatusFilter] = useState<UserStatus | 'ALL'>('ALL')
+  const [page, setPage] = useState(0)
+  const [retry, setRetry] = useState(0)
+  const [state, setState] = useState<UserListState>({ status: 'loading' })
+  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null)
+  const [actionNotice, setActionNotice] = useState<UserActionNotice | null>(null)
+
+  useEffect(() => {
+    let active = true
+    const loadUsers = async () => {
+      setState({ status: 'loading' })
+      if (!supabase) {
+        setState({ status: 'error' })
+        return
+      }
+
+      try {
+        let query = supabase
+          .from('users')
+          .select('id, nom, prenom, email, telephone, role, status, created_at', {
+            count: 'exact',
+          })
+          .order('created_at', { ascending: false, nullsFirst: false })
+          .order('id', { ascending: true })
+          .range(page * userPageSize, (page + 1) * userPageSize - 1)
+
+        if (roleFilter !== 'ALL') query = query.eq('role', roleFilter)
+        if (statusFilter !== 'ALL') query = query.eq('status', statusFilter)
+
+        const { data, error, count } = await query
+        if (!active) return
+        if (error || !Array.isArray(data) || !isCount(count)) {
+          setState({ status: 'error' })
+          return
+        }
+        if (page > 0 && count <= page * userPageSize) {
+          setPage(Math.max(0, Math.ceil(count / userPageSize) - 1))
+          return
+        }
+
+        const users: AdminUser[] = []
+        for (const row of data) {
+          const user = parseAdminUser(row)
+          if (!user) {
+            setState({ status: 'error' })
+            return
+          }
+          users.push(user)
+        }
+        setState({ status: 'success', users, total: count })
+      } catch {
+        if (active) setState({ status: 'error' })
+      }
+    }
+
+    void loadUsers()
+    return () => {
+      active = false
+    }
+  }, [page, retry, roleFilter, statusFilter])
+
+  const changeUserStatus = async (
+    user: AdminUser,
+    nextStatus: 'ACTIVE' | 'SUSPENDED',
+  ) => {
+    if (updatingUserId) return
+    if (!supabase) {
+      setActionNotice({
+        status: 'error',
+        message: 'Le service de gestion des comptes n’est pas disponible.',
+      })
+      return
+    }
+
+    setUpdatingUserId(user.id)
+    setActionNotice(null)
+    try {
+      const { data, error } = await supabase.functions.invoke('set-user-status', {
+        body: { userId: user.id, status: nextStatus },
+      })
+      if (error) {
+        setActionNotice({
+          status: 'error',
+          message: 'Impossible de modifier le statut. La liste a été actualisée ; réessayez.',
+        })
+        return
+      }
+
+      const response: unknown = data
+      if (
+        !isRecord(response) ||
+        response.userId !== user.id ||
+        response.status !== nextStatus
+      ) {
+        setActionNotice({
+          status: 'error',
+          message: 'La réponse du serveur est invalide. Vérifiez le statut du compte puis réessayez.',
+        })
+        return
+      }
+
+      setActionNotice({
+        status: 'success',
+        message:
+          nextStatus === 'ACTIVE'
+            ? user.status === 'PENDING'
+              ? 'Le compte a été approuvé.'
+              : 'Le compte a été réactivé.'
+            : user.status === 'PENDING' && user.role === 'DELIVERY'
+              ? 'Le compte a été refusé et suspendu.'
+              : 'Le compte a été suspendu.',
+      })
+    } catch {
+      setActionNotice({
+        status: 'error',
+        message: 'Impossible de joindre le service de gestion des comptes. Réessayez.',
+      })
+    } finally {
+      setUpdatingUserId(null)
+      setRetry((current) => current + 1)
+    }
+  }
+
+  const totalPages =
+    state.status === 'success'
+      ? Math.ceil(state.total / userPageSize)
+      : 0
+  const hasFilters = roleFilter !== 'ALL' || statusFilter !== 'ALL'
+
+  return (
+    <section className="admin-users" aria-labelledby="admin-users-title">
+      <div className="admin-users-toolbar">
+        <div className="admin-user-filter">
+          <label htmlFor="admin-user-role">Rôle</label>
+          <select
+            id="admin-user-role"
+            value={roleFilter}
+            onChange={(event) => {
+              const value = event.target.value
+              if (value === 'ALL' || isUserRole(value)) {
+                setRoleFilter(value)
+                setPage(0)
+              }
+            }}
+          >
+            <option value="ALL">Tous les rôles</option>
+            {userRoles.map((role) => (
+              <option value={role} key={role}>{userRoleLabels[role]}</option>
+            ))}
+          </select>
+        </div>
+        <div className="admin-user-filter">
+          <label htmlFor="admin-user-status">Statut</label>
+          <select
+            id="admin-user-status"
+            value={statusFilter}
+            onChange={(event) => {
+              const value = event.target.value
+              if (value === 'ALL' || isUserStatus(value)) {
+                setStatusFilter(value)
+                setPage(0)
+              }
+            }}
+          >
+            <option value="ALL">Tous les statuts</option>
+            {userStatuses.map((status) => (
+              <option value={status} key={status}>{userStatusNames[status]}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {actionNotice && (
+        <p
+          className={`admin-users-notice is-${actionNotice.status}`}
+          role={actionNotice.status === 'error' ? 'alert' : 'status'}
+          aria-live="polite"
+        >
+          {actionNotice.message}
+        </p>
+      )}
+
+      {state.status === 'loading' ? (
+        <div className="admin-users-message" aria-live="polite">
+          <span className="spinner" aria-hidden="true" />
+          <p>Chargement des utilisateurs…</p>
+        </div>
+      ) : state.status === 'error' ? (
+        <div className="admin-users-message">
+          <p className="message message-error" role="alert">
+            Impossible de charger les utilisateurs. Vérifiez la connexion puis réessayez.
+          </p>
+          <button
+            type="button"
+            className="button-secondary"
+            onClick={() => setRetry((current) => current + 1)}
+          >
+            Réessayer
+          </button>
+        </div>
+      ) : state.users.length === 0 ? (
+        <div className="admin-users-message">
+          <p>
+            {hasFilters
+              ? 'Aucun utilisateur ne correspond à ces filtres.'
+              : 'Aucun utilisateur enregistré.'}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="admin-users-table-wrap">
+            <table className="dashboard-table admin-users-table">
+              <thead>
+                <tr>
+                  <th scope="col">Utilisateur</th>
+                  <th scope="col">E-mail</th>
+                  <th scope="col">Téléphone</th>
+                  <th scope="col">Rôle</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Créé le</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {state.users.map((user) => (
+                  <tr key={user.id}>
+                    <th scope="row">{[user.prenom, user.nom].filter(Boolean).join(' ')}</th>
+                    <td>{user.email}</td>
+                    <td>{user.telephone || '—'}</td>
+                    <td>{userRoleLabels[user.role]}</td>
+                    <td>
+                      <span className={`user-status-badge is-${user.status.toLowerCase()}`}>
+                        {userStatusNames[user.status]}
+                      </span>
+                    </td>
+                    <td>
+                      {user.createdAt
+                        ? new Date(user.createdAt).toLocaleDateString('fr-TN')
+                        : '—'}
+                    </td>
+                    <td>
+                      <div className="admin-user-actions">
+                        {user.id === currentUserId ? (
+                          <span className="admin-self-label">Compte connecté</span>
+                        ) : user.status === 'SUSPENDED' ? (
+                          <button
+                            type="button"
+                            className="button-secondary user-action-reactivate"
+                            disabled={updatingUserId !== null}
+                            onClick={() => void changeUserStatus(user, 'ACTIVE')}
+                          >
+                            {updatingUserId === user.id ? 'En cours…' : 'Réactiver'}
+                          </button>
+                        ) : user.status === 'ACTIVE' ? (
+                          <button
+                            type="button"
+                            className="button-secondary user-action-suspend"
+                            disabled={updatingUserId !== null}
+                            onClick={() => void changeUserStatus(user, 'SUSPENDED')}
+                          >
+                            {updatingUserId === user.id ? 'En cours…' : 'Suspendre'}
+                          </button>
+                        ) : (
+                          <>
+                            {user.role === 'DELIVERY' && (
+                              <button
+                                type="button"
+                                className="button-secondary user-action-approve"
+                                disabled={updatingUserId !== null}
+                                onClick={() => void changeUserStatus(user, 'ACTIVE')}
+                              >
+                                {updatingUserId === user.id ? 'En cours…' : 'Approuver'}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="button-secondary user-action-suspend"
+                              disabled={updatingUserId !== null}
+                              onClick={() => void changeUserStatus(user, 'SUSPENDED')}
+                            >
+                              {updatingUserId === user.id
+                                ? 'En cours…'
+                                : user.role === 'DELIVERY'
+                                  ? 'Refuser'
+                                  : 'Suspendre'}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="admin-users-pagination">
+            <span>
+              {state.total === 0
+                ? '0 utilisateur'
+                : `${page * userPageSize + 1}–${Math.min(
+                    (page + 1) * userPageSize,
+                    state.total,
+                  )} sur ${state.total} utilisateurs`}
+            </span>
+            <div>
+              <button
+                type="button"
+                className="button-secondary"
+                disabled={page === 0}
+                onClick={() => setPage((current) => Math.max(0, current - 1))}
+              >
+                Précédent
+              </button>
+              <button
+                type="button"
+                className="button-secondary"
+                disabled={page + 1 >= totalPages}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                Suivant
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
 function AdminArea({
   displayName,
   email,
+  currentUserId,
   currentPath,
   signOutError,
   onNavigate,
@@ -476,6 +874,8 @@ function AdminArea({
               state={dashboardState}
               onRetry={() => setDashboardRetry((retry) => retry + 1)}
             />
+          ) : activePage.path === '/admin/users' ? (
+            <UsersContent currentUserId={currentUserId} />
           ) : (
             <section className="admin-placeholder" aria-live="polite">
               <span className="notice-indicator" aria-hidden="true" />
