@@ -132,6 +132,12 @@ const adminPages = [
     title: 'Comptes restaurateurs',
     description: 'Consultez les restaurateurs et créez leur compte avec le restaurant associé.',
   },
+  {
+    path: '/admin/delivery-accounts',
+    label: 'Livreurs',
+    title: 'Comptes livreurs',
+    description: 'Consultez les livreurs par statut et gérez leur accès à la plateforme.',
+  },
 ] as const
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -412,8 +418,14 @@ function DashboardContent({
   )
 }
 
-function UsersContent({ currentUserId }: { currentUserId: string }) {
-  const [roleFilter, setRoleFilter] = useState<UserRole | 'ALL'>('ALL')
+function UsersContent({
+  currentUserId,
+  fixedRole = 'ALL',
+}: {
+  currentUserId: string
+  fixedRole?: UserRole | 'ALL'
+}) {
+  const [roleFilter, setRoleFilter] = useState<UserRole | 'ALL'>(fixedRole)
   const [statusFilter, setStatusFilter] = useState<UserStatus | 'ALL'>('ALL')
   const [page, setPage] = useState(0)
   const [retry, setRetry] = useState(0)
@@ -546,25 +558,27 @@ function UsersContent({ currentUserId }: { currentUserId: string }) {
   return (
     <section className="admin-users" aria-labelledby="admin-users-title">
       <div className="admin-users-toolbar">
-        <div className="admin-user-filter">
-          <label htmlFor="admin-user-role">Rôle</label>
-          <select
-            id="admin-user-role"
-            value={roleFilter}
-            onChange={(event) => {
-              const value = event.target.value
-              if (value === 'ALL' || isUserRole(value)) {
-                setRoleFilter(value)
-                setPage(0)
-              }
-            }}
-          >
-            <option value="ALL">Tous les rôles</option>
-            {userRoles.map((role) => (
-              <option value={role} key={role}>{userRoleLabels[role]}</option>
-            ))}
-          </select>
-        </div>
+        {fixedRole === 'ALL' && (
+          <div className="admin-user-filter">
+            <label htmlFor="admin-user-role">Rôle</label>
+            <select
+              id="admin-user-role"
+              value={roleFilter}
+              onChange={(event) => {
+                const value = event.target.value
+                if (value === 'ALL' || isUserRole(value)) {
+                  setRoleFilter(value)
+                  setPage(0)
+                }
+              }}
+            >
+              <option value="ALL">Tous les rôles</option>
+              {userRoles.map((role) => (
+                <option value={role} key={role}>{userRoleLabels[role]}</option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="admin-user-filter">
           <label htmlFor="admin-user-status">Statut</label>
           <select
@@ -685,7 +699,7 @@ function UsersContent({ currentUserId }: { currentUserId: string }) {
                                 disabled={updatingUserId !== null}
                                 onClick={() => void changeUserStatus(user, 'ACTIVE')}
                               >
-                                {updatingUserId === user.id ? 'En cours…' : 'Approuver'}
+                                {updatingUserId === user.id ? 'En cours…' : 'Valider'}
                               </button>
                             )}
                             <button
@@ -884,6 +898,8 @@ function AdminArea({
             />
           ) : activePage.path === '/admin/users' ? (
             <UsersContent currentUserId={currentUserId} />
+          ) : activePage.path === '/admin/delivery-accounts' ? (
+            <UsersContent currentUserId={currentUserId} fixedRole="DELIVERY" />
           ) : activePage.path === '/admin/restaurants' ? (
             <RestaurantsContent />
           ) : activePage.path === '/admin/restaurant-owners' ? (
