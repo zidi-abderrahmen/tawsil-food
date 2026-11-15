@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import AdminArea from './admin/AdminArea'
+import RestaurantArea from './restaurant/RestaurantArea'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './App.css'
 
@@ -171,6 +172,24 @@ function App() {
     if (!destination) return
 
     const enforceRoleRoute = () => {
+      const allowedPaths =
+        profile.role === 'ADMIN'
+          ? [
+              '/admin',
+              '/admin/users',
+              '/admin/restaurants',
+              '/admin/restaurant-owners',
+              '/admin/delivery-accounts',
+              '/admin/orders',
+            ]
+          : [
+              '/restaurant',
+              '/restaurant/orders',
+              '/restaurant/profile',
+              '/restaurant/categories',
+              '/restaurant/menu-items',
+            ]
+
       const isInRoleArea =
         profile.role === 'ADMIN'
           ? currentPath === '/admin' || currentPath.startsWith('/admin/')
@@ -183,18 +202,14 @@ function App() {
       }
 
       if (
-        profile.role === 'ADMIN' &&
-        ![
-          '/admin',
-          '/admin/users',
-          '/admin/restaurants',
-          '/admin/restaurant-owners',
-          '/admin/delivery-accounts',
-          '/admin/orders',
-        ].includes(currentPath)
+        !allowedPaths.some(
+          (allowedPath) =>
+            currentPath === allowedPath || currentPath.startsWith(`${allowedPath}/`),
+        )
       ) {
-        window.history.replaceState(null, '', '/admin')
-        setCurrentPath('/admin')
+        const homePath = profile.role === 'ADMIN' ? '/admin' : '/restaurant'
+        window.history.replaceState(null, '', homePath)
+        setCurrentPath(homePath)
       }
     }
 
@@ -432,6 +447,21 @@ function App() {
   }
 
   const displayName = [profile.prenom, profile.nom].filter(Boolean).join(' ')
+
+  if (profile.role === 'RESTAURANT_OWNER') {
+    return (
+      <RestaurantArea
+        displayName={displayName}
+        email={session.user.email ?? ''}
+        currentUserId={session.user.id}
+        currentPath={currentPath}
+        signOutError={signOutError}
+        onNavigate={navigate}
+        onSignOut={handleSignOut}
+      />
+    )
+  }
+
   const areaName = roleName(profile.role)
 
   return (
