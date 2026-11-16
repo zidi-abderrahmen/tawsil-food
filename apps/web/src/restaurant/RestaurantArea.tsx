@@ -21,6 +21,37 @@ type RestaurantNameState =
   | { status: 'success'; id: string; name: string }
   | { status: 'error'; message: string }
 
+const orderStatuses = [
+  'CREATED',
+  'ACCEPTED',
+  'AVAILABLE_FOR_DELIVERY',
+  'ASSIGNED',
+  'PICKED_UP',
+  'DELIVERED',
+  'REJECTED',
+  'CANCELLED',
+] as const
+
+type OrderStatus = (typeof orderStatuses)[number]
+
+type RestaurantDashboardOrder = {
+  id: string
+  status: OrderStatus
+  createdAt: string | null
+  totalPrice: number
+}
+
+type RestaurantDashboardData = {
+  orderCounts: Record<OrderStatus, number>
+  revenue: number
+  recentOrders: RestaurantDashboardOrder[]
+}
+
+type RestaurantDashboardState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'success'; data: RestaurantDashboardData }
+
 const restaurantHomePage = {
   path: '/restaurant',
   label: 'Accueil',
@@ -54,6 +85,275 @@ const restaurantPages = [
     description: 'Gérez les offres, disponibilités et visuels.',
   },
 ] as const
+
+const orderStatusLabels: Record<OrderStatus, string> = {
+  CREATED: 'Créées',
+  ACCEPTED: 'Acceptées',
+  AVAILABLE_FOR_DELIVERY: 'En attente d’un livreur',
+  ASSIGNED: 'Livreur assigné',
+  PICKED_UP: 'Récupérées',
+  DELIVERED: 'Livrées',
+  REJECTED: 'Refusées',
+  CANCELLED: 'Annulées',
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isOrderStatus = (value: unknown): value is OrderStatus =>
+  typeof value === 'string' && orderStatuses.some((status) => status === value)
+
+const parseAmount = (value: unknown): number | null => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  return null
+}
+
+const formatAmount = (value: number) =>
+  `${value.toLocaleString('fr-TN', {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  })} DT`
+
+function RestaurantDashboard({
+  restaurantId,
+}: {
+  restaurantId: string
+}) {
+  const [retry, setRetry] = useState(0)
+  const [state, setState] = useState<RestaurantDashboardState>({
+    status: 'loading',
+  })
+
+  useEffect(() => {
+    let active = true
+
+    const loadDashboard = async () => {
+      setState({ status: 'loading' })
+      if (!supabase) {
+        setState({
+          status: 'error',
+          message: 'Le service du tableau de bord n’est pas disponible.',
+        })
+        return
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from('orders')
+          .select('id, status, created_at, total_price')
+          .eq('restaurant_id', restaurantId)
+          .order('created_at', { ascending: false, nullsFirst: false })
+          .order('id', { ascending: true })
+
+        if (!active) return
+        if (error || !Array.isArray(data)) {
+          setState({
+            status: 'error',
+            message: `Impossible de charger le tableau de bord : ${
+              error?.message ?? 'réponse invalide'
+            }`,
+          })
+          return
+        }
+
+        const orderCounts = Object.fromEntries(
+          orderStatuses.map((status) => [status, 0]),
+        ) as Record<OrderStatus, number>
+        let revenue = 0
+        const orders: RestaurantDashboardOrder[] = []
+
+        for (const row of data) {
+          if (
+            !isRecord(row) ||
+            typeof row.id !== 'string' ||
+            !isOrderStatus(row.status)
+          ) {
+            setState({
+              status: 'error',
+              message: 'Le service a renvoyé une commande invalide.',
+            })
+            return
+          }
+
+          const totalPrice = parseAmount(row.total_price)
+          const createdAt = row.created_at
+          if (
+            totalPrice === null ||
+            (createdAt !== null &&
+              (typeof createdAt !== 'string' ||
+                Number.isNaN(Date.parse(createdAt))))
+          ) {
+            setState({
+              status: 'error',
+              message: 'Le service a renvoyé des données de commande invalides.',
+            })
+            return
+          }
+
+          orderCounts[row.status] += 1
+          revenue += totalPrice
+          orders.push({
+            id: row.id,
+            status: row.status,
+            createdAt,
+            totalPrice,
+          })
+        }
+
+        setState({
+          status: 'success',
+          data: {
+            orderCounts,
+            revenue,
+            recentOrders: orders.slice(0, 5),
+          },
+        })
+      } catch (error: unknown) {
+        if (!active) return
+        const detail = error instanceof Error ? error.message : String(error)
+        setState({
+          status: 'error',
+          message: `Impossible de charger le tableau de bord : ${detail}`,
+        })
+      }
+    }
+
+    void loadDashboard()
+    return () => {
+      active = false
+    }
+  }, [restaurantId, retry])
+
+  useEffect(() => {
+    if (!supabase) return
+
+    const channel = supabase
+      .channel(`restaurant-dashboard-${restaurantId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'orders',
+          filter: `restaurant_id=eq.${restaurantId}`,
+        },
+        () => setRetry((value) => value + 1),
+      )
+      .subscribe()
+
+    return () => {
+      void supabase?.removeChannel(channel)
+    }
+  }, [restaurantId])
+
+  if (state.status === 'loading') {
+    return (
+      <section className="dashboard-message" aria-live="polite">
+        <span className="spinner" aria-hidden="true" />
+        <p>Chargement des données du tableau de bord…</p>
+      </section>
+    )
+  }
+
+  if (state.status === 'error') {
+    return (
+      <section className="dashboard-message" aria-live="polite">
+        <p className="message message-error" role="alert">{state.message}</p>
+        <button type="button" className="button-secondary" onClick={() => setRetry((value) => value + 1)}>
+          Réessayer
+        </button>
+      </section>
+    )
+  }
+
+  const { data } = state
+  const totalOrders = Object.values(data.orderCounts).reduce(
+    (total, count) => total + count,
+    0,
+  )
+  const activeOrders =
+    data.orderCounts.CREATED +
+    data.orderCounts.ACCEPTED +
+    data.orderCounts.AVAILABLE_FOR_DELIVERY +
+    data.orderCounts.ASSIGNED +
+    data.orderCounts.PICKED_UP
+
+  return (
+    <div className="admin-dashboard" aria-live="polite">
+      <section className="dashboard-stat-grid" aria-label="Indicateurs du restaurant">
+        <article className="dashboard-stat">
+          <span>Total des commandes</span>
+          <strong>{totalOrders.toLocaleString('fr-TN')}</strong>
+        </article>
+        <article className="dashboard-stat">
+          <span>Commandes actives</span>
+          <strong>{activeOrders.toLocaleString('fr-TN')}</strong>
+        </article>
+        <article className="dashboard-stat">
+          <span>À traiter</span>
+          <strong>{data.orderCounts.CREATED.toLocaleString('fr-TN')}</strong>
+        </article>
+        <article className="dashboard-stat">
+          <span>Chiffre d’affaires</span>
+          <strong>{formatAmount(data.revenue)}</strong>
+        </article>
+      </section>
+
+      <section className="dashboard-panel" aria-labelledby="restaurant-order-counts-title">
+        <h2 id="restaurant-order-counts-title">Commandes par statut</h2>
+        <ul className="dashboard-status-list">
+          {orderStatuses.map((status) => (
+            <li key={status}>
+              <span>{orderStatusLabels[status]}</span>
+              <strong>{data.orderCounts[status].toLocaleString('fr-TN')}</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="dashboard-panel" aria-labelledby="restaurant-recent-orders-title">
+        <h2 id="restaurant-recent-orders-title">Commandes récentes</h2>
+        {data.recentOrders.length === 0 ? (
+          <p className="dashboard-empty">Aucune commande pour le moment.</p>
+        ) : (
+          <div className="dashboard-table-wrap">
+            <table className="dashboard-table">
+              <thead>
+                <tr>
+                  <th scope="col">Commande</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.recentOrders.map((order) => (
+                  <tr key={order.id}>
+                    <th scope="row">{order.id.slice(0, 8)}</th>
+                    <td>{orderStatusLabels[order.status]}</td>
+                    <td>
+                      {order.createdAt
+                        ? new Date(order.createdAt).toLocaleString('fr-TN', {
+                            dateStyle: 'short',
+                            timeStyle: 'short',
+                          })
+                        : '—'}
+                    </td>
+                    <td>{formatAmount(order.totalPrice)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  )
+}
 
 function RestaurantArea({
   displayName,
@@ -193,18 +493,20 @@ function RestaurantArea({
       return null
     }
 
-    return (
-      <section className="admin-placeholder" aria-label={activePage.title}>
-        <span className="notice-indicator" aria-hidden="true" />
-        <div>
-          <h2>Zone prête</h2>
-          <p>
-            Les données et actions de cette section seront ajoutées dans les étapes
-            suivantes.
-          </p>
+    if (restaurantName.status === 'success') {
+      return <RestaurantDashboard restaurantId={restaurantName.id} />
+    }
+
+    if (restaurantName.status === 'loading') {
+      return (
+        <div className="admin-orders-message" aria-live="polite">
+          <span className="spinner" aria-hidden="true" />
+          <p>Chargement du restaurant…</p>
         </div>
-      </section>
-    )
+      )
+    }
+
+    return null
   }
 
   const navigateFromLink = (
@@ -242,6 +544,14 @@ function RestaurantArea({
 
         <nav className="admin-navigation" aria-label="Navigation Restaurant">
           <p className="admin-navigation-label">Espace Restaurant</p>
+          <a
+            className={`admin-navigation-link${currentPath === restaurantHomePage.path ? ' is-active' : ''}`}
+            href={restaurantHomePage.path}
+            aria-current={currentPath === restaurantHomePage.path ? 'page' : undefined}
+            onClick={(event) => navigateFromLink(event, restaurantHomePage.path)}
+          >
+            Tableau de bord
+          </a>
           {restaurantPages.map((page) => (
             <a
               key={page.path}
