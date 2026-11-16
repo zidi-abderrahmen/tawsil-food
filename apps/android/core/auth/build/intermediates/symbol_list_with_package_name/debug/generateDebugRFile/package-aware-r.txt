@@ -1,1 +1,0 @@
-com.ia.tawsilfood.auth
