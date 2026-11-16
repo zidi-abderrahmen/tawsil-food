@@ -82,4 +82,18 @@
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .restaurant-order-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .restaurant-order-actions button,
+  .restaurant-rejection-form button {
+    width: 100%;
+  }
+
+  .restaurant-rejection-form textarea {
+    min-width: 0;
+    width: 100%;
+  }
 }

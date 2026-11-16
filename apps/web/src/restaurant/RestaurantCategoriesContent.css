@@ -119,3 +119,13 @@
     flex: 1;
   }
 }
+
+@media (max-width: 420px) {
+  .restaurant-category-create > div {
+    flex-direction: column;
+  }
+
+  .restaurant-category-create button {
+    width: 100%;
+  }
+}
