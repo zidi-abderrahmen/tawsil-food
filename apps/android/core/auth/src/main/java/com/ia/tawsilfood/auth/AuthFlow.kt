@@ -1,5 +1,6 @@
 package com.ia.tawsilfood.auth
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -92,108 +94,139 @@ fun AuthFlow(
         }
     }
 
-    Scaffold { contentPadding ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { contentPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(contentPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .padding(horizontal = 20.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(appName, style = MaterialTheme.typography.headlineMedium)
-            Spacer(Modifier.height(8.dp))
+            BrandMark(size = 56.dp)
+            Spacer(Modifier.height(16.dp))
+            Text(appName, style = MaterialTheme.typography.headlineSmall)
+            Spacer(Modifier.height(6.dp))
+            EyebrowLabel(
+                if (expectedRole == "CLIENT") "Connexion client" else "Connexion livreur",
+            )
+            Spacer(Modifier.height(24.dp))
 
-            when (val state = screenState) {
-                AuthScreenState.Loading -> {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(12.dp))
-                    Text("Vérification de la session…")
-                }
-
-                AuthScreenState.ConfigurationMissing -> {
-                    Text("Configuration Supabase requise")
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        "Ajoutez supabase.url et supabase.anonKey dans " +
-                            "apps/android/local.properties, puis reconstruisez l’application. " +
-                            "Utilisez uniquement la clé publique anon.",
-                    )
-                }
-
-                is AuthScreenState.SignedOut -> {
-                    Text(
-                        if (expectedRole == "CLIENT") "Connexion client"
-                        else "Connexion livreur",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Adresse e-mail") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        singleLine = true,
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Mot de passe") },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        singleLine = true,
-                    )
-                    state.error?.let {
-                        Spacer(Modifier.height(12.dp))
-                        Text(it, color = MaterialTheme.colorScheme.error)
-                    }
-                    Spacer(Modifier.height(20.dp))
-                    Button(
-                        onClick = ::submitCredentials,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = email.isNotBlank() && password.isNotBlank(),
-                    ) {
-                        Text("Se connecter")
-                    }
-                }
-
-                is AuthScreenState.Account -> {
-                    when (state.decision) {
-                        AuthAccessDecision.ALLOWED -> {
-                            val name = listOf(state.profile.prenom, state.profile.nom)
-                                .filter(String::isNotBlank)
-                                .joinToString(" ")
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 8.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    when (val state = screenState) {
+                        AuthScreenState.Loading -> {
+                            CircularProgressIndicator()
+                            Spacer(Modifier.height(12.dp))
                             Text(
-                                "Bienvenue${if (name.isBlank()) "" else ", $name"}",
-                                style = MaterialTheme.typography.titleLarge,
+                                "Vérification de la session…",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Spacer(Modifier.height(8.dp))
-                            Text("$appName : session active.")
                         }
 
-                        AuthAccessDecision.WRONG_ROLE ->
-                            Text("Ce compte n’a pas le rôle $expectedRole requis.")
+                        AuthScreenState.ConfigurationMissing -> {
+                            Text(
+                                "Configuration Supabase requise",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                "Ajoutez supabase.url et supabase.anonKey dans " +
+                                    "apps/android/local.properties, puis reconstruisez " +
+                                    "l’application. Utilisez uniquement la clé publique anon.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
 
-                        AuthAccessDecision.PENDING ->
-                            Text("Votre compte est en attente de validation.")
+                        is AuthScreenState.SignedOut -> {
+                            Text(
+                                "Bon retour !",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            Spacer(Modifier.height(20.dp))
+                            OutlinedTextField(
+                                value = email,
+                                onValueChange = { email = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Adresse e-mail") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                singleLine = true,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = password,
+                                onValueChange = { password = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Mot de passe") },
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                singleLine = true,
+                            )
+                            state.error?.let {
+                                Spacer(Modifier.height(12.dp))
+                                Text(it, color = MaterialTheme.colorScheme.error)
+                            }
+                            Spacer(Modifier.height(20.dp))
+                            Button(
+                                onClick = ::submitCredentials,
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = email.isNotBlank() && password.isNotBlank(),
+                            ) {
+                                Text("Se connecter")
+                            }
+                        }
 
-                        AuthAccessDecision.SUSPENDED ->
-                            Text("Votre compte est suspendu. Contactez un administrateur.")
+                        is AuthScreenState.Account -> {
+                            when (state.decision) {
+                                AuthAccessDecision.ALLOWED -> {
+                                    val name = listOf(state.profile.prenom, state.profile.nom)
+                                        .filter(String::isNotBlank)
+                                        .joinToString(" ")
+                                    Text(
+                                        "Bienvenue${if (name.isBlank()) "" else ", $name"}",
+                                        style = MaterialTheme.typography.titleLarge,
+                                    )
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        "$appName : session active.",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
 
-                        AuthAccessDecision.UNKNOWN_STATUS ->
-                            Text("Le statut de ce compte ne permet pas l’accès.")
-                    }
-                    state.error?.let {
-                        Spacer(Modifier.height(12.dp))
-                        Text(it, color = MaterialTheme.colorScheme.error)
-                    }
-                    Spacer(Modifier.height(20.dp))
-                    Button(onClick = ::signOut) {
-                        Text("Se déconnecter")
+                                AuthAccessDecision.WRONG_ROLE ->
+                                    Text("Ce compte n’a pas le rôle $expectedRole requis.")
+
+                                AuthAccessDecision.PENDING ->
+                                    Text("Votre compte est en attente de validation.")
+
+                                AuthAccessDecision.SUSPENDED ->
+                                    Text("Votre compte est suspendu. Contactez un administrateur.")
+
+                                AuthAccessDecision.UNKNOWN_STATUS ->
+                                    Text("Le statut de ce compte ne permet pas l’accès.")
+                            }
+                            state.error?.let {
+                                Spacer(Modifier.height(12.dp))
+                                Text(it, color = MaterialTheme.colorScheme.error)
+                            }
+                            Spacer(Modifier.height(20.dp))
+                            Button(
+                                onClick = ::signOut,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text("Se déconnecter")
+                            }
+                        }
                     }
                 }
             }
