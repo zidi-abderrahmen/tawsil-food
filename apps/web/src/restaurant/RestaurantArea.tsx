@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent } from 'react'
 import '../admin/AdminArea.css'
 import { supabase } from '../lib/supabase'
 import RestaurantCategoriesContent from './RestaurantCategoriesContent'
+import RestaurantMenuItemsContent from './RestaurantMenuItemsContent'
 import RestaurantOrdersContent from './RestaurantOrdersContent'
 import RestaurantProfileContent from './RestaurantProfileContent'
 
@@ -161,6 +162,23 @@ function RestaurantArea({
     if (activePage.path === '/restaurant/categories') {
       if (restaurantName.status === 'success') {
         return <RestaurantCategoriesContent restaurantId={restaurantName.id} />
+      }
+
+      if (restaurantName.status === 'loading') {
+        return (
+          <div className="admin-orders-message" aria-live="polite">
+            <span className="spinner" aria-hidden="true" />
+            <p>Chargement du restaurant…</p>
+          </div>
+        )
+      }
+
+      return null
+    }
+
+    if (activePage.path === '/restaurant/menu-items') {
+      if (restaurantName.status === 'success') {
+        return <RestaurantMenuItemsContent restaurantId={restaurantName.id} />
       }
 
       if (restaurantName.status === 'loading') {
