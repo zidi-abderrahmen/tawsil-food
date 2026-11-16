@@ -776,6 +776,7 @@ function AdminArea({
   const [dashboardState, setDashboardState] =
     useState<DashboardState>({ status: 'loading' })
   const [dashboardRetry, setDashboardRetry] = useState(0)
+  const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
   const activePage =
     adminPages.find((page) => page.path === currentPath) ?? adminPages[0]
 
@@ -830,25 +831,44 @@ function AdminArea({
     }
 
     event.preventDefault()
+    setMobileNavigationOpen(false)
     onNavigate(path)
   }
 
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <a
-          className="admin-brand"
-          href="/admin"
-          onClick={(event) => navigateFromLink(event, '/admin')}
-        >
-          <span className="brand-mark" aria-hidden="true">T</span>
-          <span>
-            <strong>TawsilFood</strong>
-            <small>Administration</small>
-          </span>
-        </a>
+        <div className="admin-sidebar-header">
+          <a
+            className="admin-brand"
+            href="/admin"
+            onClick={(event) => navigateFromLink(event, '/admin')}
+          >
+            <span className="brand-mark" aria-hidden="true">T</span>
+            <span>
+              <strong>TawsilFood</strong>
+              <small>Administration</small>
+            </span>
+          </a>
+          <button
+            type="button"
+            className="admin-menu-toggle"
+            aria-expanded={mobileNavigationOpen}
+            aria-controls="admin-navigation"
+            aria-label={mobileNavigationOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+            onClick={() => setMobileNavigationOpen((open) => !open)}
+          >
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+          </button>
+        </div>
 
-        <nav className="admin-navigation" aria-label="Navigation Administration">
+        <nav
+          id="admin-navigation"
+          className={`admin-navigation${mobileNavigationOpen ? ' is-open' : ''}`}
+          aria-label="Navigation Administration"
+        >
           <p className="admin-navigation-label">Espace Admin</p>
           {adminPages.map((page) => (
             <a
