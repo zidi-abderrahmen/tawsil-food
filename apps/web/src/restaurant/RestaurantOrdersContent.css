@@ -1,0 +1,65 @@
+.restaurant-new-order-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #f1d78f;
+  border-radius: 8px;
+  background: #fff4dc;
+  color: #91650b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.restaurant-new-order-alert .button-secondary {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 11px;
+}
+
+.restaurant-order-actions,
+.restaurant-rejection-form {
+  display: grid;
+  gap: 7px;
+}
+
+.restaurant-order-actions {
+  grid-template-columns: repeat(2, max-content);
+}
+
+.restaurant-order-actions button,
+.restaurant-rejection-form button {
+  min-height: 34px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.restaurant-rejection-form label {
+  color: #53606c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.restaurant-rejection-form textarea {
+  min-width: 210px;
+  padding: 7px;
+  border: 1px solid #dfe2e6;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  resize: vertical;
+}
+
+.restaurant-rejection-form div {
+  display: flex;
+  gap: 7px;
+}
+
+@media (max-width: 760px) {
+  .restaurant-new-order-alert {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
