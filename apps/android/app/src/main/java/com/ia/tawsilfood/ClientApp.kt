@@ -2,6 +2,7 @@ package com.ia.tawsilfood
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,7 +71,7 @@ private fun SignInScreen(
     appName: String,
     onBack: () -> Unit,
 ) {
-    Scaffold { contentPadding ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { contentPadding ->
         androidx.compose.foundation.layout.Column(
             modifier = Modifier
                 .fillMaxSize()

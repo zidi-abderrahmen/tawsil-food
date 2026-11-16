@@ -1,7 +1,9 @@
 # TawsilFood Android apps
 
 The Client and Delivery apps share Supabase email/password authentication and
-profile access checks through the `:core:auth` module.
+profile access checks through the `:core:auth` module. Both apps use the same
+brand theme (Material 3, Inter font). The Inter variable font is bundled in
+`res/font/` under the SIL Open Font License 1.1.
 
 ## Local Supabase configuration
 
