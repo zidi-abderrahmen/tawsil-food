@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent } from 'react'
 import '../admin/AdminArea.css'
 import { supabase } from '../lib/supabase'
 import RestaurantOrdersContent from './RestaurantOrdersContent'
+import RestaurantProfileContent from './RestaurantProfileContent'
 
 type RestaurantAreaProps = {
   displayName: string
@@ -150,6 +151,10 @@ function RestaurantArea({
       }
 
       return null
+    }
+
+    if (activePage.path === '/restaurant/profile') {
+      return <RestaurantProfileContent currentUserId={currentUserId} />
     }
 
     return (
