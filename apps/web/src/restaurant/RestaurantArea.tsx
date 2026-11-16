@@ -1,6 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import '../admin/AdminArea.css'
 import { supabase } from '../lib/supabase'
+import RestaurantOrdersContent from './RestaurantOrdersContent'
 
 type RestaurantAreaProps = {
   displayName: string
@@ -14,7 +15,7 @@ type RestaurantAreaProps = {
 
 type RestaurantNameState =
   | { status: 'loading' }
-  | { status: 'success'; name: string }
+  | { status: 'success'; id: string; name: string }
   | { status: 'error'; message: string }
 
 const restaurantHomePage = {
@@ -79,7 +80,7 @@ function RestaurantArea({
       try {
         const { data, error } = await supabase
           .from('restaurants')
-          .select('nom')
+          .select('id, nom')
           .eq('owner_id', currentUserId)
           .limit(2)
 
@@ -93,6 +94,7 @@ function RestaurantArea({
         } else if (
           !Array.isArray(data) ||
           data.length !== 1 ||
+          typeof data[0]?.id !== 'string' ||
           typeof data[0]?.nom !== 'string' ||
           !data[0].nom.trim()
         ) {
@@ -104,7 +106,11 @@ function RestaurantArea({
                 : 'Aucun restaurant n’est associé à ce compte.',
           })
         } else {
-          setRestaurantName({ status: 'success', name: data[0].nom })
+          setRestaurantName({
+            status: 'success',
+            id: data[0].id,
+            name: data[0].nom,
+          })
         }
       } catch (error: unknown) {
         if (!active) return
@@ -129,6 +135,23 @@ function RestaurantArea({
         restaurantHomePage
 
   const renderContent = () => {
+    if (activePage.path === '/restaurant/orders') {
+      if (restaurantName.status === 'success') {
+        return <RestaurantOrdersContent restaurantId={restaurantName.id} />
+      }
+
+      if (restaurantName.status === 'loading') {
+        return (
+          <div className="admin-orders-message" aria-live="polite">
+            <span className="spinner" aria-hidden="true" />
+            <p>Chargement des commandes…</p>
+          </div>
+        )
+      }
+
+      return null
+    }
+
     return (
       <section className="admin-placeholder" aria-label={activePage.title}>
         <span className="notice-indicator" aria-hidden="true" />
