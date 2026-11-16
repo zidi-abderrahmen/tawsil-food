@@ -367,6 +367,7 @@ function RestaurantArea({
   const [restaurantName, setRestaurantName] = useState<RestaurantNameState>({
     status: 'loading',
   })
+  const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -524,25 +525,44 @@ function RestaurantArea({
     }
 
     event.preventDefault()
+    setMobileNavigationOpen(false)
     onNavigate(path)
   }
 
   return (
     <div className="admin-shell">
       <aside className="admin-sidebar">
-        <a
-          className="admin-brand"
-          href="/restaurant"
-          onClick={(event) => navigateFromLink(event, '/restaurant')}
-        >
-          <span className="brand-mark" aria-hidden="true">T</span>
-          <span>
-            <strong>TawsilFood</strong>
-            <small>Restaurant</small>
-          </span>
-        </a>
+        <div className="admin-sidebar-header">
+          <a
+            className="admin-brand"
+            href="/restaurant"
+            onClick={(event) => navigateFromLink(event, '/restaurant')}
+          >
+            <span className="brand-mark" aria-hidden="true">T</span>
+            <span>
+              <strong>TawsilFood</strong>
+              <small>Restaurant</small>
+            </span>
+          </a>
+          <button
+            type="button"
+            className="admin-menu-toggle"
+            aria-expanded={mobileNavigationOpen}
+            aria-controls="admin-navigation"
+            aria-label={mobileNavigationOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+            onClick={() => setMobileNavigationOpen((open) => !open)}
+          >
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+          </button>
+        </div>
 
-        <nav className="admin-navigation" aria-label="Navigation Restaurant">
+        <nav
+          id="admin-navigation"
+          className={`admin-navigation${mobileNavigationOpen ? ' is-open' : ''}`}
+          aria-label="Navigation Restaurant"
+        >
           <p className="admin-navigation-label">Espace Restaurant</p>
           <a
             className={`admin-navigation-link${currentPath === restaurantHomePage.path ? ' is-active' : ''}`}

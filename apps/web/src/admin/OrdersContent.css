@@ -288,4 +288,8 @@
   .admin-order-detail-dialog {
     padding: 18px;
   }
+
+  .admin-order-detail-content dl {
+    grid-template-columns: 1fr;
+  }
 }
