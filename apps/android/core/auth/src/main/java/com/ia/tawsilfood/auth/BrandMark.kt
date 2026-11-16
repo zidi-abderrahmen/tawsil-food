@@ -9,11 +9,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 // Transcribes the Web .brand-mark: an orange rounded square with a bold white
 // letter. Sized variants keep the Web proportions (36px mark / 11px radius).
@@ -21,22 +23,27 @@ import androidx.compose.ui.unit.dp
 fun BrandMark(
     size: Dp = 56.dp,
     letter: String = "T",
+    containerColor: Color = MaterialTheme.colorScheme.primary,
+    contentColor: Color = Color.White,
+    shadowElevation: Dp = 0.dp,
 ) {
     val radius = size * (11f / 36f)
     Box(
         modifier = Modifier
             .size(size)
+            .shadow(shadowElevation, RoundedCornerShape(radius), clip = false)
             .background(
-                color = MaterialTheme.colorScheme.primary,
+                color = containerColor,
                 shape = RoundedCornerShape(radius),
             ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = letter,
-            color = Color.White,
-            style = MaterialTheme.typography.headlineMedium,
+            color = contentColor,
+            fontSize = (size.value * 0.5f).sp,
             fontWeight = FontWeight(800),
+            lineHeight = (size.value * 0.5f).sp,
         )
     }
 }
