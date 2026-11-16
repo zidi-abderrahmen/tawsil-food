@@ -1,0 +1,130 @@
+.restaurant-profile {
+  display: grid;
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.restaurant-profile-form {
+  display: grid;
+  gap: 24px;
+  padding: 22px;
+  border: 1px solid #e8e9ed;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.restaurant-profile-fields,
+.restaurant-profile-media-grid,
+.restaurant-profile-coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.restaurant-profile-fields label,
+.restaurant-profile-media label,
+.restaurant-profile-coordinates label {
+  display: grid;
+  gap: 7px;
+  color: #53606c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.restaurant-profile-wide {
+  grid-column: 1 / -1;
+}
+
+.restaurant-profile input,
+.restaurant-profile textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 11px;
+  border: 1px solid #dfe2e6;
+  border-radius: 8px;
+  background: #fff;
+  color: #27333e;
+  font: inherit;
+  font-size: 13px;
+}
+
+.restaurant-profile textarea {
+  resize: vertical;
+}
+
+.restaurant-profile-media,
+.restaurant-profile-location {
+  display: grid;
+  gap: 12px;
+}
+
+.restaurant-profile h2 {
+  margin: 0;
+  color: #27333e;
+  font-size: 15px;
+}
+
+.restaurant-profile-media p {
+  margin: 0;
+  color: #69737f;
+  font-size: 12px;
+}
+
+.restaurant-profile-media img {
+  width: 100%;
+  max-height: 150px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.restaurant-profile-location iframe {
+  width: 100%;
+  min-height: 280px;
+  border: 1px solid #dfe2e6;
+  border-radius: 8px;
+}
+
+.restaurant-profile-map-message,
+.restaurant-profile-message {
+  margin: 0;
+  color: #69737f;
+  font-size: 13px;
+}
+
+.restaurant-profile-success {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eaf8ef;
+  color: #22733d;
+  font-size: 13px;
+}
+
+.restaurant-profile-save {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: #e85f29;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.restaurant-profile-save:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 760px) {
+  .restaurant-profile-fields,
+  .restaurant-profile-media-grid,
+  .restaurant-profile-coordinates {
+    grid-template-columns: 1fr;
+  }
+
+  .restaurant-profile-wide {
+    grid-column: auto;
+  }
+}
