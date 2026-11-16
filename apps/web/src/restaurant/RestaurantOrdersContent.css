@@ -25,6 +25,10 @@
   gap: 7px;
 }
 
+.restaurant-order-detail-button {
+  margin-bottom: 7px;
+}
+
 .restaurant-order-actions {
   grid-template-columns: repeat(2, max-content);
 }
@@ -55,6 +59,22 @@
 .restaurant-rejection-form div {
   display: flex;
   gap: 7px;
+}
+
+.restaurant-order-items {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.restaurant-order-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #27333e;
+  font-size: 12px;
 }
 
 @media (max-width: 760px) {
