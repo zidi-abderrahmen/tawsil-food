@@ -8,3 +8,10 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey)
   : null
+
+export function requireSupabase() {
+  if (!supabase) {
+    throw new Error('Supabase n\'est pas configuré (variables VITE_SUPABASE_*).');
+  }
+  return supabase;
+}

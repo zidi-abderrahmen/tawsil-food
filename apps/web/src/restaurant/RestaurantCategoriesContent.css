@@ -1,0 +1,121 @@
+.restaurant-categories {
+  display: grid;
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.restaurant-category-create,
+.restaurant-category-card {
+  border: 1px solid #e8e9ed;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.restaurant-category-create {
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px;
+}
+
+.restaurant-category-create label {
+  color: #27333e;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.restaurant-category-create > div {
+  display: flex;
+  gap: 10px;
+}
+
+.restaurant-category-create input,
+.restaurant-category-card input {
+  min-width: 0;
+  min-height: 42px;
+  flex: 1;
+  padding: 0 12px;
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+  color: #27333e;
+  font: inherit;
+}
+
+.restaurant-category-create button,
+.restaurant-category-actions button {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #ed6b32;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.restaurant-category-create button:disabled,
+.restaurant-category-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.restaurant-category-list {
+  display: grid;
+  gap: 12px;
+}
+
+.restaurant-category-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 20px;
+}
+
+.restaurant-category-card h2,
+.restaurant-category-card p {
+  margin: 0;
+}
+
+.restaurant-category-card h2 {
+  color: #27333e;
+  font-size: 15px;
+}
+
+.restaurant-category-card p {
+  margin-top: 5px;
+  color: #7a838d;
+  font-size: 12px;
+}
+
+.restaurant-category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.restaurant-category-actions .button-secondary {
+  min-height: 42px;
+}
+
+.restaurant-category-delete-confirm {
+  background: #a5341c !important;
+}
+
+@media (max-width: 680px) {
+  .restaurant-category-create > div,
+  .restaurant-category-card {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .restaurant-category-actions {
+    justify-content: stretch;
+  }
+
+  .restaurant-category-actions button {
+    flex: 1;
+  }
+}
