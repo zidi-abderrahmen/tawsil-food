@@ -2,20 +2,17 @@
 
 ## 1. Current Task
 
-**C-04 — Android Client dish sheet (image, description, price, quantity, add to cart).**
+**C-06 — Android Client sign-in screen.**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 6:
-  - Frontend: `C-04 Fiche plat` as a modal sheet with quantity and add to cart.
-  - Checklist: `C-04 Fiche plat terminée` (line 1339).
-- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen `C-04`:
-  modal sheet with image, description, price, quantity choice, and add to cart.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 6: C-06 sign-in and C-07 registration.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen C-06: email/password fields,
+  registration link, and error messages.
 
 Status: **Not started.**
 
-**Previous task (C-03) is complete** — implemented on branch
-`feature/client-restaurant-detail` (`5f6893d`), build verified, and reported working by the
-project owner on a physical Android phone (2026-11-17). See §3.
+**Previous task (C-05) is complete** — implemented, build verified, and reported working
+with the final header/cart UI on a physical Android phone (2026-11-17). See §3.
 
 ## 2. Implementation State (2026-11-17)
 
@@ -48,18 +45,36 @@ Known limitations:
 
 - Home cards still use initial-letter avatars instead of restaurant logos (C-02 deviation
   under ADR-008; the query now includes the URLs but Home does not render them).
-- "Ajouter" on dishes is disabled until the cart exists.
+- Dish cards now open the C-04 sheet; available dishes can be added to the local cart.
 - Categories and dishes are sorted by name; the schema has no display-order column.
 - Categories without dishes are hidden; the empty-menu state is shown when none remain.
 - The menu is fetched when the detail screen opens; the restaurant itself is passed from Home.
 
-### 2.2 C-04 starting point (nothing exists yet)
+### 2.2 C-04 delivered
 
-- No cart model, cart state, or persistence layer anywhere in `:app` or `:core:auth`.
-- No `ModalBottomSheet` usage yet; Material 3 is already available.
-- `DishCard` receives a `MenuItem`; its "Ajouter" button is `enabled = false` with `onClick = {}`.
-- No DataStore/SharedPreferences dependency; no cart persistence convention yet.
-- Guest browsing works end to end; adding to the cart must not require login (ADR-004).
+- `app/.../ui/cart/ClientCart.kt` — immutable in-memory cart with restaurant-aware
+  `CartItem` entries; adding the same dish increments its quantity.
+- `app/.../ClientApp.kt` — owns the cart for the current client app session and passes
+  the add callback to the restaurant detail screen.
+- `app/.../ui/restaurant/RestaurantDetailScreen.kt` — dish cards open a Material 3
+  modal sheet with image, description, price, quantity controls, computed total, and
+  add action. Unavailable dishes remain viewable but cannot be added.
+- Cart insertion is guest-compatible and does not add persistence or backend dependencies.
+
+### 2.3 C-05 delivered
+
+- `app/.../ui/cart/CartScreen.kt` — restaurant-grouped cart with item images or initials,
+  quantity controls, removal, per-restaurant subtotal/delivery fee/total, and overall
+  cart total.
+- `app/.../ui/cart/ClientCart.kt` — adds quantity updates, removal, item count, restaurant
+  delivery fees, and grand-total calculation.
+- `app/.../ClientApp.kt` — adds the Cart destination and keeps the app-level cart across
+  Home, Detail, Cart, and SignIn navigation.
+- `app/.../ui/home/HomeScreen.kt` — adds a "Panier" entry point with the current item count.
+- `app/src/test/.../ui/cart/ClientCartTest.kt` — focused cart-model tests for merging,
+  multi-restaurant support, quantity/removal, and totals.
+- The Home header now has a stable brand row and a green cart item-count badge.
+- The Cart header has a visible back button and a more structured elevated layout.
 
 ## 3. Verification Performed
 
@@ -77,20 +92,46 @@ Known limitations:
   through the Supabase SQL Editor (seed SQL was provided in session, not committed).
 - Git: `feature/client-restaurant-detail` committed (`5f6893d`) and pushed. `main` was not updated.
 
+### C-04 implementation (2026-11-17)
+
+- `./gradlew :app:compileDebugKotlin` → **BUILD SUCCESSFUL**.
+- `./gradlew :app:assembleDebug` → **BUILD SUCCESSFUL**.
+- `git diff --check` → **PASS**.
+- Project owner tested the dish sheet, quantity selection, add-to-cart behavior, and
+  unavailable-dish handling on a physical Android phone and reported everything working.
+  **Owner report; not independently reproduced.**
+
+### C-05 implementation (2026-11-17)
+
+- `./gradlew :app:compileDebugKotlin` → **BUILD SUCCESSFUL**.
+- `./gradlew :app:compileDebugUnitTestKotlin` → **BUILD SUCCESSFUL**.
+- `./gradlew :app:assembleDebug` → **BUILD SUCCESSFUL**.
+- `git diff --check` → **PASS**.
+- `./gradlew :app:testDebugUnitTest` → **FAILED before test execution** because the Android
+  test process encountered an unexpected problem, including `ExampleUnitTest`,
+  `ClientCartTest`, and `RestaurantFilterTest`. This is part of the existing test-runtime
+  classpath issue documented above; no unit test assertions were executed.
+- No device/emulator verification was performed for C-05.
+- UI refinements were applied to the Home header and Cart screen: a compact cart icon
+  with a green item-count badge, a stable Home header layout, a visible cart back button,
+  elevated restaurant sections, and a rounded total footer.
+- Project owner later verified the complete C-05 flow and final header/cart UI on a
+  physical Android phone. **Owner report; not independently reproduced.**
+
 ## 4. Remaining Work (carry-over)
 
-1. Tick `C-02` and `C-03` in the roadmap's Android Client checklist. The roadmap is left
+1. Tick `C-02` through `C-05` in the roadmap's Android Client checklist. The roadmap is left
    untouched by AI sessions; this is a project-owner action.
 2. Diagnose the unit-test runtime classpath failure separately. It blocks every JVM test,
    including the pre-existing `ExampleUnitTest`.
 3. Fix the same dark-theme issue that was corrected in C-03 in `HomeScreen.kt`: the
    empty-catalogue and error headings have no explicit color and stay black on dark backgrounds.
-4. Merge `feature/client-restaurant-detail` into `main` and open/merge the docs branch.
+4. Implement C-06/C-07 authentication screens and preserve the existing cart after sign-in.
 
 ## 5. Out of Scope
 
-- C-05 cart screen (grouping, quantities, totals, order button) and checkout.
-- C-06/C-07 authentication changes, C-08 to C-13.
+- C-08 to C-13.
+- Backend order creation and checkout details beyond the C-05 order entry point.
 - Database schema, migration, RLS policy, or Edge Function changes unless a verified defect
   blocks a correct implementation; report before changing them.
 - Web and Delivery application changes.
@@ -109,32 +150,32 @@ Known limitations:
 
 ## 7. Acceptance Criteria
 
-From the roadmap Day 6 tasks and `CAHIER_DES_CHARGES.md` §15.1 (C-04):
+For C-06 sign-in:
 
-- [ ] Tapping a dish opens a modal sheet with image, name, description, and price.
-- [ ] A quantity control is available (minimum 1) and the displayed total follows it.
-- [ ] "Ajouter" records the dish and chosen quantity in a local cart and closes the sheet.
-- [ ] The cart structure can hold items from several restaurants (C-05 groups them; no cart UI here).
-- [ ] An unavailable dish cannot be added.
-- [ ] The cart action works for guests without login.
-- [ ] Closing the sheet without adding leaves the cart unchanged.
-- [ ] C-02 and C-03 flows still work; `./gradlew :app:assembleDebug` succeeds.
+- [ ] Email and password fields are available with clear validation and error states.
+- [ ] Sign-in uses the existing Supabase authentication repository.
+- [ ] Successful sign-in restores a `CLIENT` session and returns to the intended app flow.
+- [ ] A wrong role or inactive/suspended account is blocked with an explicit message.
+- [ ] Guest browsing remains unchanged and public catalogue/menu access stays available.
+- [ ] The cart survives a guest-to-sign-in redirect.
+- [ ] Sign-in does not expose credentials or change RLS/backend authorization boundaries.
+- [ ] `./gradlew :app:assembleDebug` succeeds.
 - [ ] Runtime verification is recorded with its basis (owner report or device check).
 
-## 8. Open Questions
+## 8. Resolved C-04 Decisions and C-05 Questions
 
-1. **Cart persistence:** keep the cart in memory, or persist it on the device (DataStore)?
-   The roadmap says the cart is kept on the device; this needs a decision before C-04 storage.
-2. **Cart scope:** C-05 requires grouping per restaurant, so the C-04 model must already allow
-   several restaurants. Confirm that multiple-restaurant carts are allowed.
-3. **Unavailable dishes:** should the sheet be unreachable, or open with "Ajouter" disabled?
-4. **Quantity limit:** is there a maximum per dish, or only a minimum of 1?
-5. **Unit tests:** fix the classpath problem now or as a standalone task?
+1. Cart is in memory for the current app session; no DataStore persistence was added.
+2. Multiple restaurants are allowed in the cart.
+3. Unavailable dishes open the sheet but keep "Ajouter" disabled.
+4. Quantity has a minimum of 1 and no maximum.
+5. The pre-existing unit-test classpath issue remains a separate task.
+6. C-06 sign-in must preserve the existing app-scoped cart and return to the caller flow.
+7. C-07 registration follows C-06.
 
 ## 9. Next Steps
 
-1. Get owner answers to questions 1 to 4.
-2. Add the cart model (and persistence, if approved), then the C-04 bottom sheet and quantity control.
-3. Replace the disabled "Ajouter" button with the sheet trigger; keep unavailable dishes blocked.
-4. Build, run on the owner's device, record the verification basis, then update the memory files.
-5. After acceptance, tick `C-04` in the roadmap and promote C-05 in this file.
+1. Implement C-06 sign-in using the existing shared `AuthFlow` and `SupabaseAuthRepository`.
+2. Preserve cart/navigation state when redirecting guests from “Commander” or another
+   authenticated action.
+3. Build and run C-06 on the owner's device, then record verification.
+4. Continue with C-07 registration after C-06.

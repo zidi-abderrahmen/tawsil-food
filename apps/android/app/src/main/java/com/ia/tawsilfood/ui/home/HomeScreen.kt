@@ -52,6 +52,8 @@ fun HomeScreen(
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onRestaurantClick: (Restaurant) -> Unit,
+    cartItemCount: Int,
+    onCartClick: () -> Unit,
     homeViewModel: HomeViewModel = viewModel(),
 ) {
     val state by homeViewModel.uiState.collectAsState()
@@ -64,6 +66,8 @@ fun HomeScreen(
         onSignIn = onSignIn,
         onSignOut = onSignOut,
         onRestaurantClick = onRestaurantClick,
+        cartItemCount = cartItemCount,
+        onCartClick = onCartClick,
     )
 }
 
@@ -76,6 +80,8 @@ private fun HomeContent(
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onRestaurantClick: (Restaurant) -> Unit,
+    cartItemCount: Int,
+    onCartClick: () -> Unit,
 ) {
     val heroContent = brandHeroContentColor()
     val query = (state as? HomeUiState.Content)?.query.orEmpty()
@@ -90,44 +96,68 @@ private fun HomeContent(
                 .fillMaxWidth()
                 .background(brandHeroBrush())
                 .statusBarsPadding()
-                .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 28.dp),
+                .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 22.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BrandMark(
-                    size = 44.dp,
+                    size = 42.dp,
                     containerColor = Color.White,
                     contentColor = MaterialTheme.colorScheme.primary,
                     shadowElevation = 8.dp,
                 )
                 Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "TawsilFood",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = heroContent,
-                    )
-                    Text(
-                        greeting(session),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = heroContent.copy(alpha = 0.85f),
-                    )
-                }
-                TextButton(
-                    onClick = if (session is ClientSession.Client) onSignOut else onSignIn,
-                    colors = ButtonDefaults.textButtonColors(contentColor = heroContent),
-                ) {
-                    Text(
-                        if (session is ClientSession.Client) "Se déconnecter" else "Se connecter",
-                    )
-                }
+                Text(
+                    "TawsilFood",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = heroContent,
+                    maxLines = 1,
+                )
             }
 
-            Spacer(Modifier.height(22.dp))
-            Text(
-                "Trouvez votre restaurant",
-                style = MaterialTheme.typography.headlineSmall,
-                color = heroContent,
-            )
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        greeting(session),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = heroContent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "Trouvez votre restaurant",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = heroContent.copy(alpha = 0.82f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Surface(
+                    onClick = if (session is ClientSession.Client) onSignOut else onSignIn,
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White.copy(alpha = 0.16f),
+                    contentColor = heroContent,
+                ) {
+                    Text(
+                        if (session is ClientSession.Client) "Se déconnecter" else "Connexion",
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 8.dp,
+                        ),
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                CartAction(
+                    itemCount = cartItemCount,
+                    onClick = onCartClick,
+                )
+            }
         }
 
         Surface(
@@ -339,6 +369,58 @@ private fun CatalogueError(
             shape = MaterialTheme.shapes.medium,
         ) {
             Text("Réessayer")
+        }
+    }
+}
+
+@Composable
+private fun CartAction(
+    itemCount: Int,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier.size(44.dp),
+        contentAlignment = Alignment.TopEnd,
+    ) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = Color.White,
+            modifier = Modifier
+                .size(40.dp)
+                .align(Alignment.BottomStart),
+        ) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "🛒",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+        }
+        if (itemCount > 0) {
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFF2EB872),
+                contentColor = Color.White,
+                modifier = Modifier
+                    .size(20.dp)
+                    .align(Alignment.TopEnd),
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        if (itemCount > 99) "99+" else itemCount.toString(),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
         }
     }
 }

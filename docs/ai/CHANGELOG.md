@@ -123,6 +123,76 @@ This file records significant development changes and AI session handoffs.
 
 ---
 
+## 2026-11-17 — C-04 dish sheet and local cart implemented
+
+- **Status:** Implemented; Android debug build verified. Runtime pending owner/device verification.
+- **Changes:** Added the app-scoped in-memory multi-restaurant cart, dish modal sheet,
+  quantity controls, computed total, and guest-compatible add action. Unavailable dishes
+  remain visible but cannot be added.
+- **Files:** `apps/android/app/.../ClientApp.kt`,
+  `apps/android/app/.../ui/cart/ClientCart.kt`,
+  `apps/android/app/.../ui/restaurant/RestaurantDetailScreen.kt`, and related AI memory files.
+- **Verification:** `./gradlew :app:compileDebugKotlin`, `./gradlew :app:assembleDebug`,
+  and `git diff --check` passed. No device/emulator test was run.
+- **Remaining work:** Owner runtime verification; C-05 cart screen remains out of scope.
+
+## 2026-11-17 — C-04 runtime verification and C-05 handoff
+
+- **Status:** C-04 verified by the project owner; C-05 promoted as the next task.
+- **Changes:** Recorded the owner’s physical-device verification of the dish sheet,
+  quantity selection, add-to-cart behavior, and unavailable-dish handling. Defined C-05
+  acceptance criteria for the cart entry point, restaurant grouping, quantity editing,
+  totals, and authenticated order entry.
+- **Verification:** Owner reported the C-04 flow working on an Android phone. Earlier
+  `:app:assembleDebug` and `git diff --check` results remain recorded above.
+- **Remaining work:** Implement C-05; no cart screen or cart entry point exists yet.
+
+## 2026-11-17 — C-05 cart screen implemented
+
+- **Status:** Implemented; debug build and test-source compilation verified. Owner runtime
+  verification completed for the C-05 flow and final UI.
+- **Changes:** Added the Cart destination and Home cart entry point, grouped restaurant
+  sections, quantity controls, removal, per-restaurant subtotals/delivery fees/totals,
+  overall total, and guest sign-in routing for "Commander".
+- **Files:** `apps/android/app/.../ui/cart/CartScreen.kt`,
+  `apps/android/app/.../ui/cart/ClientCart.kt`,
+  `apps/android/app/.../ClientApp.kt`,
+  `apps/android/app/.../ui/home/HomeScreen.kt`, and
+  `apps/android/app/src/test/.../ui/cart/ClientCartTest.kt`.
+- **Verification:** `:app:compileDebugKotlin`, `:app:compileDebugUnitTestKotlin`,
+  `:app:assembleDebug`, and `git diff --check` passed.
+  `:app:testDebugUnitTest` failed before test execution under the existing test-process
+  classpath problem.
+- **Remaining work:** Separate diagnosis of unit-test
+  execution. C-06/C-07 and C-09 order checkout remain out of scope.
+
+## 2026-11-17 — C-05 cart and header UI enhancements
+
+- **Status:** Implemented; Android debug build verified.
+- **Changes:** Stabilized the Home header layout, added a cart icon with a green item-count
+  badge, and restyled the Cart screen header and surfaces for clearer back navigation,
+  grouped sections, and footer emphasis.
+- **Files:** `apps/android/app/.../ui/home/HomeScreen.kt` and
+  `apps/android/app/.../ui/cart/CartScreen.kt`.
+- **Verification:** `./gradlew :app:compileDebugKotlin` and
+  `./gradlew :app:assembleDebug` passed.
+- **Remaining work:** Separate unit-test
+  runtime diagnosis.
+
+## 2026-11-17 — C-05 owner verification and C-06 handoff
+
+- **Status:** C-05 complete; C-06 sign-in promoted as the next task.
+- **Changes:** Recorded owner verification of the complete C-05 cart flow and final
+  Home/Cart UI refinements. Updated project state, architecture, current task, and
+  handoff acceptance criteria for C-06.
+- **Files:** `docs/ai/PROJECT_STATE.md`, `docs/ai/CURRENT_TASK.md`,
+  `docs/ai/ARCHITECTURE.md`, and `docs/ai/CHANGELOG.md`.
+- **Verification:** C-05 owner device report, debug build, test-source compilation,
+  and `git diff --check` results remain recorded. Unit-test execution remains blocked
+  by the pre-existing test-process issue.
+- **Remaining work:** Implement C-06 sign-in, preserve the cart across authentication,
+  verify it on a device, then continue with C-07 registration.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short description
