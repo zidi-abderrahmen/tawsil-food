@@ -1,0 +1,266 @@
+# TawsilFood — Architecture
+
+> This document records architecture details verified from repository configuration and source files inspected on 17 November 2026. It is a concise technical map, not a replacement for the source code, requirements, or roadmap.
+
+## 1. System Overview
+
+TawsilFood is organized as a multi-application system:
+
+- **Web application:** React application with separate Admin and Restaurant Owner areas.
+- **Client Android application:** Android application built with Kotlin and Jetpack Compose.
+- **Delivery Android application:** separate Android application module.
+- **Shared Android authentication module:** `core:auth`, consumed by both Android applications.
+- **Backend:** Supabase, with PostgreSQL schema and security changes managed through SQL migrations. Supabase Edge Functions are also present.
+
+The web and Android applications connect to Supabase using the public anon key. Database authorization must be enforced by Supabase RLS and server-side/database authorization, not only by client-side routing or UI checks.
+
+## 2. Repository Map
+
+```text
+apps/
+  web/
+    src/
+      admin/             # Admin UI area
+      restaurant/        # Restaurant Owner UI area
+      lib/               # Shared helpers and Supabase client
+  android/
+    app/                 # Client Android application (:app)
+    app-delivery/        # Delivery Android application (:app-delivery)
+    core/
+      auth/              # Shared Android authentication module (:core:auth)
+
+docs/
+  ai/                    # Persistent AI project memory
+  source/                # Requirements and roadmap source documents
+  rpc-contracts.md       # RPC contract documentation
+
+supabase/
+  migrations/            # PostgreSQL schema, policy, and function migrations
+  functions/             # Supabase Edge Functions
+  config.toml            # Supabase CLI project configuration
+```
+
+This is a simplified map. Consult the repository for the complete file structure.
+
+## 3. Web Application
+
+### 3.1 Verified technology
+
+From `apps/web/package.json`:
+
+- React `19.3.1`
+- React DOM `19.3.1`
+- TypeScript `~6.0.3`
+- Vite `8.3.6`
+- Tailwind CSS `4.3.5`
+- `@supabase/supabase-js` `^2.119.0`
+
+The project uses Vite for development and production builds. Its scripts include:
+- `dev`: start Vite.
+- `build`: run TypeScript project build, then Vite build.
+- `lint`: run ESLint.
+- `test:edge-functions`: run Node's test runner against the `create-restaurant-owner` handler test.
+- `preview`: preview the Vite build.
+
+### 3.2 Source organization
+
+Observed source areas:
+
+- `src/admin/`: Admin interface components.
+- `src/restaurant/`: Restaurant Owner interface components.
+- `src/lib/`: shared Supabase client and helpers for categories, menu items, and restaurant images.
+- `src/App.tsx`: application-level authentication, profile loading, role/status handling, and area selection.
+- `src/main.tsx`: React entry point; renders `App` inside `StrictMode`.
+
+### 3.3 Authentication and role-based UI flow
+
+The inspected `src/App.tsx` shows this flow:
+
+1. The application creates or reads a Supabase session.
+2. It subscribes to Supabase auth state changes and also attempts to retrieve the current session.
+3. When a session exists, it queries the `users` table for `nom`, `prenom`, `role`, and `status`.
+4. It recognizes these roles: `ADMIN`, `RESTAURANT_OWNER`, `CLIENT`, and `DELIVERY`.
+5. It recognizes these statuses: `PENDING`, `ACTIVE`, and `SUSPENDED`.
+6. Non-active accounts are shown an access-unavailable message.
+7. `ADMIN` users are rendered through `AdminArea`; `RESTAURANT_OWNER` users are rendered through `RestaurantArea`.
+8. `CLIENT` and `DELIVERY` users are directed to their Android applications rather than receiving a web workspace.
+
+The app currently handles navigation using the browser History API and `popstate` rather than a routing library in the inspected `App.tsx`.
+
+**Security note:** these role checks and route restrictions are client-side UI behavior. They are not sufficient authorization. Supabase RLS and database/Edge Function authorization must enforce access independently.
+
+### 3.4 Web Supabase configuration
+
+`src/lib/supabase.ts` reads:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+
+It creates a Supabase client only when both values are present. The application displays a configuration screen otherwise.
+
+Only the public anon key belongs in the browser application. Never expose a Supabase service-role key in client-side code.
+
+## 4. Android Applications
+
+### 4.1 Build system and modules
+
+The Android project is configured through Gradle Kotlin DSL and a version catalog at `apps/android/gradle/libs.versions.toml`.
+
+Observed modules in `settings.gradle.kts`:
+
+- `:app` — Client application.
+- `:app-delivery` — Delivery application.
+- `:core:auth` — shared Android authentication library.
+
+Both application modules declare a dependency on `project(":core:auth")`.
+
+### 4.2 Verified technology and versions
+
+From the Android version catalog and module build files:
+
+- Android Gradle Plugin: `9.4.1`
+- Kotlin: `2.2.10`
+- Jetpack Compose BOM: `2026.02.01`
+- AndroidX Activity Compose: `1.13.0`
+- Supabase Kotlin BOM: `3.2.6`
+- Ktor: `3.3.1`
+- Kotlin serialization: `1.9.0`
+
+The application modules enable Compose and include AndroidX Compose UI and Material 3 dependencies.
+
+The two app modules use:
+- Namespace/application ID `com.ia.tawsilfood` for Client.
+- Namespace/application ID `com.ia.tawsilfood.delivery` for Delivery.
+- `minSdk = 29`, `targetSdk = 37`, and `compileSdk = 37` as declared in the inspected Gradle files.
+
+### 4.3 Shared authentication module
+
+The `:core:auth` module is an Android library. Its dependencies include:
+
+- Supabase Auth Kotlin (`auth-kt`)
+- Supabase PostgREST Kotlin (`postgrest-kt`)
+- Ktor Android client
+- Kotlin serialization JSON
+- Jetpack Compose UI and Material 3
+
+Observed source files include:
+
+- `AuthAccess.kt`
+- `AuthFlow.kt`
+- `SupabaseAuthRepository.kt`
+- `SupabaseClientProvider.kt`
+- `Restaurant.kt`
+- `RestaurantRepository.kt`
+- `BrandGradient.kt`
+- `BrandMark.kt`
+
+`SupabaseClientProvider.kt` owns the single Supabase client instance (Auth + Postgrest), created only when both BuildConfig values are present. Repositories in the module use it through `requireSupabaseClient()`; it is `internal` and not exposed to application modules.
+
+The module reads `supabase.url` and `supabase.anonKey` from `apps/android/local.properties` and generates `SUPABASE_URL` and `SUPABASE_ANON_KEY` BuildConfig fields.
+
+Do not put service-role credentials or other private server credentials in this Android configuration.
+
+### 4.4 Current source-tree observations
+
+The inspected Client source tree includes:
+
+- `ClientApp.kt`
+- `MainActivity.kt`
+- `ui/home/HomeScreen.kt`
+- `ui/splash/SplashScreen.kt`
+- `ui/splash/SplashViewModel.kt`
+- UI theme files
+
+Verified Client flow as of 17 November 2026 (from `ClientApp.kt`, `HomeScreen.kt`, `HomeViewModel.kt`, and `SplashViewModel` usages):
+
+- `ClientApp` selects one of three screens: `Start` (splash), `Home`, or `SignIn`.
+- `Start` renders `SplashScreen` and moves to `Home` once `SplashViewModel` reaches `SplashUiState.Ready`. It offers a continue-as-guest path.
+- `Home` renders `HomeScreen` with either `ClientSession.Guest` or `ClientSession.Client`, plus sign-in/sign-out callbacks.
+- `HomeScreen` loads the public catalogue through `HomeViewModel`: a search field, restaurant cards (name, address, description, delivery fee), loading, empty, and error states. Search filters the loaded list locally by name or address; it does not query on each keystroke.
+- `SignIn` renders the shared `AuthFlow` with `expectedRole = "CLIENT"`.
+- No restaurant detail screen, dish sheet, or cart exists yet; `Restaurant` declares optional image fields but the list does not load or render them.
+
+This describes implemented source that compiles (`:app:assembleDebug` succeeded on 17 November 2026). It does not establish runtime or device behavior, or that the remote database returns any restaurants.
+
+The inspected Delivery source tree includes:
+
+- `MainActivity.kt`
+- UI theme files
+
+This is only a source-tree and flow observation. It does not establish build success, runtime behavior, or the complete implementation status of either app. Inspect the relevant source files before describing detailed screens, navigation, repositories, or business functionality.
+
+## 5. Supabase Backend
+
+### 5.1 Database migrations
+
+At the time of inspection, `supabase/migrations/` contains 21 SQL migration files.
+
+Their names indicate database work for:
+- Initial schema.
+- RLS and authorization helper functions.
+- User, driver, address, restaurant, category, menu item, order, and order-item policies.
+- User role/status protection.
+- Order status transitions and `updated_at` handling.
+- Query indexes.
+- Active account access enforcement.
+- Admin dashboard summary.
+- Orders realtime.
+- Restaurant order actions and order details.
+- Restaurant image storage bucket and policies.
+
+Migration filenames describe intended database changes. They do not prove that migrations have been applied to a remote project or that every policy has been tested.
+
+One policy verified by reading the migration body: `20261113232418_configure_restaurants_policies.sql` defines `restaurants_select_public` granting `SELECT` on `public.restaurants` to `anon` where `is_active = true`. Category and menu-item policies in the same batch restrict public reads to active restaurants. `RestaurantRepository` repeats `is_active = true` in its query as defense in depth; the policy remains the security boundary.
+
+### 5.2 Supabase configuration
+
+The repository contains `supabase/config.toml` and a `supabase/seed/create_admin.sql.example` file.
+
+Local Supabase CLI metadata also exists under `supabase/.temp/`. Do not copy machine-specific temporary metadata into architecture documentation or expose project identifiers unnecessarily.
+
+### 5.3 Edge Functions
+
+The inspected Edge Function tree contains:
+
+- `create-restaurant-owner/`
+  - `handler.ts`
+  - `handler.test.mjs`
+  - `index.ts`
+- `set-user-status/`
+  - `index.ts`
+
+The web package defines a Node test command for the `create-restaurant-owner` handler test. The presence of a test file does not, by itself, establish that tests currently pass.
+
+## 6. Data and Security Boundaries
+
+The README and inspected client code establish these architectural principles:
+
+- Browser and Android clients use public Supabase anon credentials.
+- Frontend role checks and route guards are UI-level controls only.
+- Supabase RLS policies and server-side/database authorization are the security boundaries.
+- Sensitive administrative operations must not rely only on restrictions in the UI.
+- Never put Supabase service-role keys or private credentials in client applications.
+
+When implementing or changing a feature, inspect the corresponding RLS policies, database functions, and Edge Function authorization—not just the UI.
+
+## 7. Related Technical Documentation
+
+- `docs/source/CAHIER_DES_CHARGES.md` — functional and non-functional requirements.
+- `docs/source/DEVELOPMENT_ROADMAP.md` — development phases, tasks, and acceptance criteria.
+- `docs/rpc-contracts.md` — RPC contracts.
+- `docs/ai/PROJECT_STATE.md` — current project status and repository snapshot.
+
+The requirements and roadmap remain the project's authoritative scope and planning documents. This architecture document summarizes verified technical structure and must be updated when that structure changes.
+
+## 8. Verification Notes
+
+This document was assembled from inspected package manifests, Gradle configuration, selected application source files, directory listings, the README, and migration filenames.
+
+Not established by this inspection:
+- Whether every migration has been applied to the active Supabase project.
+- Whether every RLS policy and Edge Function has passed security testing.
+- Whether all Android and web modules currently build.
+- Whether every planned screen or business workflow is implemented.
+- The detailed internal behavior of Android authentication classes.
+
+Verify these points before making claims about completion or production readiness.

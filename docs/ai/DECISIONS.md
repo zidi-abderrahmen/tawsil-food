@@ -1,0 +1,106 @@
+# TawsilFood — Technical Decisions
+
+This document records important technical and architectural decisions that affect future development.
+
+## Decision recording rules
+
+- Record decisions that have a meaningful impact on architecture, security, data, dependencies, or development conventions.
+- Include the rationale and consequences.
+- Distinguish confirmed decisions from proposals.
+- Do not invent historical decisions.
+- Do not silently replace an existing decision. Record a superseding decision and reference the previous one.
+- Keep entries concise and actionable.
+
+## Confirmed Decisions
+
+> Dates were not recorded for ADR-001 to ADR-004 when they were first written (17 November 2026). Do not invent dates for them.
+
+### ADR-001 — Supabase as the backend platform
+
+- **Status:** Confirmed
+- **Decision:** Use Supabase with PostgreSQL as the backend and database platform.
+- **Evidence:** Existing repository configuration, Supabase client integrations, SQL migrations, and Edge Functions.
+- **Consequences:** Database schema and security changes are managed through migrations. Client access must respect Supabase authorization.
+
+### ADR-002 — Separate applications by user role
+
+- **Status:** Confirmed
+- **Decision:** Maintain separate application experiences for Admin, Restaurant Owner, Client, and Delivery users.
+- **Evidence:** Existing web application areas and separate Android application modules.
+- **Consequences:** Respect application boundaries and role-specific responsibilities when implementing features.
+
+### ADR-003 — Database authorization is a security boundary
+
+- **Status:** Confirmed
+- **Decision:** Use Supabase RLS and server-side/database authorization to enforce access. Frontend route guards are not security boundaries.
+- **Evidence:** Project README, existing application configuration, and security documentation.
+- **Consequences:** Verify database policies and server-side authorization when changing protected functionality.
+
+### ADR-004 — Keep the Client catalogue publicly accessible
+
+- **Status:** Confirmed as a project requirement
+- **Decision:** Visitors must be able to consult the restaurant catalogue and menus without authentication, subject to Supabase RLS.
+- **Evidence:** `docs/source/DEVELOPMENT_ROADMAP.md`, Day 6, and the Cahier des Charges.
+- **Consequences:** Do not introduce mandatory login for public catalogue browsing. Protected operations must still enforce authentication and authorization.
+
+### ADR-005 — Three-layer persistent AI memory with selective loading
+
+- **Status:** Confirmed
+- **Date:** 2026-11-17
+- **Context:** OpenCode sessions start without prior context. Loading the whole repository, the Cahier des Charges, and the roadmap each session is expensive and dilutes attention.
+- **Decision:** Keep permanent rules in `AGENTS.md`, project knowledge in `docs/ai/`, and the active task in `docs/ai/CURRENT_TASK.md`. Read only `AGENTS.md`, `PROJECT_STATE.md`, and `CURRENT_TASK.md` at session start; load architecture, decisions, changelog, requirements, roadmap, RPC contracts, and source files only when the active task needs them.
+- **Rationale:** Small, stable context that is always loaded, plus targeted retrieval, keeps sessions accurate without re-reading large documents.
+- **Consequences:** Memory files must be kept accurate and non-duplicated. The active task must never be inferred from memory alone; it comes from `CURRENT_TASK.md`. Memory updates are part of task completion.
+- **Evidence:** `AGENTS.md` sections 2–6; `docs/ai/CURRENT_TASK.md`; this reconciliation (2026-11-17).
+
+### ADR-006 — Discard the uncommitted C-02 Android work
+
+- **Status:** Confirmed by the project owner
+- **Date:** 2026-11-17
+- **Context:** An earlier attempt at C-02 (public restaurant browsing) left uncommitted files that were never reviewed or committed, and are no longer present in the working tree.
+- **Decision:** Treat that work as abandoned. C-02 is implemented from the current `HEAD` (`c644171`) rather than recovered.
+- **Rationale:** The work was unreviewed and never committed; rebuilding on the verified baseline is safer than restoring code of unknown quality.
+- **Consequences:** Do not search for or reconstruct the discarded files. Record C-02 progress as starting from zero. If a similar change reappears, review it before building on it.
+- **Evidence:** `git log --all` contains no `HomeViewModel.kt`, `Restaurant.kt`, or `RestaurantRepository.kt`; `docs/ai/CURRENT_TASK.md` recorded the not-started baseline.
+
+### ADR-007 — Catalogue data layer lives in `:core:auth`
+
+- **Status:** Confirmed
+- **Date:** 2026-11-17
+- **Context:** The project has one shared Android library module, `:core:auth`, which owns the single Supabase client, the public URL/anon key BuildConfig fields, PostgREST, Ktor, and the serialization plugin. `:app` has none of these. C-02 needs read-only restaurant data.
+- **Decision:** Add `Restaurant` and `RestaurantRepository` to `:core:auth`, extract the Supabase client into an `internal` provider shared by repositories, and keep `HomeViewModel` in `:app` (like `SplashViewModel`).
+- **Rationale:** No new dependencies, one client/session, and the same repository pattern already used for authentication. Creating a new data module was deferred as unnecessary for one read-only query.
+- **Consequences:** `:core:auth` now contains catalogue code despite its name. If it grows beyond authentication plus a thin data layer, split a `core:data` module then. Application modules must never access the client directly; expose repositories instead.
+- **Evidence:** `core/auth/.../SupabaseClientProvider.kt`, `RestaurantRepository.kt`, and `app/.../ui/home/HomeViewModel.kt`.
+
+### ADR-008 — Client-side catalogue search and text-only list
+
+- **Status:** Confirmed for C-02
+- **Date:** 2026-11-17
+- **Context:** C-02 requires a searchable list of active restaurants. The expected catalogue is small, and the project has no image-loading library.
+- **Decision:** Load the active restaurants once and filter locally by name or address. Render text-only cards (initial avatar, name, address, description, delivery fee). Defer restaurant images to C-03.
+- **Rationale:** Local filtering avoids a query per keystroke and extra failure states. Deferring images avoids adding Coil/Glide purely for the list screen; the roadmap assigns logo/cover rendering to the detail screen.
+- **Consequences:** Revisit search if the catalogue grows large or needs server-side ranking. `Restaurant` already declares `logo_url`/`cover_url` so C-03 can select them without a new model. Amounts are formatted as `1,500 DT` to match the web app.
+- **Evidence:** `app/.../ui/home/HomeViewModel.kt` (`filterRestaurants`), `app/.../ui/home/HomeScreen.kt`, `Restaurant.kt`.
+
+## Proposed or Unverified Decisions
+
+Record proposals here until their implementation and approval are verified.
+
+None currently recorded.
+
+---
+
+## Future entries
+
+Use this format:
+
+### ADR-XXX — Decision title
+
+- **Status:** Proposed / Confirmed / Superseded
+- **Date:** YYYY-MM-DD
+- **Context:** What problem or constraint required a decision?
+- **Decision:** What was selected?
+- **Rationale:** Why was it selected?
+- **Consequences:** What must future development respect?
+- **Evidence:** Relevant source files, documentation, or tests.
