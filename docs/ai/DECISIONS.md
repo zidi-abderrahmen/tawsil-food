@@ -142,6 +142,25 @@ This document records important technical and architectural decisions that affec
   process ends. Authenticated order action remains a later C-09/C-06/C-07 integration point.
 - **Evidence:** `ClientApp.kt`, `CartScreen.kt`, `ClientCart.kt`.
 
+### ADR-014 — C-06 success updates the app session and returns to the caller
+
+- **Status:** Confirmed
+- **Date:** 2026-11-17
+- **Context:** C-06 requires successful sign-in to restore the `CLIENT` session while
+  preserving guest navigation and the app-scoped cart.
+- **Decision:** Add an optional successful-authentication callback to the shared
+  `AuthFlow`; invoke it only when the profile resolves to `AuthAccessDecision.ALLOWED`.
+  `ClientApp` changes its session to `ClientSession.Client(profile)` and pops SignIn back
+  to the caller. Human-readable login failures are mapped in the shared auth UI.
+- **Rationale:** This reuses the existing Supabase repository and role/status checks,
+  avoids duplicating authentication state, and preserves the cart because `ClientCart`
+  remains owned by `ClientApp`.
+- **Consequences:** The Delivery app can keep using `AuthFlow` without the callback.
+  C-07 must follow the same shared flow and role/status boundaries. Authentication
+  success must not bypass RLS or backend authorization.
+- **Evidence:** `core/auth/.../AuthFlow.kt`, `app/.../ClientApp.kt`,
+  `core/auth/.../AuthAccess.kt`.
+
 ## Proposed or Unverified Decisions
 
 Record proposals here until their implementation and approval are verified.

@@ -15,6 +15,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ia.tawsilfood.auth.AuthFlow
+import com.ia.tawsilfood.auth.UserProfile
 import com.ia.tawsilfood.ui.cart.ClientCart
 import com.ia.tawsilfood.ui.cart.CartScreen
 import com.ia.tawsilfood.ui.home.HomeScreen
@@ -142,6 +143,10 @@ fun ClientApp(appName: String = "TawsilFood Client") {
                 appName = appName,
                 expectedRole = "CLIENT",
                 onBack = { navController.popBackStack() },
+                onAuthenticated = { profile: UserProfile ->
+                    session = ClientSession.Client(profile)
+                    navController.popBackStack()
+                },
             )
         }
     }
