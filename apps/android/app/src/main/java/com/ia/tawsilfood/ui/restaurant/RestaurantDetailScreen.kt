@@ -1,6 +1,5 @@
 package com.ia.tawsilfood.ui.restaurant
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,19 +61,17 @@ import java.util.Locale
 
 @Composable
 fun RestaurantDetailScreen(
-    restaurant: Restaurant,
+    restaurantId: String,
     onBack: () -> Unit,
-    detailViewModel: RestaurantDetailViewModel = viewModel(key = "restaurant-${restaurant.id}"),
+    detailViewModel: RestaurantDetailViewModel = viewModel(),
 ) {
     val state by detailViewModel.uiState.collectAsState()
 
-    LaunchedEffect(restaurant.id) {
-        detailViewModel.load(restaurant.id)
+    LaunchedEffect(restaurantId) {
+        detailViewModel.load(restaurantId)
     }
-    BackHandler(onBack = onBack)
 
     RestaurantDetailContent(
-        restaurant = restaurant,
         state = state,
         onBack = onBack,
         onRetry = detailViewModel::retry,
@@ -83,11 +80,15 @@ fun RestaurantDetailScreen(
 
 @Composable
 private fun RestaurantDetailContent(
-    restaurant: Restaurant,
     state: RestaurantDetailUiState,
     onBack: () -> Unit,
     onRetry: () -> Unit,
 ) {
+    val restaurant = when (state) {
+        RestaurantDetailUiState.Loading -> null
+        is RestaurantDetailUiState.Content -> state.restaurant
+        is RestaurantDetailUiState.Failure -> state.restaurant
+    }
     val listState = rememberLazyListState()
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val collapseDistancePx = with(LocalDensity.current) { CollapseDistance.toPx() }
@@ -123,27 +124,41 @@ private fun RestaurantDetailContent(
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "summary") {
-                RestaurantSummary(restaurant)
-            }
-
             when (state) {
                 RestaurantDetailUiState.Loading -> item(key = "loading") {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(160.dp),
+                            .height(220.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(28.dp))
                     }
                 }
 
-                is RestaurantDetailUiState.Failure -> item(key = "failure") {
-                    MenuError(message = state.message, onRetry = onRetry)
+                is RestaurantDetailUiState.Failure -> {
+                    state.restaurant?.let { loadedRestaurant ->
+                        item(key = "summary") {
+                            RestaurantSummary(loadedRestaurant)
+                        }
+                    }
+                    item(key = "failure") {
+                        MenuError(
+                            title = if (state.restaurant == null) {
+                                "Restaurant indisponible"
+                            } else {
+                                "Menu indisponible"
+                            },
+                            message = state.message,
+                            onRetry = onRetry,
+                        )
+                    }
                 }
 
                 is RestaurantDetailUiState.Content -> {
+                    item(key = "summary") {
+                        RestaurantSummary(state.restaurant)
+                    }
                     if (state.sections.isEmpty()) {
                         item(key = "empty") {
                             EmptyMenu()
@@ -166,7 +181,7 @@ private fun RestaurantDetailContent(
 
 @Composable
 private fun CollapsingHeader(
-    restaurant: Restaurant,
+    restaurant: Restaurant?,
     height: Dp,
     collapseFraction: Float,
     onBack: () -> Unit,
@@ -191,7 +206,7 @@ private fun CollapsingHeader(
                     .matchParentSize()
                     .background(brandHeroBrush()),
             )
-            restaurant.coverUrl?.takeIf(String::isNotBlank)?.let { coverUrl ->
+            restaurant?.coverUrl?.takeIf(String::isNotBlank)?.let { coverUrl ->
                 AsyncImage(
                     model = coverUrl,
                     contentDescription = null,
@@ -223,7 +238,7 @@ private fun CollapsingHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HeaderBackButton(collapseFraction = collapseFraction, onBack = onBack)
-            if (titleAlpha > 0f) {
+            if (titleAlpha > 0f && restaurant != null) {
                 Row(
                     modifier = Modifier
                         .weight(1f)
@@ -492,6 +507,7 @@ private fun EmptyMenu() {
 
 @Composable
 private fun MenuError(
+    title: String,
     message: String,
     onRetry: () -> Unit,
 ) {
@@ -502,7 +518,7 @@ private fun MenuError(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            "Menu indisponible",
+            title,
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
