@@ -176,7 +176,7 @@ The inspected Client source tree includes:
 
 Verified Client flow as of 17 November 2026 (from `ClientApp.kt`, `HomeScreen.kt`, `HomeViewModel.kt`, `RestaurantDetailScreen.kt`, `RestaurantDetailViewModel.kt`, and `SplashViewModel` usages):
 
-- `ClientApp` selects one of four screens through a manual sealed state: `Start` (splash), `Home`, `Detail(restaurant)`, or `SignIn`. No navigation library is used.
+- `ClientApp` selects one of five screens through a manual sealed state: `Start` (splash), `Home`, `Detail(restaurant)`, `Cart`, or `SignIn`. No navigation library is used.
 - `Start` renders `SplashScreen` and moves to `Home` once `SplashViewModel` reaches `SplashUiState.Ready`. It offers a continue-as-guest path.
 - `Home` renders `HomeScreen` with either `ClientSession.Guest` or `ClientSession.Client`, plus sign-in/sign-out callbacks. `HomeScreen` loads the public catalogue through `HomeViewModel`: search field, clickable restaurant cards (initial avatar, name, address, description, delivery fee), loading, empty, and error states. Search filters locally by name or address.
 - Tapping a card opens `Detail`, which renders `RestaurantDetailScreen`. The restaurant object comes from the catalogue; `RestaurantDetailViewModel` loads its menu through `RestaurantRepository.loadMenu`, grouping dishes by category (sorted by name).
@@ -186,11 +186,16 @@ Verified Client flow as of 17 November 2026 (from `ClientApp.kt`, `HomeScreen.kt
   `ClientApp`. Cart items retain restaurant and dish identity, unit price, image, and
   quantity, allowing C-05 to group entries from multiple restaurants. The detail screen
   owns the modal sheet and sends add requests to the app-level cart; no persistence or
-  Supabase write is involved. A cart screen and cart entry point are not implemented yet.
+  Supabase write is involved.
+- C-05 adds `app/.../ui/cart/CartScreen.kt` and a Cart destination. `ClientApp` owns the
+  same cart instance across Home, Detail, Cart, and SignIn destinations. The cart screen
+  groups items by restaurant, supports quantity updates/removal, and computes per-restaurant
+  and overall totals. Guest "Commander" actions route to SignIn; order creation remains
+  outside C-05.
 
-C-02 through C-04 are implemented in source on `main`; `:app:assembleDebug` succeeded on
-17 November 2026. Runtime behavior for C-02 through C-04 was reported by the project owner
-on a physical device, not reproduced by an AI session.
+C-02 through C-05 are implemented in source. `:app:assembleDebug` succeeded on
+17 November 2026 for C-02 through C-05 builds. Runtime behavior for C-02 through C-05
+was reported by the project owner on a physical device, not reproduced by an AI session.
 
 The inspected Delivery source tree includes:
 
