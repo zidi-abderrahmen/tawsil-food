@@ -93,6 +93,26 @@ This document records important technical and architectural decisions that affec
 - **Consequences:** Acceptance criteria may be marked verified on the basis of an owner report, but the documentation must state the basis and scope of that report. Do not extend the report to cases the owner did not exercise. Builds and static checks remain the AI session's responsibility.
 - **Evidence:** C-02 closure in `docs/ai/CURRENT_TASK.md` §3; `docs/ai/PROJECT_STATE.md` §4.
 
+### ADR-010 — Coil for remote restaurant images
+
+- **Status:** Confirmed by the project owner
+- **Date:** 2026-11-17
+- **Context:** C-03 requires the restaurant cover, logo, and dish images. ADR-008 had deferred images to avoid a dependency for the text-only C-02 list, but the detail screen cannot meet `CAHIER_DES_CHARGES.md` §15.1 without them.
+- **Decision:** Add Coil `3.3.0` (`coil-compose` + `coil-network-okhttp`) to the Client app. Coil is pinned to 3.3.0 because it is the last release built against Kotlin 2.2.x, matching the project's Kotlin 2.2.10.
+- **Rationale:** Coil is the standard Compose image loader, handles caching and request cancellation, and needs no custom networking code. The network fetcher registers automatically through its service loader.
+- **Consequences:** Image loading is now available app-wide, so Home can render logos later without a new dependency. Do not upgrade Coil independently of the Kotlin version. Image URLs must remain public Storage URLs; never load protected objects from the client.
+- **Evidence:** `apps/android/gradle/libs.versions.toml`, `apps/android/app/build.gradle.kts`, `RestaurantDetailScreen.kt`.
+
+### ADR-011 — C-03 stays on manual navigation; "Ajouter" is a disabled placeholder
+
+- **Status:** Confirmed for C-03
+- **Date:** 2026-11-17
+- **Context:** Adding a detail screen required a navigation choice. C-03 also lists an "Ajouter" action, but the cart and its screen belong to C-04/C-05.
+- **Decision:** Keep the existing manual sealed-state navigation in `ClientApp` (no `navigation-compose`). Show "Ajouter" as a disabled placeholder, and show unavailable dishes marked "Indisponible" instead of hiding them.
+- **Rationale:** The app has four destinations (Start, Home, Detail, SignIn) and no deep links; a navigation library would add a dependency without a current need. A disabled button matches the screen description without inventing cart behaviour.
+- **Consequences:** Revisit navigation when deep links, saved state, or many destinations justify a library. C-04 replaces the placeholder with the dish sheet; C-05 owns the cart screen and totals. Do not treat the placeholder as implemented add-to-cart.
+- **Evidence:** `ClientApp.kt`, `RestaurantDetailScreen.kt`, `CURRENT_TASK.md` C-03 closure.
+
 ## Proposed or Unverified Decisions
 
 Record proposals here until their implementation and approval are verified.

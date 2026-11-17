@@ -56,8 +56,9 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
 - **Recorded cumulative project completion:** 59%, according to the roadmap.
 - **C-01 (splash/session):** Reported completed by the user. Source exists (`SplashScreen`, `SplashViewModel`, `ClientSession`), but the roadmap's Android Client checklist still shows `C-01` unchecked.
 - **C-02 (home: active restaurants + search):** Implemented, merged, build verified, and reported working by the project owner on a physical Android phone on 2026-11-17. Not independently reproduced by an AI session.
-- **C-03 (restaurant detail + menu):** Not started. It is the next planned Day 6 item (`CURRENT_TASK.md`).
-- **Day 6 overall completion:** Not verified. No recorded test result exists for restaurant detail, the dish sheet, the cart, or the remaining authentication items.
+- **C-03 (restaurant detail + public menu):** Implemented on branch `feature/client-restaurant-detail` (`5f6893d`), build verified, and reported working by the project owner on a physical Android phone on 2026-11-17. Not merged into `main`; not independently reproduced.
+- **C-04 (dish sheet + quantity):** Not started. It is the next planned Day 6 item (`CURRENT_TASK.md`).
+- **Day 6 overall completion:** C-01 to C-03 are owner-reported working. No recorded result exists for the dish sheet, the cart, or the remaining authentication items.
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 6 or as proof that individual features passed testing.
 
@@ -65,10 +66,12 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Branch:** `main`
-- **HEAD:** `92a9e81 Merge pull request #21 (docs/ai-memory-system)`
-- **Working tree:** clean as of 2026-11-17.
-- C-02 was committed as `d954b6a feat(client): add public restaurant catalogue with search` and merged through PR #20. The AI memory files were merged through PR #21.
+- **Code branch:** `feature/client-restaurant-detail` (pushed), HEAD
+  `5f6893d feat(client): add restaurant detail and public menu`. `main` remains at `92a9e81`.
+- **Documentation branch:** `docs/ai-memory-system`; the C-02 closeout is `da66dbf` and the
+  C-03 closeout is the latest commit on that branch.
+- **Working tree:** clean after the C-03 commit.
+- C-02 was committed as `d954b6a feat(client): add public restaurant catalogue with search` and merged through PR #20.
 - Earlier notes about branch `feature/web-enhancement`, HEAD `c644171`, and uncommitted C-02 files are obsolete. The discarded work (ADR-006) was never committed; the current C-02 implementation is the merged one.
 
 ## 6. Implementation and Verification Status
@@ -90,7 +93,7 @@ Distinguish clearly between:
 - Tested successfully.
 - Independently verified.
 
-C-02 runtime behavior rests on a project-owner device report (`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase.
+C-02 and C-03 runtime behaviour rests on project-owner device reports (`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase.
 
 ## 7. Security Principles
 
@@ -119,7 +122,9 @@ Status: reconciled on 17 November 2026. A first controlled session loaded only t
 
 ### Current AI mission
 
-Start C-03: the Android Client restaurant detail screen with the public menu (categories and dishes). C-02 is complete per the project owner's device test. The full task definition, open questions, and acceptance criteria are in `docs/ai/CURRENT_TASK.md`.
+Start C-04: the Android Client dish sheet with quantity selection and add to a local cart.
+C-03 is complete per the project owner's device test. The full task definition, open
+questions, and acceptance criteria are in `docs/ai/CURRENT_TASK.md`.
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 
