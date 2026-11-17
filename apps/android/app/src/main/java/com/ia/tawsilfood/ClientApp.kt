@@ -15,6 +15,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ia.tawsilfood.auth.AuthFlow
+import com.ia.tawsilfood.ui.cart.ClientCart
+import com.ia.tawsilfood.ui.cart.CartScreen
 import com.ia.tawsilfood.ui.home.HomeScreen
 import com.ia.tawsilfood.ui.restaurant.RestaurantDetailScreen
 import com.ia.tawsilfood.ui.splash.ClientSession
@@ -26,6 +28,7 @@ import com.ia.tawsilfood.ui.splash.SplashViewModel
 private object ClientRoute {
     const val Start = "start"
     const val Home = "home"
+    const val Cart = "cart"
     const val SignIn = "signin"
 
     const val RestaurantIdArg = "restaurantId"
@@ -39,6 +42,7 @@ fun ClientApp(appName: String = "TawsilFood Client") {
     val splashViewModel: SplashViewModel = viewModel()
     val splashState by splashViewModel.uiState.collectAsState()
     val navController = rememberNavController()
+    var cart by remember { mutableStateOf(ClientCart()) }
 
     // The session is shared state, not a navigation argument, so every destination
     // reads the same identity and signing out never lingers on a stale screen state.
@@ -84,6 +88,8 @@ fun ClientApp(appName: String = "TawsilFood Client") {
                     session = ClientSession.Guest
                     splashViewModel.signOut()
                 },
+                cartItemCount = cart.itemCount,
+                onCartClick = { navController.navigate(ClientRoute.Cart) },
                 onRestaurantClick = { restaurant ->
                     navController.navigate(ClientRoute.detail(restaurant.id))
                 },
@@ -101,6 +107,33 @@ fun ClientApp(appName: String = "TawsilFood Client") {
                     ?.getString(ClientRoute.RestaurantIdArg)
                     .orEmpty(),
                 onBack = { navController.popBackStack() },
+                onAddToCart = { restaurant, dish, quantity ->
+                    cart = cart.add(
+                        restaurantId = restaurant.id,
+                        restaurantName = restaurant.nom,
+                        restaurantDeliveryFee = restaurant.deliveryFee,
+                        dish = dish,
+                        quantity = quantity,
+                    )
+                },
+            )
+        }
+
+        composable(ClientRoute.Cart) {
+            CartScreen(
+                cart = cart,
+                onBack = { navController.popBackStack() },
+                onUpdateQuantity = { restaurantId, dishId, quantity ->
+                    cart = cart.updateQuantity(restaurantId, dishId, quantity)
+                },
+                onRemove = { restaurantId, dishId ->
+                    cart = cart.remove(restaurantId, dishId)
+                },
+                onOrder = {
+                    if (session is ClientSession.Guest) {
+                        navController.navigate(ClientRoute.SignIn)
+                    }
+                },
             )
         }
 
