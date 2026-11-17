@@ -105,13 +105,28 @@ This document records important technical and architectural decisions that affec
 
 ### ADR-011 — C-03 stays on manual navigation; "Ajouter" is a disabled placeholder
 
-- **Status:** Confirmed for C-03
+- **Status:** Superseded for C-04
 - **Date:** 2026-11-17
 - **Context:** Adding a detail screen required a navigation choice. C-03 also lists an "Ajouter" action, but the cart and its screen belong to C-04/C-05.
 - **Decision:** Keep the existing manual sealed-state navigation in `ClientApp` (no `navigation-compose`). Show "Ajouter" as a disabled placeholder, and show unavailable dishes marked "Indisponible" instead of hiding them.
 - **Rationale:** The app has four destinations (Start, Home, Detail, SignIn) and no deep links; a navigation library would add a dependency without a current need. A disabled button matches the screen description without inventing cart behaviour.
-- **Consequences:** Revisit navigation when deep links, saved state, or many destinations justify a library. C-04 replaces the placeholder with the dish sheet; C-05 owns the cart screen and totals. Do not treat the placeholder as implemented add-to-cart.
+- **Consequences:** Revisit navigation when deep links, saved state, or many destinations justify a library. C-04 replaced the placeholder with the dish sheet; C-05 owns the cart screen and totals.
 - **Evidence:** `ClientApp.kt`, `RestaurantDetailScreen.kt`, `CURRENT_TASK.md` C-03 closure.
+
+### ADR-012 — C-04 uses an app-scoped in-memory cart
+
+- **Status:** Confirmed for C-04
+- **Date:** 2026-11-17
+- **Context:** C-04 needs guest cart insertion, while C-05 will provide the cart screen
+  and grouping. No persistence convention exists in the Client app.
+- **Decision:** Keep an immutable `ClientCart` in `ClientApp` for the current app session.
+  Cart items retain restaurant identity and may contain dishes from multiple restaurants.
+- **Rationale:** This satisfies guest browsing without adding DataStore or backend changes,
+  while providing the multi-restaurant structure required by C-05.
+- **Consequences:** Cart contents are lost when the app process ends. C-05 must consume
+  this state or replace it with an explicitly chosen persistence/lifecycle strategy.
+- **Evidence:** `apps/android/app/.../ui/cart/ClientCart.kt`,
+  `apps/android/app/.../ClientApp.kt`.
 
 ## Proposed or Unverified Decisions
 

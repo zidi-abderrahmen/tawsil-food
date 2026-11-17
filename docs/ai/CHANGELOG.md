@@ -123,6 +123,30 @@ This file records significant development changes and AI session handoffs.
 
 ---
 
+## 2026-11-17 — C-04 dish sheet and local cart implemented
+
+- **Status:** Implemented; Android debug build verified. Runtime pending owner/device verification.
+- **Changes:** Added the app-scoped in-memory multi-restaurant cart, dish modal sheet,
+  quantity controls, computed total, and guest-compatible add action. Unavailable dishes
+  remain visible but cannot be added.
+- **Files:** `apps/android/app/.../ClientApp.kt`,
+  `apps/android/app/.../ui/cart/ClientCart.kt`,
+  `apps/android/app/.../ui/restaurant/RestaurantDetailScreen.kt`, and related AI memory files.
+- **Verification:** `./gradlew :app:compileDebugKotlin`, `./gradlew :app:assembleDebug`,
+  and `git diff --check` passed. No device/emulator test was run.
+- **Remaining work:** Owner runtime verification; C-05 cart screen remains out of scope.
+
+## 2026-11-17 — C-04 runtime verification and C-05 handoff
+
+- **Status:** C-04 verified by the project owner; C-05 promoted as the next task.
+- **Changes:** Recorded the owner’s physical-device verification of the dish sheet,
+  quantity selection, add-to-cart behavior, and unavailable-dish handling. Defined C-05
+  acceptance criteria for the cart entry point, restaurant grouping, quantity editing,
+  totals, and authenticated order entry.
+- **Verification:** Owner reported the C-04 flow working on an Android phone. Earlier
+  `:app:assembleDebug` and `git diff --check` results remain recorded above.
+- **Remaining work:** Implement C-05; no cart screen or cart entry point exists yet.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short description
