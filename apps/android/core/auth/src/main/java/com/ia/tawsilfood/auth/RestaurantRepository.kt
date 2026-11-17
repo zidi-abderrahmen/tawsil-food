@@ -20,23 +20,29 @@ class RestaurantRepository {
     suspend fun listActiveRestaurants(): List<Restaurant> =
         requireSupabaseClient()
             .from("restaurants")
-            .select(
-                columns = Columns.list(
-                    "id",
-                    "nom",
-                    "adresse",
-                    "description",
-                    "logo_url",
-                    "cover_url",
-                    "delivery_fee",
-                ),
-            ) {
+            .select(columns = restaurantColumns) {
                 filter {
                     eq("is_active", true)
                 }
             }
             .decodeList<Restaurant>()
             .sortedBy { it.nom.lowercase() }
+
+    /**
+     * Loads one active restaurant by id. Returns null when the id does not match an
+     * active restaurant, which is also what a visitor sees for a restaurant filtered
+     * out by `restaurants_select_public`.
+     */
+    suspend fun getRestaurant(restaurantId: String): Restaurant? =
+        requireSupabaseClient()
+            .from("restaurants")
+            .select(columns = restaurantColumns) {
+                filter {
+                    eq("id", restaurantId)
+                    eq("is_active", true)
+                }
+            }
+            .decodeSingleOrNull<Restaurant>()
 
     /**
      * Loads the public menu of one restaurant, grouped by category in name order.
@@ -89,3 +95,13 @@ class RestaurantRepository {
             .decodeList<MenuItem>()
             .sortedBy { it.nom.lowercase() }
 }
+
+private val restaurantColumns = Columns.list(
+    "id",
+    "nom",
+    "adresse",
+    "description",
+    "logo_url",
+    "cover_url",
+    "delivery_fee",
+)
