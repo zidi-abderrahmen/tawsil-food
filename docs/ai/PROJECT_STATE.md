@@ -62,8 +62,11 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
 - **C-04 (dish sheet + quantity):** Implemented, debug build verified, and reported working
   by the project owner on a physical Android phone on 2026-11-17. Not independently
   reproduced by an AI session.
-- **Day 6 overall completion:** C-01 to C-04 are owner-reported working. No recorded
-  result exists for C-05 or the remaining authentication items.
+- **C-05 (cart):** Implemented, debug build and test-source compilation verified, and
+  reported working with its final cart/Home UI on a physical Android phone on
+  2026-11-17. Not independently reproduced by an AI session.
+- **Day 6 overall completion:** C-01 to C-05 are owner-reported working. C-06 sign-in
+  and C-07 registration are the next planned work.
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 6 or as proof that individual features passed testing.
 
@@ -71,8 +74,8 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Code branch:** `main`, containing the merged C-03 implementation and the C-04 changes
-  committed by this handoff.
+- **Code branch:** `main`, containing the merged C-03 implementation and committed C-04
+  changes. C-05 implementation and UI refinements are uncommitted before this handoff.
 - **Documentation branch:** `docs/ai-memory-system`; the C-02 closeout is `da66dbf` and the
   C-03 closeout is the latest commit on that branch.
 - **Working tree:** expected clean after this handoff commit and push.
@@ -98,7 +101,8 @@ Distinguish clearly between:
 - Tested successfully.
 - Independently verified.
 
-C-02 and C-03 runtime behaviour rests on project-owner device reports (`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase.
+C-02 through C-05 runtime behaviour rests on project-owner device reports
+(`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase.
 
 ## 7. Security Principles
 
@@ -127,8 +131,8 @@ Status: reconciled on 17 November 2026. A first controlled session loaded only t
 
 ### Current AI mission
 
-Start C-05: the Android Client cart screen with restaurant grouping, quantity editing,
-totals, and the order entry point. C-04 is complete per the project owner's device test.
+Start C-06: the Android Client sign-in screen. C-05 is complete per the project owner's
+device test, including cart grouping and final UI refinements.
 The full task definition, constraints, and acceptance criteria are in
 `docs/ai/CURRENT_TASK.md`.
 

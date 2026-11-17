@@ -128,6 +128,20 @@ This document records important technical and architectural decisions that affec
 - **Evidence:** `apps/android/app/.../ui/cart/ClientCart.kt`,
   `apps/android/app/.../ClientApp.kt`.
 
+### ADR-013 — C-05 keeps cart state app-scoped and gates ordering through sign-in
+
+- **Status:** Confirmed for C-05
+- **Date:** 2026-11-17
+- **Context:** C-05 requires cart navigation, grouping, quantity editing, totals, and an
+  order entry point. C-09 checkout and C-06/C-07 account flows are not implemented in this task.
+- **Decision:** Keep the existing app-scoped `ClientCart`, add a Cart destination, and route
+  guest "Commander" actions to SignIn. Do not create an order or bypass authentication.
+- **Rationale:** This preserves the in-memory cart across navigation, keeps guests browsing,
+  and prevents C-05 from inventing checkout or backend order behavior outside its scope.
+- **Consequences:** The cart is retained while `ClientApp` remains alive, but lost if the
+  process ends. Authenticated order action remains a later C-09/C-06/C-07 integration point.
+- **Evidence:** `ClientApp.kt`, `CartScreen.kt`, `ClientCart.kt`.
+
 ## Proposed or Unverified Decisions
 
 Record proposals here until their implementation and approval are verified.

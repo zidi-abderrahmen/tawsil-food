@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ia.tawsilfood.auth.AuthFlow
 import com.ia.tawsilfood.auth.Restaurant
 import com.ia.tawsilfood.ui.cart.ClientCart
+import com.ia.tawsilfood.ui.cart.CartScreen
 import com.ia.tawsilfood.ui.home.HomeScreen
 import com.ia.tawsilfood.ui.restaurant.RestaurantDetailScreen
 import com.ia.tawsilfood.ui.splash.ClientSession
@@ -22,6 +23,7 @@ private sealed interface ClientScreen {
     data object Start : ClientScreen
     data class Home(val session: ClientSession) : ClientScreen
     data class Detail(val session: ClientSession, val restaurant: Restaurant) : ClientScreen
+    data class Cart(val session: ClientSession) : ClientScreen
     data object SignIn : ClientScreen
 }
 
@@ -57,6 +59,8 @@ fun ClientApp(appName: String = "TawsilFood Client") {
             onRestaurantClick = { restaurant ->
                 screen = ClientScreen.Detail(current.session, restaurant)
             },
+            cartItemCount = cart.itemCount,
+            onCartClick = { screen = ClientScreen.Cart(current.session) },
         )
 
         is ClientScreen.Detail -> RestaurantDetailScreen(
@@ -66,9 +70,26 @@ fun ClientApp(appName: String = "TawsilFood Client") {
                 cart = cart.add(
                     restaurantId = current.restaurant.id,
                     restaurantName = current.restaurant.nom,
+                    restaurantDeliveryFee = current.restaurant.deliveryFee,
                     dish = dish,
                     quantity = quantity,
                 )
+            },
+        )
+
+        is ClientScreen.Cart -> CartScreen(
+            cart = cart,
+            onBack = { screen = ClientScreen.Home(current.session) },
+            onUpdateQuantity = { restaurantId, dishId, quantity ->
+                cart = cart.updateQuantity(restaurantId, dishId, quantity)
+            },
+            onRemove = { restaurantId, dishId ->
+                cart = cart.remove(restaurantId, dishId)
+            },
+            onOrder = {
+                if (current.session is ClientSession.Guest) {
+                    screen = ClientScreen.SignIn
+                }
             },
         )
 

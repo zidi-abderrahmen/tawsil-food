@@ -5,6 +5,7 @@ import com.ia.tawsilfood.auth.MenuItem
 data class CartItem(
     val restaurantId: String,
     val restaurantName: String,
+    val restaurantDeliveryFee: Double?,
     val dishId: String,
     val dishName: String,
     val imageUrl: String?,
@@ -15,9 +16,19 @@ data class CartItem(
 data class ClientCart(
     val items: List<CartItem> = emptyList(),
 ) {
+    val itemCount: Int
+        get() = items.sumOf(CartItem::quantity)
+
+    val grandTotal: Double
+        get() = items.sumOf { it.unitPrice * it.quantity } +
+            items.distinctBy(CartItem::restaurantId).sumOf {
+                it.restaurantDeliveryFee ?: 0.0
+            }
+
     fun add(
         restaurantId: String,
         restaurantName: String,
+        restaurantDeliveryFee: Double?,
         dish: MenuItem,
         quantity: Int,
     ): ClientCart {
@@ -32,6 +43,7 @@ data class ClientCart(
                 items = items + CartItem(
                     restaurantId = restaurantId,
                     restaurantName = restaurantName,
+                    restaurantDeliveryFee = restaurantDeliveryFee,
                     dishId = dish.id,
                     dishName = dish.nom,
                     imageUrl = dish.imageUrl,
@@ -48,4 +60,31 @@ data class ClientCart(
         )
         return copy(items = updatedItems)
     }
+
+    fun updateQuantity(
+        restaurantId: String,
+        dishId: String,
+        quantity: Int,
+    ): ClientCart {
+        val existingIndex = items.indexOfFirst {
+            it.restaurantId == restaurantId && it.dishId == dishId
+        }
+        if (existingIndex < 0) return this
+        if (quantity <= 0) return remove(restaurantId, dishId)
+
+        val updatedItems = items.toMutableList()
+        updatedItems[existingIndex] = updatedItems[existingIndex].copy(
+            quantity = quantity,
+        )
+        return copy(items = updatedItems)
+    }
+
+    fun remove(
+        restaurantId: String,
+        dishId: String,
+    ): ClientCart = copy(
+        items = items.filterNot {
+            it.restaurantId == restaurantId && it.dishId == dishId
+        },
+    )
 }

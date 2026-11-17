@@ -2,17 +2,17 @@
 
 ## 1. Current Task
 
-**C-05 — Android Client cart screen (grouping, quantities, totals, order entry point).**
+**C-06 — Android Client sign-in screen.**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 6: C-05 cart screen.
-- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen `C-05`: cart grouped by
-  restaurant, editable quantities, totals, and order entry point.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 6: C-06 sign-in and C-07 registration.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen C-06: email/password fields,
+  registration link, and error messages.
 
 Status: **Not started.**
 
-**Previous task (C-04) is complete** — implemented, build verified, and reported working by
-the project owner on a physical Android phone (2026-11-17). See §3.
+**Previous task (C-05) is complete** — implemented, build verified, and reported working
+with the final header/cart UI on a physical Android phone (2026-11-17). See §3.
 
 ## 2. Implementation State (2026-11-17)
 
@@ -61,13 +61,20 @@ Known limitations:
   add action. Unavailable dishes remain viewable but cannot be added.
 - Cart insertion is guest-compatible and does not add persistence or backend dependencies.
 
-### 2.3 C-05 starting point
+### 2.3 C-05 delivered
 
-- The cart model exists in `app/.../ui/cart/ClientCart.kt`, but there is no cart screen,
-  cart navigation entry point, quantity editing UI, restaurant grouping UI, or checkout
-  action.
-- C-04 stores cart state in `ClientApp` for the current app session. C-05 must consume that
-  state without assuming persistence.
+- `app/.../ui/cart/CartScreen.kt` — restaurant-grouped cart with item images or initials,
+  quantity controls, removal, per-restaurant subtotal/delivery fee/total, and overall
+  cart total.
+- `app/.../ui/cart/ClientCart.kt` — adds quantity updates, removal, item count, restaurant
+  delivery fees, and grand-total calculation.
+- `app/.../ClientApp.kt` — adds the Cart destination and keeps the app-level cart across
+  Home, Detail, Cart, and SignIn navigation.
+- `app/.../ui/home/HomeScreen.kt` — adds a "Panier" entry point with the current item count.
+- `app/src/test/.../ui/cart/ClientCartTest.kt` — focused cart-model tests for merging,
+  multi-restaurant support, quantity/removal, and totals.
+- The Home header now has a stable brand row and a green cart item-count badge.
+- The Cart header has a visible back button and a more structured elevated layout.
 
 ## 3. Verification Performed
 
@@ -94,19 +101,36 @@ Known limitations:
   unavailable-dish handling on a physical Android phone and reported everything working.
   **Owner report; not independently reproduced.**
 
+### C-05 implementation (2026-11-17)
+
+- `./gradlew :app:compileDebugKotlin` → **BUILD SUCCESSFUL**.
+- `./gradlew :app:compileDebugUnitTestKotlin` → **BUILD SUCCESSFUL**.
+- `./gradlew :app:assembleDebug` → **BUILD SUCCESSFUL**.
+- `git diff --check` → **PASS**.
+- `./gradlew :app:testDebugUnitTest` → **FAILED before test execution** because the Android
+  test process encountered an unexpected problem, including `ExampleUnitTest`,
+  `ClientCartTest`, and `RestaurantFilterTest`. This is part of the existing test-runtime
+  classpath issue documented above; no unit test assertions were executed.
+- No device/emulator verification was performed for C-05.
+- UI refinements were applied to the Home header and Cart screen: a compact cart icon
+  with a green item-count badge, a stable Home header layout, a visible cart back button,
+  elevated restaurant sections, and a rounded total footer.
+- Project owner later verified the complete C-05 flow and final header/cart UI on a
+  physical Android phone. **Owner report; not independently reproduced.**
+
 ## 4. Remaining Work (carry-over)
 
-1. Tick `C-02` and `C-03` in the roadmap's Android Client checklist. The roadmap is left
+1. Tick `C-02` through `C-05` in the roadmap's Android Client checklist. The roadmap is left
    untouched by AI sessions; this is a project-owner action.
 2. Diagnose the unit-test runtime classpath failure separately. It blocks every JVM test,
    including the pre-existing `ExampleUnitTest`.
 3. Fix the same dark-theme issue that was corrected in C-03 in `HomeScreen.kt`: the
    empty-catalogue and error headings have no explicit color and stay black on dark backgrounds.
-4. Implement C-05 using the existing app-scoped cart state.
+4. Implement C-06/C-07 authentication screens and preserve the existing cart after sign-in.
 
 ## 5. Out of Scope
 
-- C-06/C-07 authentication changes, C-08 to C-13.
+- C-08 to C-13.
 - Backend order creation and checkout details beyond the C-05 order entry point.
 - Database schema, migration, RLS policy, or Edge Function changes unless a verified defect
   blocks a correct implementation; report before changing them.
@@ -126,15 +150,15 @@ Known limitations:
 
 ## 7. Acceptance Criteria
 
-For C-05:
+For C-06 sign-in:
 
-- [ ] A cart entry point opens the cart screen from the Client flow.
-- [ ] Items are grouped by restaurant.
-- [ ] Each item's quantity can be increased, decreased, and kept at a valid minimum.
-- [ ] Item subtotals and the cart total are displayed correctly.
-- [ ] Multiple restaurants remain represented independently.
-- [ ] The order action is visible and does not bypass the existing authentication/security boundary.
-- [ ] Existing C-04 add-to-cart behavior remains available to guests.
+- [ ] Email and password fields are available with clear validation and error states.
+- [ ] Sign-in uses the existing Supabase authentication repository.
+- [ ] Successful sign-in restores a `CLIENT` session and returns to the intended app flow.
+- [ ] A wrong role or inactive/suspended account is blocked with an explicit message.
+- [ ] Guest browsing remains unchanged and public catalogue/menu access stays available.
+- [ ] The cart survives a guest-to-sign-in redirect.
+- [ ] Sign-in does not expose credentials or change RLS/backend authorization boundaries.
 - [ ] `./gradlew :app:assembleDebug` succeeds.
 - [ ] Runtime verification is recorded with its basis (owner report or device check).
 
@@ -145,12 +169,13 @@ For C-05:
 3. Unavailable dishes open the sheet but keep "Ajouter" disabled.
 4. Quantity has a minimum of 1 and no maximum.
 5. The pre-existing unit-test classpath issue remains a separate task.
-6. C-05 order-button behavior and authentication handoff must be confirmed before
-   implementing the order action.
+6. C-06 sign-in must preserve the existing app-scoped cart and return to the caller flow.
+7. C-07 registration follows C-06.
 
 ## 9. Next Steps
 
-1. Decide the C-05 order-button behavior and authentication handoff before implementation.
-2. Add a cart entry point and screen consuming the existing `ClientCart`.
-3. Implement restaurant grouping, quantity editing, subtotals, and total calculation.
-4. Build and run the Client app on the owner's device, then record verification.
+1. Implement C-06 sign-in using the existing shared `AuthFlow` and `SupabaseAuthRepository`.
+2. Preserve cart/navigation state when redirecting guests from “Commander” or another
+   authenticated action.
+3. Build and run C-06 on the owner's device, then record verification.
+4. Continue with C-07 registration after C-06.
