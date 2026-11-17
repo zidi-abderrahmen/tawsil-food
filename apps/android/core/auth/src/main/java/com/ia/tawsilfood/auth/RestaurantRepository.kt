@@ -7,8 +7,10 @@ import io.github.jan.supabase.postgrest.query.Columns
  * Read-only access to the public restaurant catalogue.
  *
  * Public visitors are authorized by the `restaurants_select_public` RLS policy,
- * which only exposes rows with `is_active = true`. The explicit filter here is
- * defense in depth, not the security boundary.
+ * which only exposes rows with `is_active = true`. Category and dish reads are
+ * authorized by `categories_select_public` and `menu_items_select_public`, which
+ * only expose rows belonging to an active restaurant. The explicit filters here
+ * are defense in depth, not the security boundary.
  */
 class RestaurantRepository {
 
@@ -19,12 +21,71 @@ class RestaurantRepository {
         requireSupabaseClient()
             .from("restaurants")
             .select(
-                columns = Columns.list("id", "nom", "adresse", "description", "delivery_fee"),
+                columns = Columns.list(
+                    "id",
+                    "nom",
+                    "adresse",
+                    "description",
+                    "logo_url",
+                    "cover_url",
+                    "delivery_fee",
+                ),
             ) {
                 filter {
                     eq("is_active", true)
                 }
             }
             .decodeList<Restaurant>()
+            .sortedBy { it.nom.lowercase() }
+
+    /**
+     * Loads the public menu of one restaurant, grouped by category in name order.
+     * Categories without dishes are omitted; dishes without a category cannot be
+     * reached from the grouped menu and are ignored.
+     */
+    suspend fun loadMenu(restaurantId: String): List<MenuSection> {
+        val categories = listCategories(restaurantId)
+        if (categories.isEmpty()) return emptyList()
+
+        val itemsByCategory = listMenuItems(categories.map(Category::id))
+            .filter { it.categoryId != null }
+            .groupBy { it.categoryId }
+
+        return categories.mapNotNull { category ->
+            val items = itemsByCategory[category.id].orEmpty()
+            if (items.isEmpty()) null else MenuSection(category, items)
+        }
+    }
+
+    private suspend fun listCategories(restaurantId: String): List<Category> =
+        requireSupabaseClient()
+            .from("categories")
+            .select(columns = Columns.list("id", "nom")) {
+                filter {
+                    eq("restaurant_id", restaurantId)
+                }
+            }
+            .decodeList<Category>()
+            .sortedBy { it.nom.lowercase() }
+
+    private suspend fun listMenuItems(categoryIds: List<String>): List<MenuItem> =
+        requireSupabaseClient()
+            .from("menu_items")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "category_id",
+                    "nom",
+                    "description",
+                    "prix",
+                    "image_url",
+                    "is_available",
+                ),
+            ) {
+                filter {
+                    isIn("category_id", categoryIds)
+                }
+            }
+            .decodeList<MenuItem>()
             .sortedBy { it.nom.lowercase() }
 }

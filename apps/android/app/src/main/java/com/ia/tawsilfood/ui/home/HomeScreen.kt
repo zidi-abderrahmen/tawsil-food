@@ -51,6 +51,7 @@ fun HomeScreen(
     session: ClientSession,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    onRestaurantClick: (Restaurant) -> Unit,
     homeViewModel: HomeViewModel = viewModel(),
 ) {
     val state by homeViewModel.uiState.collectAsState()
@@ -62,6 +63,7 @@ fun HomeScreen(
         onRetry = homeViewModel::loadRestaurants,
         onSignIn = onSignIn,
         onSignOut = onSignOut,
+        onRestaurantClick = onRestaurantClick,
     )
 }
 
@@ -73,6 +75,7 @@ private fun HomeContent(
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    onRestaurantClick: (Restaurant) -> Unit,
 ) {
     val heroContent = brandHeroContentColor()
     val query = (state as? HomeUiState.Content)?.query.orEmpty()
@@ -167,7 +170,7 @@ private fun HomeContent(
                             onRetry = onRetry,
                         )
 
-                        is HomeUiState.Content -> Catalogue(state)
+                        is HomeUiState.Content -> Catalogue(state, onRestaurantClick)
                     }
                 }
             }
@@ -176,7 +179,10 @@ private fun HomeContent(
 }
 
 @Composable
-private fun Catalogue(state: HomeUiState.Content) {
+private fun Catalogue(
+    state: HomeUiState.Content,
+    onRestaurantClick: (Restaurant) -> Unit,
+) {
     val restaurants = state.visibleRestaurants
 
     if (restaurants.isEmpty()) {
@@ -228,14 +234,21 @@ private fun Catalogue(state: HomeUiState.Content) {
             )
         }
         items(restaurants, key = { it.id }) { restaurant ->
-            RestaurantCard(restaurant)
+            RestaurantCard(
+                restaurant = restaurant,
+                onClick = { onRestaurantClick(restaurant) },
+            )
         }
     }
 }
 
 @Composable
-private fun RestaurantCard(restaurant: Restaurant) {
+private fun RestaurantCard(
+    restaurant: Restaurant,
+    onClick: () -> Unit,
+) {
     Surface(
+        onClick = onClick,
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
