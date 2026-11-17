@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ia.tawsilfood.auth.AuthFlow
 import com.ia.tawsilfood.auth.Restaurant
+import com.ia.tawsilfood.ui.cart.ClientCart
 import com.ia.tawsilfood.ui.home.HomeScreen
 import com.ia.tawsilfood.ui.restaurant.RestaurantDetailScreen
 import com.ia.tawsilfood.ui.splash.ClientSession
@@ -29,6 +30,7 @@ fun ClientApp(appName: String = "TawsilFood Client") {
     val splashViewModel: SplashViewModel = viewModel()
     val splashState by splashViewModel.uiState.collectAsState()
     var screen by remember { mutableStateOf<ClientScreen>(ClientScreen.Start) }
+    var cart by remember { mutableStateOf(ClientCart()) }
 
     LaunchedEffect(splashState) {
         val state = splashState
@@ -60,6 +62,14 @@ fun ClientApp(appName: String = "TawsilFood Client") {
         is ClientScreen.Detail -> RestaurantDetailScreen(
             restaurant = current.restaurant,
             onBack = { screen = ClientScreen.Home(current.session) },
+            onAddToCart = { dish, quantity ->
+                cart = cart.add(
+                    restaurantId = current.restaurant.id,
+                    restaurantName = current.restaurant.nom,
+                    dish = dish,
+                    quantity = quantity,
+                )
+            },
         )
 
         ClientScreen.SignIn -> AuthFlow(

@@ -180,11 +180,17 @@ Verified Client flow as of 17 November 2026 (from `ClientApp.kt`, `HomeScreen.kt
 - `Start` renders `SplashScreen` and moves to `Home` once `SplashViewModel` reaches `SplashUiState.Ready`. It offers a continue-as-guest path.
 - `Home` renders `HomeScreen` with either `ClientSession.Guest` or `ClientSession.Client`, plus sign-in/sign-out callbacks. `HomeScreen` loads the public catalogue through `HomeViewModel`: search field, clickable restaurant cards (initial avatar, name, address, description, delivery fee), loading, empty, and error states. Search filters locally by name or address.
 - Tapping a card opens `Detail`, which renders `RestaurantDetailScreen`. The restaurant object comes from the catalogue; `RestaurantDetailViewModel` loads its menu through `RestaurantRepository.loadMenu`, grouping dishes by category (sorted by name).
-- The detail screen has a collapsing cover header (190dp, shrinking into a back/logo/name bar), logo, name, address, description, and a menu of dish cards. Unavailable dishes are shown with a badge; "Ajouter" is a disabled placeholder until the cart exists.
+- The detail screen has a collapsing cover header (190dp, shrinking into a back/logo/name bar), logo, name, address, description, and a menu of dish cards. Unavailable dishes are shown with a badge; tapping a dish opens the C-04 modal sheet.
 - `SignIn` renders the shared `AuthFlow` with `expectedRole = "CLIENT"`.
-- No dish sheet or cart exists yet. Home cards still render an initial letter instead of the logo, even though `listActiveRestaurants()` now selects `logo_url`/`cover_url`.
+- C-04 adds `app/.../ui/cart/ClientCart.kt`, an immutable in-memory cart owned by
+  `ClientApp`. Cart items retain restaurant and dish identity, unit price, image, and
+  quantity, allowing C-05 to group entries from multiple restaurants. The detail screen
+  owns the modal sheet and sends add requests to the app-level cart; no persistence or
+  Supabase write is involved. A cart screen and cart entry point are not implemented yet.
 
-C-02 and C-03 are implemented in source on branch `feature/client-restaurant-detail`; C-03 is not merged into `main`. `:app:assembleDebug` succeeded on 17 November 2026 for both. Runtime behavior was reported by the project owner on a physical device, not reproduced by an AI session.
+C-02 through C-04 are implemented in source on `main`; `:app:assembleDebug` succeeded on
+17 November 2026. Runtime behavior for C-02 through C-04 was reported by the project owner
+on a physical device, not reproduced by an AI session.
 
 The inspected Delivery source tree includes:
 

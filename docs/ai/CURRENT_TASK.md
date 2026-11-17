@@ -2,20 +2,17 @@
 
 ## 1. Current Task
 
-**C-04 — Android Client dish sheet (image, description, price, quantity, add to cart).**
+**C-05 — Android Client cart screen (grouping, quantities, totals, order entry point).**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 6:
-  - Frontend: `C-04 Fiche plat` as a modal sheet with quantity and add to cart.
-  - Checklist: `C-04 Fiche plat terminée` (line 1339).
-- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen `C-04`:
-  modal sheet with image, description, price, quantity choice, and add to cart.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 6: C-05 cart screen.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen `C-05`: cart grouped by
+  restaurant, editable quantities, totals, and order entry point.
 
 Status: **Not started.**
 
-**Previous task (C-03) is complete** — implemented on branch
-`feature/client-restaurant-detail` (`5f6893d`), build verified, and reported working by the
-project owner on a physical Android phone (2026-11-17). See §3.
+**Previous task (C-04) is complete** — implemented, build verified, and reported working by
+the project owner on a physical Android phone (2026-11-17). See §3.
 
 ## 2. Implementation State (2026-11-17)
 
@@ -48,18 +45,29 @@ Known limitations:
 
 - Home cards still use initial-letter avatars instead of restaurant logos (C-02 deviation
   under ADR-008; the query now includes the URLs but Home does not render them).
-- "Ajouter" on dishes is disabled until the cart exists.
+- Dish cards now open the C-04 sheet; available dishes can be added to the local cart.
 - Categories and dishes are sorted by name; the schema has no display-order column.
 - Categories without dishes are hidden; the empty-menu state is shown when none remain.
 - The menu is fetched when the detail screen opens; the restaurant itself is passed from Home.
 
-### 2.2 C-04 starting point (nothing exists yet)
+### 2.2 C-04 delivered
 
-- No cart model, cart state, or persistence layer anywhere in `:app` or `:core:auth`.
-- No `ModalBottomSheet` usage yet; Material 3 is already available.
-- `DishCard` receives a `MenuItem`; its "Ajouter" button is `enabled = false` with `onClick = {}`.
-- No DataStore/SharedPreferences dependency; no cart persistence convention yet.
-- Guest browsing works end to end; adding to the cart must not require login (ADR-004).
+- `app/.../ui/cart/ClientCart.kt` — immutable in-memory cart with restaurant-aware
+  `CartItem` entries; adding the same dish increments its quantity.
+- `app/.../ClientApp.kt` — owns the cart for the current client app session and passes
+  the add callback to the restaurant detail screen.
+- `app/.../ui/restaurant/RestaurantDetailScreen.kt` — dish cards open a Material 3
+  modal sheet with image, description, price, quantity controls, computed total, and
+  add action. Unavailable dishes remain viewable but cannot be added.
+- Cart insertion is guest-compatible and does not add persistence or backend dependencies.
+
+### 2.3 C-05 starting point
+
+- The cart model exists in `app/.../ui/cart/ClientCart.kt`, but there is no cart screen,
+  cart navigation entry point, quantity editing UI, restaurant grouping UI, or checkout
+  action.
+- C-04 stores cart state in `ClientApp` for the current app session. C-05 must consume that
+  state without assuming persistence.
 
 ## 3. Verification Performed
 
@@ -77,6 +85,15 @@ Known limitations:
   through the Supabase SQL Editor (seed SQL was provided in session, not committed).
 - Git: `feature/client-restaurant-detail` committed (`5f6893d`) and pushed. `main` was not updated.
 
+### C-04 implementation (2026-11-17)
+
+- `./gradlew :app:compileDebugKotlin` → **BUILD SUCCESSFUL**.
+- `./gradlew :app:assembleDebug` → **BUILD SUCCESSFUL**.
+- `git diff --check` → **PASS**.
+- Project owner tested the dish sheet, quantity selection, add-to-cart behavior, and
+  unavailable-dish handling on a physical Android phone and reported everything working.
+  **Owner report; not independently reproduced.**
+
 ## 4. Remaining Work (carry-over)
 
 1. Tick `C-02` and `C-03` in the roadmap's Android Client checklist. The roadmap is left
@@ -85,12 +102,12 @@ Known limitations:
    including the pre-existing `ExampleUnitTest`.
 3. Fix the same dark-theme issue that was corrected in C-03 in `HomeScreen.kt`: the
    empty-catalogue and error headings have no explicit color and stay black on dark backgrounds.
-4. Merge `feature/client-restaurant-detail` into `main` and open/merge the docs branch.
+4. Implement C-05 using the existing app-scoped cart state.
 
 ## 5. Out of Scope
 
-- C-05 cart screen (grouping, quantities, totals, order button) and checkout.
 - C-06/C-07 authentication changes, C-08 to C-13.
+- Backend order creation and checkout details beyond the C-05 order entry point.
 - Database schema, migration, RLS policy, or Edge Function changes unless a verified defect
   blocks a correct implementation; report before changing them.
 - Web and Delivery application changes.
@@ -109,32 +126,31 @@ Known limitations:
 
 ## 7. Acceptance Criteria
 
-From the roadmap Day 6 tasks and `CAHIER_DES_CHARGES.md` §15.1 (C-04):
+For C-05:
 
-- [ ] Tapping a dish opens a modal sheet with image, name, description, and price.
-- [ ] A quantity control is available (minimum 1) and the displayed total follows it.
-- [ ] "Ajouter" records the dish and chosen quantity in a local cart and closes the sheet.
-- [ ] The cart structure can hold items from several restaurants (C-05 groups them; no cart UI here).
-- [ ] An unavailable dish cannot be added.
-- [ ] The cart action works for guests without login.
-- [ ] Closing the sheet without adding leaves the cart unchanged.
-- [ ] C-02 and C-03 flows still work; `./gradlew :app:assembleDebug` succeeds.
+- [ ] A cart entry point opens the cart screen from the Client flow.
+- [ ] Items are grouped by restaurant.
+- [ ] Each item's quantity can be increased, decreased, and kept at a valid minimum.
+- [ ] Item subtotals and the cart total are displayed correctly.
+- [ ] Multiple restaurants remain represented independently.
+- [ ] The order action is visible and does not bypass the existing authentication/security boundary.
+- [ ] Existing C-04 add-to-cart behavior remains available to guests.
+- [ ] `./gradlew :app:assembleDebug` succeeds.
 - [ ] Runtime verification is recorded with its basis (owner report or device check).
 
-## 8. Open Questions
+## 8. Resolved C-04 Decisions and C-05 Questions
 
-1. **Cart persistence:** keep the cart in memory, or persist it on the device (DataStore)?
-   The roadmap says the cart is kept on the device; this needs a decision before C-04 storage.
-2. **Cart scope:** C-05 requires grouping per restaurant, so the C-04 model must already allow
-   several restaurants. Confirm that multiple-restaurant carts are allowed.
-3. **Unavailable dishes:** should the sheet be unreachable, or open with "Ajouter" disabled?
-4. **Quantity limit:** is there a maximum per dish, or only a minimum of 1?
-5. **Unit tests:** fix the classpath problem now or as a standalone task?
+1. Cart is in memory for the current app session; no DataStore persistence was added.
+2. Multiple restaurants are allowed in the cart.
+3. Unavailable dishes open the sheet but keep "Ajouter" disabled.
+4. Quantity has a minimum of 1 and no maximum.
+5. The pre-existing unit-test classpath issue remains a separate task.
+6. C-05 order-button behavior and authentication handoff must be confirmed before
+   implementing the order action.
 
 ## 9. Next Steps
 
-1. Get owner answers to questions 1 to 4.
-2. Add the cart model (and persistence, if approved), then the C-04 bottom sheet and quantity control.
-3. Replace the disabled "Ajouter" button with the sheet trigger; keep unavailable dishes blocked.
-4. Build, run on the owner's device, record the verification basis, then update the memory files.
-5. After acceptance, tick `C-04` in the roadmap and promote C-05 in this file.
+1. Decide the C-05 order-button behavior and authentication handoff before implementation.
+2. Add a cart entry point and screen consuming the existing `ClientCart`.
+3. Implement restaurant grouping, quantity editing, subtotals, and total calculation.
+4. Build and run the Client app on the owner's device, then record verification.
