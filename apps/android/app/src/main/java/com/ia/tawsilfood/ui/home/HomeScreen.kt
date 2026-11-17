@@ -1,9 +1,11 @@
 package com.ia.tawsilfood.ui.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,101 +16,117 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ia.tawsilfood.auth.BrandMark
 import com.ia.tawsilfood.auth.EyebrowLabel
+import com.ia.tawsilfood.auth.Restaurant
 import com.ia.tawsilfood.auth.brandHeroBrush
 import com.ia.tawsilfood.auth.brandHeroContentColor
 import com.ia.tawsilfood.ui.splash.ClientSession
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
     session: ClientSession,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    homeViewModel: HomeViewModel = viewModel(),
+) {
+    val state by homeViewModel.uiState.collectAsState()
+
+    HomeContent(
+        session = session,
+        state = state,
+        onQueryChange = homeViewModel::onQueryChange,
+        onRetry = homeViewModel::loadRestaurants,
+        onSignIn = onSignIn,
+        onSignOut = onSignOut,
+    )
+}
+
+@Composable
+private fun HomeContent(
+    session: ClientSession,
+    state: HomeUiState,
+    onQueryChange: (String) -> Unit,
+    onRetry: () -> Unit,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
 ) {
     val heroContent = brandHeroContentColor()
+    val query = (state as? HomeUiState.Content)?.query.orEmpty()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        // Gradient hero with the brand and a contextual greeting.
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(brandHeroBrush()),
+                .background(brandHeroBrush())
+                .statusBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 28.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(top = 20.dp, bottom = 40.dp, start = 24.dp, end = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 BrandMark(
-                    size = 56.dp,
+                    size = 44.dp,
                     containerColor = Color.White,
                     contentColor = MaterialTheme.colorScheme.primary,
-                    shadowElevation = 12.dp,
+                    shadowElevation = 8.dp,
                 )
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    "TawsilFood",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = heroContent,
-                )
-                Spacer(Modifier.height(20.dp))
-                when (session) {
-                    ClientSession.Guest -> {
-                        Text(
-                            "Bienvenue !",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = heroContent,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Commandez vos plats préférés, livrés chez vous.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = heroContent.copy(alpha = 0.85f),
-                        )
-                    }
-
-                    is ClientSession.Client -> {
-                        val name = listOf(session.profile.prenom, session.profile.nom)
-                            .filter(String::isNotBlank)
-                            .joinToString(" ")
-                        Text(
-                            "Bienvenue${if (name.isBlank()) "" else ", $name"} !",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = heroContent,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Votre espace client prend vie, écran par écran.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = heroContent.copy(alpha = 0.85f),
-                        )
-                    }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "TawsilFood",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = heroContent,
+                    )
+                    Text(
+                        greeting(session),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = heroContent.copy(alpha = 0.85f),
+                    )
+                }
+                TextButton(
+                    onClick = if (session is ClientSession.Client) onSignOut else onSignIn,
+                    colors = ButtonDefaults.textButtonColors(contentColor = heroContent),
+                ) {
+                    Text(
+                        if (session is ClientSession.Client) "Se déconnecter" else "Se connecter",
+                    )
                 }
             }
+
+            Spacer(Modifier.height(22.dp))
+            Text(
+                "Trouvez votre restaurant",
+                style = MaterialTheme.typography.headlineSmall,
+                color = heroContent,
+            )
         }
 
-        // Rounded content sheet overlapping the hero.
         Surface(
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -119,54 +137,37 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
             ) {
-                EyebrowLabel("Bientôt dans votre application")
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = state is HomeUiState.Content,
+                    label = { Text("Rechercher") },
+                    placeholder = { Text("Nom ou adresse du restaurant") },
+                    shape = MaterialTheme.shapes.small,
+                )
+
                 Spacer(Modifier.height(16.dp))
 
-                FeatureRow(
-                    emoji = "🍽️",
-                    title = "Catalogue des restaurants",
-                    caption = "Menus, prix et disponibilité à jour",
-                )
-                FeatureRow(
-                    emoji = "🛒",
-                    title = "Commande à la livraison",
-                    caption = "Panier multi-restaurants, paiement à la livraison",
-                )
-                FeatureRow(
-                    emoji = "🛵",
-                    title = "Suivi en temps réel",
-                    caption = "Statut de la commande et position du livreur",
-                )
-
-                Spacer(Modifier.height(28.dp))
-
-                when (session) {
-                    ClientSession.Guest -> {
-                        Button(
-                            onClick = onSignIn,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp),
-                            shape = MaterialTheme.shapes.medium,
+                Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                    when (state) {
+                        HomeUiState.Loading -> Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Text("Se connecter")
+                            CircularProgressIndicator(modifier = Modifier.size(28.dp))
                         }
-                    }
 
-                    is ClientSession.Client -> {
-                        OutlinedButton(
-                            onClick = onSignOut,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(52.dp),
-                            shape = MaterialTheme.shapes.medium,
-                        ) {
-                            Text("Se déconnecter")
-                        }
+                        is HomeUiState.Failure -> CatalogueError(
+                            message = state.message,
+                            onRetry = onRetry,
+                        )
+
+                        is HomeUiState.Content -> Catalogue(state)
                     }
                 }
             }
@@ -175,34 +176,169 @@ fun HomeScreen(
 }
 
 @Composable
-private fun FeatureRow(
-    emoji: String,
-    title: String,
-    caption: String,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+private fun Catalogue(state: HomeUiState.Content) {
+    val restaurants = state.visibleRestaurants
+
+    if (restaurants.isEmpty()) {
         Box(
-            modifier = Modifier
-                .size(46.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+            modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
-            Text(emoji, fontSize = 20.sp)
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    if (state.query.isBlank()) {
+                        "Aucun restaurant disponible pour le moment."
+                    } else {
+                        "Aucun restaurant ne correspond à « ${state.query.trim()} »."
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (state.query.isBlank()) {
+                        "Les restaurants actifs apparaîtront ici dès leur publication."
+                    } else {
+                        "Essayez un autre nom ou une autre adresse."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(2.dp))
-            Text(
-                caption,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 12.dp),
+    ) {
+        item {
+            EyebrowLabel(
+                if (restaurants.size == 1) {
+                    "1 restaurant"
+                } else {
+                    "${restaurants.size} restaurants"
+                },
             )
+        }
+        items(restaurants, key = { it.id }) { restaurant ->
+            RestaurantCard(restaurant)
         }
     }
 }
+
+@Composable
+private fun RestaurantCard(restaurant: Restaurant) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(modifier = Modifier.padding(16.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    restaurant.nom.trim().take(1).uppercase(),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+
+            Spacer(Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    restaurant.nom,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    restaurant.adresse,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                restaurant.description?.takeIf { it.isNotBlank() }?.let { description ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                restaurant.deliveryFee?.let { fee ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Livraison ${formatDeliveryFee(fee)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CatalogueError(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            "Catalogue indisponible",
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = onRetry,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            Text("Réessayer")
+        }
+    }
+}
+
+private fun greeting(session: ClientSession): String = when (session) {
+    ClientSession.Guest -> "Bienvenue !"
+    is ClientSession.Client -> {
+        val name = listOf(session.profile.prenom, session.profile.nom)
+            .filter(String::isNotBlank)
+            .joinToString(" ")
+        "Bienvenue${if (name.isBlank()) "" else ", $name"} !"
+    }
+}
+
+private fun formatDeliveryFee(value: Double): String =
+    String.format(Locale.FRANCE, "%.3f DT", value)

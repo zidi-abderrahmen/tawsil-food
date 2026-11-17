@@ -1,27 +1,9 @@
 package com.ia.tawsilfood.auth
 
-import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
-import io.github.jan.supabase.createSupabaseClient
-import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
-
-private val supabaseClient = if (
-    BuildConfig.SUPABASE_URL.isNotBlank() &&
-    BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
-) {
-    createSupabaseClient(
-        supabaseUrl = BuildConfig.SUPABASE_URL,
-        supabaseKey = BuildConfig.SUPABASE_ANON_KEY,
-    ) {
-        install(Auth)
-        install(Postgrest)
-    }
-} else {
-    null
-}
 
 class SupabaseAuthRepository {
     val isConfigured: Boolean
@@ -63,6 +45,5 @@ class SupabaseAuthRepository {
             ?: error("No unique public profile is associated with this account.")
     }
 
-    private fun requireClient() =
-        supabaseClient ?: error("Supabase Android configuration is missing.")
+    private fun requireClient() = requireSupabaseClient()
 }
