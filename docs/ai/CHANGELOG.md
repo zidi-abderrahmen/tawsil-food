@@ -75,6 +75,28 @@ This file records significant development changes and AI session handoffs.
 
 ---
 
+## 2026-11-17 — C-02 closed after device test; C-03 defined
+
+- **Status:** C-02 complete (owner-reported device test). C-03 not started.
+- **Changes:**
+  - Closed C-02 in the memory files: implemented, merged, build verified, and reported working by the project owner on a physical Android phone.
+  - Corrected `PROJECT_STATE.md` git facts: branch `main`, HEAD `92a9e81`, clean tree; C-02 merged as `d954b6a` (PR #20), memory files via PR #21.
+  - Defined C-03 (restaurant detail + public menu) as the active task in `CURRENT_TASK.md`, with source requirements, RLS/schema findings, scope, open questions, and acceptance criteria.
+  - Added ADR-009 (project-owner device testing counts as runtime verification).
+  - Recorded the known C-02 deviations from the screen specification: initial-letter avatars instead of logos; no cart/profile entries on Home.
+- **Files:** `docs/ai/PROJECT_STATE.md`, `docs/ai/CURRENT_TASK.md`, `docs/ai/DECISIONS.md`, `docs/ai/CHANGELOG.md`. No application, migration, or Edge Function code changed.
+- **Verification:**
+  - Owner report: C-02 public catalogue and search work on a physical Android phone. Not independently reproduced.
+  - `./gradlew :app:assembleDebug` → BUILD SUCCESSFUL on `main` at `92a9e81`.
+  - `git status` clean; `git log` confirms the C-02 merge.
+  - No C-03 code or runtime check performed.
+- **Remaining work:**
+  - Tick `C-02` in the roadmap checklist (project-owner action).
+  - Diagnose the unit-test runtime classpath failure (blocks all JVM tests).
+  - C-03 open questions: image library, navigation approach, unavailable-dish behaviour, remote migration/data status, and the "Ajouter" entry point scope.
+
+---
+
 ## Entry template
 
 ### YYYY-MM-DD — Short description

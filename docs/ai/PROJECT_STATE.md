@@ -55,8 +55,9 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
 - **Roadmap date:** Wednesday, 18 November 2026.
 - **Recorded cumulative project completion:** 59%, according to the roadmap.
 - **C-01 (splash/session):** Reported completed by the user. Source exists (`SplashScreen`, `SplashViewModel`, `ClientSession`), but the roadmap's Android Client checklist still shows `C-01` unchecked.
-- **C-02 (home: active restaurants + search):** Implemented in source. Build verified with `./gradlew :app:assembleDebug`. Runtime not verified: no emulator or device was available.
-- **Day 6 overall completion:** Not verified. C-02 still needs runtime testing; no other Day 6 item has a recorded test result.
+- **C-02 (home: active restaurants + search):** Implemented, merged, build verified, and reported working by the project owner on a physical Android phone on 2026-11-17. Not independently reproduced by an AI session.
+- **C-03 (restaurant detail + menu):** Not started. It is the next planned Day 6 item (`CURRENT_TASK.md`).
+- **Day 6 overall completion:** Not verified. No recorded test result exists for restaurant detail, the dish sheet, the cart, or the remaining authentication items.
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 6 or as proof that individual features passed testing.
 
@@ -64,13 +65,11 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Branch:** `feature/web-enhancement`
-- **HEAD:** `c644171 chore: untrack Android build artifacts`
-- **Modified:** `apps/android/app/.../ui/home/HomeScreen.kt`, `apps/android/core/auth/.../SupabaseAuthRepository.kt`
-- **New (uncommitted):** `HomeViewModel.kt`, `RestaurantFilterTest.kt`, `Restaurant.kt`, `RestaurantRepository.kt`, `SupabaseClientProvider.kt`
-- **Untracked docs:** `AGENTS.md`, `docs/ai/`, `docs/source/`
-
-The uncommitted C-02 Android work described in earlier notes is no longer present. It was never committed, and the project owner confirmed it was intentionally discarded. The current C-02 implementation is a new implementation on top of `HEAD`.
+- **Branch:** `main`
+- **HEAD:** `92a9e81 Merge pull request #21 (docs/ai-memory-system)`
+- **Working tree:** clean as of 2026-11-17.
+- C-02 was committed as `d954b6a feat(client): add public restaurant catalogue with search` and merged through PR #20. The AI memory files were merged through PR #21.
+- Earlier notes about branch `feature/web-enhancement`, HEAD `c644171`, and uncommitted C-02 files are obsolete. The discarded work (ADR-006) was never committed; the current C-02 implementation is the merged one.
 
 ## 6. Implementation and Verification Status
 
@@ -90,6 +89,8 @@ Distinguish clearly between:
 - Implemented in source code.
 - Tested successfully.
 - Independently verified.
+
+C-02 runtime behavior rests on a project-owner device report (`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase.
 
 ## 7. Security Principles
 
@@ -118,7 +119,7 @@ Status: reconciled on 17 November 2026. A first controlled session loaded only t
 
 ### Current AI mission
 
-Finish C-02: the implementation builds, and runtime verification against Supabase is still pending. The full task definition is in `docs/ai/CURRENT_TASK.md`.
+Start C-03: the Android Client restaurant detail screen with the public menu (categories and dishes). C-02 is complete per the project owner's device test. The full task definition, open questions, and acceptance criteria are in `docs/ai/CURRENT_TASK.md`.
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 

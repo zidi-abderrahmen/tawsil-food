@@ -83,6 +83,16 @@ This document records important technical and architectural decisions that affec
 - **Consequences:** Revisit search if the catalogue grows large or needs server-side ranking. `Restaurant` already declares `logo_url`/`cover_url` so C-03 can select them without a new model. Amounts are formatted as `1,500 DT` to match the web app.
 - **Evidence:** `app/.../ui/home/HomeViewModel.kt` (`filterRestaurants`), `app/.../ui/home/HomeScreen.kt`, `Restaurant.kt`.
 
+### ADR-009 — Project-owner device testing counts as runtime verification
+
+- **Status:** Confirmed by the project owner
+- **Date:** 2026-11-17
+- **Context:** AI sessions have no emulator, AVD, or device, so Android runtime checks stayed pending even when the code built, which left completed features open indefinitely.
+- **Decision:** Accept the project owner's report of running a feature on a physical Android device as that feature's runtime verification. Record it explicitly as owner-reported, not independently reproduced.
+- **Rationale:** The owner holds the only test device; blocking closure on missing emulator access prevented progress without adding real evidence.
+- **Consequences:** Acceptance criteria may be marked verified on the basis of an owner report, but the documentation must state the basis and scope of that report. Do not extend the report to cases the owner did not exercise. Builds and static checks remain the AI session's responsibility.
+- **Evidence:** C-02 closure in `docs/ai/CURRENT_TASK.md` §3; `docs/ai/PROJECT_STATE.md` §4.
+
 ## Proposed or Unverified Decisions
 
 Record proposals here until their implementation and approval are verified.
