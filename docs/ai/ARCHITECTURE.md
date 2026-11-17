@@ -125,6 +125,7 @@ From the Android version catalog and module build files:
 - Supabase Kotlin BOM: `3.2.6`
 - Ktor: `3.3.1`
 - Kotlin serialization: `1.9.0`
+- Coil (Client app only): `3.3.0` (`coil-compose`, `coil-network-okhttp`), pinned for Kotlin 2.2.x compatibility (ADR-010)
 
 The application modules enable Compose and include AndroidX Compose UI and Material 3 dependencies.
 
@@ -167,20 +168,23 @@ The inspected Client source tree includes:
 - `ClientApp.kt`
 - `MainActivity.kt`
 - `ui/home/HomeScreen.kt`
+- `ui/restaurant/RestaurantDetailScreen.kt`
+- `ui/restaurant/RestaurantDetailViewModel.kt`
 - `ui/splash/SplashScreen.kt`
 - `ui/splash/SplashViewModel.kt`
 - UI theme files
 
-Verified Client flow as of 17 November 2026 (from `ClientApp.kt`, `HomeScreen.kt`, `HomeViewModel.kt`, and `SplashViewModel` usages):
+Verified Client flow as of 17 November 2026 (from `ClientApp.kt`, `HomeScreen.kt`, `HomeViewModel.kt`, `RestaurantDetailScreen.kt`, `RestaurantDetailViewModel.kt`, and `SplashViewModel` usages):
 
-- `ClientApp` selects one of three screens: `Start` (splash), `Home`, or `SignIn`.
+- `ClientApp` selects one of four screens through a manual sealed state: `Start` (splash), `Home`, `Detail(restaurant)`, or `SignIn`. No navigation library is used.
 - `Start` renders `SplashScreen` and moves to `Home` once `SplashViewModel` reaches `SplashUiState.Ready`. It offers a continue-as-guest path.
-- `Home` renders `HomeScreen` with either `ClientSession.Guest` or `ClientSession.Client`, plus sign-in/sign-out callbacks.
-- `HomeScreen` loads the public catalogue through `HomeViewModel`: a search field, restaurant cards (name, address, description, delivery fee), loading, empty, and error states. Search filters the loaded list locally by name or address; it does not query on each keystroke.
+- `Home` renders `HomeScreen` with either `ClientSession.Guest` or `ClientSession.Client`, plus sign-in/sign-out callbacks. `HomeScreen` loads the public catalogue through `HomeViewModel`: search field, clickable restaurant cards (initial avatar, name, address, description, delivery fee), loading, empty, and error states. Search filters locally by name or address.
+- Tapping a card opens `Detail`, which renders `RestaurantDetailScreen`. The restaurant object comes from the catalogue; `RestaurantDetailViewModel` loads its menu through `RestaurantRepository.loadMenu`, grouping dishes by category (sorted by name).
+- The detail screen has a collapsing cover header (190dp, shrinking into a back/logo/name bar), logo, name, address, description, and a menu of dish cards. Unavailable dishes are shown with a badge; "Ajouter" is a disabled placeholder until the cart exists.
 - `SignIn` renders the shared `AuthFlow` with `expectedRole = "CLIENT"`.
-- No restaurant detail screen, dish sheet, or cart exists yet; `Restaurant` declares optional image fields but the list does not load or render them.
+- No dish sheet or cart exists yet. Home cards still render an initial letter instead of the logo, even though `listActiveRestaurants()` now selects `logo_url`/`cover_url`.
 
-This describes implemented source that compiles (`:app:assembleDebug` succeeded on 17 November 2026). It does not establish runtime or device behavior, or that the remote database returns any restaurants.
+C-02 and C-03 are implemented in source on branch `feature/client-restaurant-detail`; C-03 is not merged into `main`. `:app:assembleDebug` succeeded on 17 November 2026 for both. Runtime behavior was reported by the project owner on a physical device, not reproduced by an AI session.
 
 The inspected Delivery source tree includes:
 

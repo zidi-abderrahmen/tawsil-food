@@ -75,6 +75,54 @@ This file records significant development changes and AI session handoffs.
 
 ---
 
+## 2026-11-17 — C-02 closed after device test; C-03 defined
+
+- **Status:** C-02 complete (owner-reported device test). C-03 not started.
+- **Changes:**
+  - Closed C-02 in the memory files: implemented, merged, build verified, and reported working by the project owner on a physical Android phone.
+  - Corrected `PROJECT_STATE.md` git facts: branch `main`, HEAD `92a9e81`, clean tree; C-02 merged as `d954b6a` (PR #20), memory files via PR #21.
+  - Defined C-03 (restaurant detail + public menu) as the active task in `CURRENT_TASK.md`, with source requirements, RLS/schema findings, scope, open questions, and acceptance criteria.
+  - Added ADR-009 (project-owner device testing counts as runtime verification).
+  - Recorded the known C-02 deviations from the screen specification: initial-letter avatars instead of logos; no cart/profile entries on Home.
+- **Files:** `docs/ai/PROJECT_STATE.md`, `docs/ai/CURRENT_TASK.md`, `docs/ai/DECISIONS.md`, `docs/ai/CHANGELOG.md`. No application, migration, or Edge Function code changed.
+- **Verification:**
+  - Owner report: C-02 public catalogue and search work on a physical Android phone. Not independently reproduced.
+  - `./gradlew :app:assembleDebug` → BUILD SUCCESSFUL on `main` at `92a9e81`.
+  - `git status` clean; `git log` confirms the C-02 merge.
+  - No C-03 code or runtime check performed.
+- **Remaining work:**
+  - Tick `C-02` in the roadmap checklist (project-owner action).
+  - Diagnose the unit-test runtime classpath failure (blocks all JVM tests).
+  - C-03 open questions: image library, navigation approach, unavailable-dish behaviour, remote migration/data status, and the "Ajouter" entry point scope.
+
+---
+
+## 2026-11-17 — C-03 implemented and verified on device
+
+- **Status:** C-03 complete per the project owner's device test. Branch pushed, not merged into `main`. C-04 not started.
+- **Changes:**
+  - Added `Category`/`MenuItem` models and `RestaurantRepository.loadMenu` (categories, dishes by category, grouped by name; empty categories dropped). `listActiveRestaurants()` now also selects `logo_url`/`cover_url`.
+  - Added the restaurant detail screen and ViewModel: cover, logo, name, address, description, menu by category, dish cards, unavailable badge, loading/empty/error/retry, system back.
+  - Added manual `Detail(restaurant)` navigation; home cards open it and preserve the session/search.
+  - Added Coil `3.3.0` (ADR-010) for cover, logo, and dish images.
+  - Post-test refinements requested by the owner: collapsing cover header (back/logo/name bar), back-button background fading out when collapsed, compact "Indisponible" badge moved above the price row, explicit theme colors so text stays visible in dark mode.
+  - Provided (in session, not committed) idempotent demo seed SQL for a restaurant, categories, dishes, and one unavailable dish.
+- **Files:** `apps/android/core/auth/.../{Category,MenuItem}.kt`, `RestaurantRepository.kt`, `apps/android/app/.../ui/restaurant/{RestaurantDetailScreen,RestaurantDetailViewModel}.kt`, `ClientApp.kt`, `ui/home/HomeScreen.kt`, `app/build.gradle.kts`, `gradle/libs.versions.toml`.
+- **Verification:**
+  - `./gradlew :app:assembleDebug` → BUILD SUCCESSFUL after the initial implementation and after the UI refinements.
+  - `./gradlew :app:compileDebugUnitTestKotlin` → BUILD SUCCESSFUL (earlier in the session).
+  - Owner report: detail screen, menu, collapsing header, badge, and dark-theme fixes work on a physical Android phone. Not independently reproduced.
+  - No JVM test executed (`testDebugUnitTest` remains broken), no automated UI test, no AI-run device check.
+  - Git: `feature/client-restaurant-detail` committed as `5f6893d` and pushed; `main` unchanged.
+- **Remaining work:**
+  - Tick `C-02` and `C-03` in the roadmap checklist (project-owner action).
+  - Diagnose the unit-test runtime classpath failure.
+  - Apply the same dark-theme color fix to `HomeScreen.kt` empty/error headings.
+  - Merge the feature branch and the docs branch.
+  - C-04 open questions: cart persistence, multi-restaurant cart scope, unavailable-dish sheet behavior, quantity limit.
+
+---
+
 ## Entry template
 
 ### YYYY-MM-DD — Short description
