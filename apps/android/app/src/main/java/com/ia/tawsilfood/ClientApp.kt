@@ -9,7 +9,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ia.tawsilfood.auth.AuthFlow
+import com.ia.tawsilfood.auth.Restaurant
 import com.ia.tawsilfood.ui.home.HomeScreen
+import com.ia.tawsilfood.ui.restaurant.RestaurantDetailScreen
 import com.ia.tawsilfood.ui.splash.ClientSession
 import com.ia.tawsilfood.ui.splash.SplashScreen
 import com.ia.tawsilfood.ui.splash.SplashUiState
@@ -18,6 +20,7 @@ import com.ia.tawsilfood.ui.splash.SplashViewModel
 private sealed interface ClientScreen {
     data object Start : ClientScreen
     data class Home(val session: ClientSession) : ClientScreen
+    data class Detail(val session: ClientSession, val restaurant: Restaurant) : ClientScreen
     data object SignIn : ClientScreen
 }
 
@@ -49,6 +52,14 @@ fun ClientApp(appName: String = "TawsilFood Client") {
                 screen = ClientScreen.Home(ClientSession.Guest)
                 splashViewModel.signOut()
             },
+            onRestaurantClick = { restaurant ->
+                screen = ClientScreen.Detail(current.session, restaurant)
+            },
+        )
+
+        is ClientScreen.Detail -> RestaurantDetailScreen(
+            restaurant = current.restaurant,
+            onBack = { screen = ClientScreen.Home(current.session) },
         )
 
         ClientScreen.SignIn -> AuthFlow(
