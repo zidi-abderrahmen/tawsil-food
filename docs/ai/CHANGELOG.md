@@ -11,6 +11,33 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-11-17 — C-06 implemented (Android Client sign-in handoff)
+
+- **Status:** Implemented, Android debug build verified, and owner-reported working.
+- **Changes:**
+  - Added email-format and password validation to the shared `AuthFlow`.
+  - Added an optional successful-authentication callback to `AuthFlow`.
+  - Updated `ClientApp` to create a `ClientSession.Client` and return to the originating
+    Home or Cart destination after successful `CLIENT` sign-in.
+  - Preserved the app-scoped in-memory cart and existing role/status blocking behavior.
+  - Replaced raw authentication and HTTP exception text with concise French messages.
+- **Files:** `apps/android/core/auth/.../AuthFlow.kt`,
+  `apps/android/app/.../ClientApp.kt`.
+- **Verification:** `cd apps/android && ./gradlew :app:assembleDebug` → BUILD SUCCESSFUL;
+  `git diff --check` → PASS. No device/emulator or Supabase runtime verification performed.
+- **Remaining work:** C-07 registration.
+
+## 2026-11-17 — C-06 handoff closed
+
+- **Status:** C-06 complete from the project-owner verification basis.
+- **Completed:** Updated project state and acceptance criteria, recorded the C-06
+  authentication handoff decision, and reconciled runtime verification as
+  owner-reported rather than AI-device-tested.
+- **Files:** `docs/ai/PROJECT_STATE.md`, `docs/ai/CURRENT_TASK.md`,
+  `docs/ai/DECISIONS.md`, `docs/ai/CHANGELOG.md`.
+- **Verification:** Android `:app:assembleDebug` BUILD SUCCESSFUL; `git diff --check` PASS.
+- **Next task:** C-07 Android Client registration.
+
 ## 2026-11-17 — Persistent AI memory system setup
 
 - **Status:** In progress

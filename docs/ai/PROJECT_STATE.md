@@ -66,7 +66,8 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   reported working with its final cart/Home UI on a physical Android phone on
   2026-11-17. Not independently reproduced by an AI session.
 - **Day 6 overall completion:** C-01 to C-05 are owner-reported working. C-06 sign-in
-  and C-07 registration are the next planned work.
+  is implemented, debug-build verified, and reported working by the project owner.
+  C-07 registration remains the next planned work.
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 6 or as proof that individual features passed testing.
 
@@ -74,10 +75,11 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Code branch:** `main`, containing the merged C-03 implementation and committed C-04
-  changes. C-05 implementation and UI refinements are uncommitted before this handoff.
-- **Documentation branch:** `docs/ai-memory-system`; the C-02 closeout is `da66dbf` and the
-  C-03 closeout is the latest commit on that branch.
+- **Code branch:** `main`.
+- **C-03:** Merged implementation.
+- **C-04:** Committed implementation.
+- **C-05:** Implemented and reported working on a physical Android phone.
+- **C-06:** Implemented, owner-reported working, and included in this handoff.
 - **Working tree:** expected clean after this handoff commit and push.
 - C-02 was committed as `d954b6a feat(client): add public restaurant catalogue with search` and merged through PR #20.
 - Earlier notes about branch `feature/web-enhancement`, HEAD `c644171`, and uncommitted C-02 files are obsolete. The discarded work (ADR-006) was never committed; the current C-02 implementation is the merged one.
@@ -131,10 +133,9 @@ Status: reconciled on 17 November 2026. A first controlled session loaded only t
 
 ### Current AI mission
 
-Start C-06: the Android Client sign-in screen. C-05 is complete per the project owner's
-device test, including cart grouping and final UI refinements.
-The full task definition, constraints, and acceptance criteria are in
-`docs/ai/CURRENT_TASK.md`.
+C-06 is complete in source and owner-reported working on a physical Android device.
+The next task is C-07: Android Client registration. The full task definition,
+constraints, and acceptance criteria are in `docs/ai/CURRENT_TASK.md`.
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 
