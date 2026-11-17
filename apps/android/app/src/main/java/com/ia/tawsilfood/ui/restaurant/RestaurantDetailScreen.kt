@@ -1,0 +1,535 @@
+package com.ia.tawsilfood.ui.restaurant
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
+import com.ia.tawsilfood.auth.EyebrowLabel
+import com.ia.tawsilfood.auth.MenuItem
+import com.ia.tawsilfood.auth.MenuSection
+import com.ia.tawsilfood.auth.Restaurant
+import com.ia.tawsilfood.auth.brandHeroBrush
+import java.util.Locale
+
+@Composable
+fun RestaurantDetailScreen(
+    restaurant: Restaurant,
+    onBack: () -> Unit,
+    detailViewModel: RestaurantDetailViewModel = viewModel(key = "restaurant-${restaurant.id}"),
+) {
+    val state by detailViewModel.uiState.collectAsState()
+
+    LaunchedEffect(restaurant.id) {
+        detailViewModel.load(restaurant.id)
+    }
+    BackHandler(onBack = onBack)
+
+    RestaurantDetailContent(
+        restaurant = restaurant,
+        state = state,
+        onBack = onBack,
+        onRetry = detailViewModel::retry,
+    )
+}
+
+@Composable
+private fun RestaurantDetailContent(
+    restaurant: Restaurant,
+    state: RestaurantDetailUiState,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    val listState = rememberLazyListState()
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val collapseDistancePx = with(LocalDensity.current) { CollapseDistance.toPx() }
+    val collapseFraction by remember(collapseDistancePx) {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex > 0) {
+                1f
+            } else {
+                (listState.firstVisibleItemScrollOffset / collapseDistancePx).coerceIn(0f, 1f)
+            }
+        }
+    }
+    val collapsedHeight = CollapsedBarHeight + statusBarTop
+    val headerHeight = ExpandedHeaderHeight + (collapsedHeight - ExpandedHeaderHeight) * collapseFraction
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        CollapsingHeader(
+            restaurant = restaurant,
+            height = headerHeight,
+            collapseFraction = collapseFraction,
+            onBack = onBack,
+        )
+
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(key = "summary") {
+                RestaurantSummary(restaurant)
+            }
+
+            when (state) {
+                RestaurantDetailUiState.Loading -> item(key = "loading") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(160.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                    }
+                }
+
+                is RestaurantDetailUiState.Failure -> item(key = "failure") {
+                    MenuError(message = state.message, onRetry = onRetry)
+                }
+
+                is RestaurantDetailUiState.Content -> {
+                    if (state.sections.isEmpty()) {
+                        item(key = "empty") {
+                            EmptyMenu()
+                        }
+                    } else {
+                        state.sections.forEach { section ->
+                            item(key = "category-${section.category.id}") {
+                                SectionHeader(section)
+                            }
+                            items(section.items, key = { "dish-${it.id}" }) { dish ->
+                                DishCard(dish)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CollapsingHeader(
+    restaurant: Restaurant,
+    height: Dp,
+    collapseFraction: Float,
+    onBack: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val coverAlpha = (1f - collapseFraction * 1.5f).coerceIn(0f, 1f)
+    val titleAlpha = ((collapseFraction - 0.4f) / 0.6f).coerceIn(0f, 1f)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(scheme.surface),
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = coverAlpha },
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(brandHeroBrush()),
+            )
+            restaurant.coverUrl?.takeIf(String::isNotBlank)?.let { coverUrl ->
+                AsyncImage(
+                    model = coverUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Black.copy(alpha = 0.35f),
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.35f),
+                            ),
+                        ),
+                    ),
+            )
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(CollapsedBarHeight)
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            HeaderBackButton(collapseFraction = collapseFraction, onBack = onBack)
+            if (titleAlpha > 0f) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                        .graphicsLayer { alpha = titleAlpha },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ImageOrInitial(
+                        url = restaurant.logoUrl,
+                        label = restaurant.nom,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape),
+                        textStyle = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        restaurant.nom,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(scheme.outlineVariant.copy(alpha = collapseFraction)),
+        )
+    }
+}
+
+@Composable
+private fun HeaderBackButton(
+    collapseFraction: Float,
+    onBack: () -> Unit,
+) {
+    val containerColor = Color.Black.copy(alpha = 0.35f * (1f - collapseFraction))
+    val contentColor = lerp(
+        Color.White,
+        MaterialTheme.colorScheme.onSurface,
+        collapseFraction,
+    )
+    IconButton(
+        onClick = onBack,
+        modifier = Modifier
+            .background(containerColor, CircleShape)
+            .semantics { contentDescription = "Retour" },
+    ) {
+        Text(
+            "←",
+            style = MaterialTheme.typography.titleLarge,
+            color = contentColor,
+        )
+    }
+}
+
+@Composable
+private fun RestaurantSummary(restaurant: Restaurant) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ImageOrInitial(
+                url = restaurant.logoUrl,
+                label = restaurant.nom,
+                contentDescription = "Logo de ${restaurant.nom}",
+                modifier = Modifier
+                    .size(58.dp)
+                    .clip(CircleShape),
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    restaurant.nom,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    restaurant.adresse,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        restaurant.description?.takeIf(String::isNotBlank)?.let { description ->
+            Spacer(Modifier.height(12.dp))
+            Text(
+                description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+        EyebrowLabel("Menu")
+    }
+}
+
+@Composable
+private fun SectionHeader(section: MenuSection) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            section.category.nom,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            if (section.items.size == 1) "1 plat" else "${section.items.size} plats",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun DishCard(dish: MenuItem) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(modifier = Modifier.padding(12.dp)) {
+            ImageOrInitial(
+                url = dish.imageUrl,
+                label = dish.nom,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(MaterialTheme.shapes.medium),
+                textStyle = MaterialTheme.typography.titleMedium,
+            )
+
+            Spacer(Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    dish.nom,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                dish.description?.takeIf(String::isNotBlank)?.let { description ->
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                if (!dish.isAvailable) {
+                    Spacer(Modifier.height(6.dp))
+                    AvailabilityBadge()
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        dish.prix?.let(::formatPrice) ?: "—",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    // Enabled with the local cart (C-04/C-05).
+                    Button(
+                        onClick = {},
+                        enabled = false,
+                        modifier = Modifier.height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                    ) {
+                        Text("Ajouter", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AvailabilityBadge() {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Text(
+            "Indisponible",
+            style = MaterialTheme.typography.labelSmall,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun ImageOrInitial(
+    url: String?,
+    label: String,
+    contentDescription: String?,
+    modifier: Modifier,
+    textStyle: TextStyle = MaterialTheme.typography.titleLarge,
+) {
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label.trim().take(1).uppercase(),
+            style = textStyle,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+        url?.takeIf(String::isNotBlank)?.let { imageUrl ->
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyMenu() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            "Menu indisponible pour le moment.",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Ce restaurant n'a pas encore publié ses plats.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun MenuError(
+    message: String,
+    onRetry: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            "Menu indisponible",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = onRetry,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) {
+            Text("Réessayer")
+        }
+    }
+}
+
+private val ExpandedHeaderHeight = 190.dp
+private val CollapsedBarHeight = 56.dp
+private val CollapseDistance = 120.dp
+
+private fun formatPrice(value: Double): String =
+    String.format(Locale.FRANCE, "%.3f DT", value)
