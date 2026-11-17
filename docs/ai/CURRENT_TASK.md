@@ -9,7 +9,7 @@ Source:
 - `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen C-06: email/password fields,
   registration link, and error messages.
 
-Status: **Not started.**
+Status: **Completed — implemented, debug-build verified, and owner-reported working.**
 
 **Previous task (C-05) is complete** — implemented, build verified, and reported working
 with the final header/cart UI on a physical Android phone (2026-11-17). See §3.
@@ -120,13 +120,13 @@ Known limitations:
 
 ## 4. Remaining Work (carry-over)
 
-1. Tick `C-02` through `C-05` in the roadmap's Android Client checklist. The roadmap is left
+1. Tick `C-02` through `C-06` in the roadmap's Android Client checklist. The roadmap is left
    untouched by AI sessions; this is a project-owner action.
 2. Diagnose the unit-test runtime classpath failure separately. It blocks every JVM test,
    including the pre-existing `ExampleUnitTest`.
 3. Fix the same dark-theme issue that was corrected in C-03 in `HomeScreen.kt`: the
    empty-catalogue and error headings have no explicit color and stay black on dark backgrounds.
-4. Implement C-06/C-07 authentication screens and preserve the existing cart after sign-in.
+4. Implement C-07 registration.
 
 ## 5. Out of Scope
 
@@ -152,15 +152,28 @@ Known limitations:
 
 For C-06 sign-in:
 
-- [ ] Email and password fields are available with clear validation and error states.
-- [ ] Sign-in uses the existing Supabase authentication repository.
-- [ ] Successful sign-in restores a `CLIENT` session and returns to the intended app flow.
-- [ ] A wrong role or inactive/suspended account is blocked with an explicit message.
-- [ ] Guest browsing remains unchanged and public catalogue/menu access stays available.
-- [ ] The cart survives a guest-to-sign-in redirect.
-- [ ] Sign-in does not expose credentials or change RLS/backend authorization boundaries.
-- [ ] `./gradlew :app:assembleDebug` succeeds.
-- [ ] Runtime verification is recorded with its basis (owner report or device check).
+- [x] Email and password fields are available with clear validation and error states.
+- [x] Sign-in uses the existing Supabase authentication repository.
+- [x] Successful sign-in restores a `CLIENT` session and returns to the intended app flow.
+- [x] A wrong role or inactive/suspended account is blocked with an explicit message.
+- [x] Guest browsing remains unchanged and public catalogue/menu access stays available.
+- [x] The cart survives a guest-to-sign-in redirect.
+- [x] Sign-in does not expose credentials or change RLS/backend authorization boundaries.
+- [x] `./gradlew :app:assembleDebug` succeeds.
+- [x] Runtime verification is recorded with its basis (owner report on a physical device).
+
+For C-07 registration:
+
+- [ ] Add the Android Client registration screen with the fields required by the active
+  roadmap/Cahier des Charges scope.
+- [ ] Create a `CLIENT` account through the existing Supabase authentication flow.
+- [ ] Assign or verify the expected `CLIENT` role and account status.
+- [ ] Display clear validation and human-readable error states.
+- [ ] Preserve guest browsing and existing app-scoped cart state.
+- [ ] Return to the intended Client flow after successful registration.
+- [ ] Keep credentials, RLS, and backend authorization boundaries unchanged.
+- [ ] `cd apps/android && ./gradlew :app:assembleDebug` succeeds.
+- [ ] Record runtime verification with its basis (owner report or device check).
 
 ## 8. Resolved C-04 Decisions and C-05 Questions
 
@@ -174,8 +187,6 @@ For C-06 sign-in:
 
 ## 9. Next Steps
 
-1. Implement C-06 sign-in using the existing shared `AuthFlow` and `SupabaseAuthRepository`.
-2. Preserve cart/navigation state when redirecting guests from “Commander” or another
-   authenticated action.
-3. Build and run C-06 on the owner's device, then record verification.
-4. Continue with C-07 registration after C-06.
+1. Implement C-07 Android Client registration.
+2. Use the existing shared authentication/data patterns and only the fields required by
+   the roadmap and Cahier des Charges.

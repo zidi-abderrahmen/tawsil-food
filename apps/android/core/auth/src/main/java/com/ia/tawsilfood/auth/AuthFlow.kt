@@ -1,5 +1,6 @@
 package com.ia.tawsilfood.auth
 
+import android.util.Patterns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 private sealed interface AuthScreenState {
     data object Loading : AuthScreenState
@@ -53,6 +55,7 @@ fun AuthFlow(
     appName: String,
     expectedRole: String,
     onBack: (() -> Unit)? = null,
+    onAuthenticated: ((UserProfile) -> Unit)? = null,
 ) {
     val repository = remember { SupabaseAuthRepository() }
     val scope = rememberCoroutineScope()
@@ -68,7 +71,9 @@ fun AuthFlow(
                 repository.restoreProfile()?.toAccountState(expectedRole)
                     ?: AuthScreenState.SignedOut()
             } catch (error: Exception) {
-                AuthScreenState.SignedOut(error.message ?: "Impossible de vérifier la session.")
+                AuthScreenState.SignedOut(
+                    authErrorMessage(error, "Impossible de vérifier la session."),
+                )
             }
         }
     }
@@ -81,21 +86,36 @@ fun AuthFlow(
                 repository.signOut()
                 AuthScreenState.SignedOut()
             } catch (error: Exception) {
-                previousAccount?.copy(error = error.message ?: "La déconnexion a échoué.")
-                    ?: AuthScreenState.SignedOut(error.message ?: "La déconnexion a échoué.")
+                val message = authErrorMessage(error, "La déconnexion a échoué.")
+                previousAccount?.copy(error = message)
+                    ?: AuthScreenState.SignedOut(message)
             }
         }
     }
 
     fun submitCredentials() {
+        val normalizedEmail = email.trim()
+        if (!Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()) {
+            screenState = AuthScreenState.SignedOut("Saisissez une adresse e-mail valide.")
+            return
+        }
+        if (password.isBlank()) {
+            screenState = AuthScreenState.SignedOut("Saisissez votre mot de passe.")
+            return
+        }
+
         screenState = AuthScreenState.Loading
         scope.launch {
             screenState = try {
-                val profile = repository.signIn(email, password)
+                val profile = repository.signIn(normalizedEmail, password)
                 password = ""
-                profile.toAccountState(expectedRole)
+                val accountState = profile.toAccountState(expectedRole)
+                if (accountState.decision == AuthAccessDecision.ALLOWED) {
+                    onAuthenticated?.invoke(profile)
+                }
+                accountState
             } catch (error: Exception) {
-                AuthScreenState.SignedOut(error.message ?: "La connexion a échoué.")
+                AuthScreenState.SignedOut(authErrorMessage(error, "La connexion a échoué."))
             }
         }
     }
@@ -309,3 +329,29 @@ private fun UserProfile.toAccountState(expectedRole: String) =
         profile = this,
         decision = determineAuthAccess(this, expectedRole),
     )
+
+private fun authErrorMessage(error: Throwable, fallback: String): String {
+    val detail = generateSequence(error) { it.cause }
+        .mapNotNull { it.message }
+        .joinToString(" ")
+        .lowercase(Locale.ROOT)
+
+    return when {
+        "invalid login credentials" in detail ||
+            "invalid_credentials" in detail ||
+            "invalid email or password" in detail ->
+            "Adresse e-mail ou mot de passe incorrect."
+
+        "email not confirmed" in detail ||
+            "email_not_confirmed" in detail ->
+            "Veuillez confirmer votre adresse e-mail avant de vous connecter."
+
+        "timeout" in detail ||
+            "unable to resolve host" in detail ||
+            "failed to connect" in detail ||
+            "network" in detail ->
+            "Connexion au service impossible. Vérifiez votre connexion puis réessayez."
+
+        else -> fallback
+    }
+}
