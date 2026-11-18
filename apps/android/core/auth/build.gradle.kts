@@ -34,6 +34,11 @@ android {
             "SUPABASE_ANON_KEY",
             localProperties.getProperty("supabase.anonKey", "").toBuildConfigString(),
         )
+        buildConfigField(
+            "String",
+            "SUPABASE_AUTH_REDIRECT_URL",
+            localProperties.getProperty("supabase.authRedirectUrl", "").toBuildConfigString(),
+        )
     }
 
     buildFeatures {

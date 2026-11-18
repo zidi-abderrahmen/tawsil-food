@@ -13,6 +13,20 @@ This document records important technical and architectural decisions that affec
 
 ## Confirmed Decisions
 
+### ADR-011 — Controlled client signup profile creation
+
+- **Status:** Confirmed
+- **Date:** 2026-11-17
+- **Decision:** Client registration marks Supabase Auth metadata with `signup_role =
+  CLIENT`; a security-definer trigger creates the profile with fixed `CLIENT` and
+  `ACTIVE` values.
+- **Rationale:** `public.users` intentionally has no client INSERT policy, and role/status
+  must not be trusted from client input. The explicit marker also avoids interfering with
+  admin-created restaurant-owner accounts.
+- **Consequence:** The migration must be applied before remote client registration works.
+- **Evidence:** `20261113232102_configure_users_and_driver_view.sql`,
+  `20261117210000_create_client_signup_profile.sql`, and `SupabaseAuthRepository.signUp`.
+
 > Dates were not recorded for ADR-001 to ADR-004 when they were first written (17 November 2026). Do not invent dates for them.
 
 ### ADR-001 — Supabase as the backend platform
@@ -161,11 +175,91 @@ This document records important technical and architectural decisions that affec
 - **Evidence:** `core/auth/.../AuthFlow.kt`, `app/.../ClientApp.kt`,
   `core/auth/.../AuthAccess.kt`.
 
+### ADR-015 — E-mail confirmation returns through an Android deep link
+
+- **Status:** Confirmed — verified end-to-end by the project owner on a physical Android
+  phone (2026-11-18)
+- **Date:** 2026-11-18
+- **Context:** C-07 registration uses Supabase e-mail confirmation. The default
+  confirmation link returned to `http://localhost:3000`, unusable on a physical
+  Android phone. The flow must return to the app, restore the authenticated session,
+  keep the guest cart, and must not disable e-mail confirmation or weaken RLS.
+- **Decision:** Use the custom scheme `tawsilfood://auth/confirm` with the Supabase
+  **implicit** flow. Configure the Auth plugin with that scheme/host and
+  `FlowType.IMPLICIT`; always send the Client redirect URL at signup; declare a VIEW
+  intent-filter in the Client manifest; use `launchMode="singleTask"`; forward
+  `onCreate`/`onNewIntent` URIs to `ClientApp`; parse the fragment, retrieve the user,
+  import the session, load the profile through RLS, apply `determineAuthAccess`, then
+  restore `ClientSession.Client` and return to Home.
+- **Rationale:** supabase-kt supports implicit-flow fragment parsing and session
+  import directly; single-task delivery delivers the callback to the running activity,
+  preserving the in-memory cart; registration is never accepted without the shared
+  role/status check; e-mail confirmation stays enabled and the trigger remains the only
+  writer of `public.users`.
+- **Consequences:** The remote Supabase project allowlists
+  `tawsilfood://auth/confirm` and no longer uses `localhost:3000` as its Site URL
+  (owner-applied, owner-reported). The flow is Android-specific. If Android kills the
+  app process before the link is opened, the in-memory cart is lost (existing cart
+  limitation, not new). Expired or malformed links are handled by a French retry/back
+  screen. The imported session uses auto-refresh so it is persisted for the next cold
+  start.
+- **Evidence:** `app/src/main/AndroidManifest.xml`, `MainActivity.kt`, `ClientApp.kt`,
+  `ui/auth/EmailVerificationViewModel.kt`, `ui/auth/EmailVerificationScreen.kt`,
+  `core/auth/.../SupabaseAuthRepository.kt`, `core/auth/.../SupabaseClientProvider.kt`.
+
+### ADR-016 — Phone uniqueness is enforced by the database, e-mail existence is not disclosed
+
+- **Status:** Confirmed — owner-verified on a physical Android phone (2026-11-18);
+  remote migration assumed applied from that successful test
+- **Date:** 2026-11-18
+- **Context:** Supabase Auth stores the client phone only as user metadata, so GoTrue
+  accepted duplicate phone numbers and sent a confirmation e-mail. Duplicate e-mail
+  handling must respect Supabase's e-mail enumeration protection, and the client must
+  not be the only check.
+- **Decision:** Normalize phones to digits (`normalizePhone` / `public.normalize_phone`).
+  Add a unique index on the normalized phone in `public.users` as the enforcement
+  boundary, and a minimal `SECURITY DEFINER` boolean RPC `is_phone_registered` for a
+  friendly pre-signup message. Keep e-mail duplicate messages neutral and never state
+  that an address exists.
+- **Rationale:** The unique index covers concurrent signups and rollback of the auth
+  user, while the RPC avoids a generic database error in the normal case. No direct
+  insert policy is added to `public.users`; the signup trigger still owns profile
+  creation. Neutral e-mail messaging avoids enabling account enumeration.
+- **Consequences:** The RPC reveals only whether a phone number is in use (explicit
+  product requirement); it must not be expanded to return profile data. The migration
+  fails if duplicate phones already exist; the owner resolved those duplicates before
+  applying it. Phone normalization only strips non-digits, so equivalent international
+  formats (`+212…` vs `0…`) are not deduplicated.
+- **Evidence:** `supabase/migrations/20261118120000_client_signup_phone_guard.sql`,
+  `core/auth/.../AuthDeepLink.kt`, `core/auth/.../SupabaseAuthRepository.kt`,
+  `core/auth/.../AuthFlow.kt`.
+
 ## Proposed or Unverified Decisions
 
 Record proposals here until their implementation and approval are verified.
 
-None currently recorded.
+### ADR-017 — C-08 address picker uses Google Maps Compose with an owner-supplied key
+
+- **Status:** Proposed
+- **Date:** 2026-11-18
+- **Context:** C-08 requires a map with a draggable marker, reverse geocoding, and stored
+  coordinates. `apps/android` has no Maps dependency and no Maps API key configured. A
+  Maps key is a client-visible value and must not be confused with a service credential,
+  and geocoding must not embed a server-side key.
+- **Proposal:** Add the Google Maps SDK through `maps-compose` with a build-config key
+  read from `local.properties` (restricted to the app package and signing SHA-1). Use the
+  Android `Geocoder` for reverse geocoding unless the owner prefers the Places/Geocoding
+  API behind an Edge Function. Write addresses into `public.addresses` under the existing
+  `addresses_insert_own` policy and the active-account helper.
+- **Rationale:** Avoids a service-role secret in the app, keeps the default geocoding
+  path key-free, and reuses existing RLS instead of adding policies.
+- **Consequences:** C-08 is blocked until the owner supplies a restricted Maps key and
+  confirms the reverse-geocoding source. If `Geocoder` is unavailable on a device, the
+  screen must show a French message rather than fail silently.
+- **Evidence:** `docs/source/DEVELOPMENT_ROADMAP.md` Day 7,
+  `docs/source/CAHIER_DES_CHARGES.md` §15.1 C-08,
+  `supabase/migrations/20261113232255_configure_addresses_policies.sql`,
+  `supabase/migrations/20261114150000_enforce_active_account_access.sql`.
 
 ---
 
