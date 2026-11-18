@@ -274,9 +274,8 @@ This file records significant development changes and AI session handoffs.
 - **Status:** Verified on device by the project owner; committed and pushed on
   `feature/client-registration`. `main` was not updated.
 - **Completed:** The owner resolved duplicate phone numbers, applied both C-07
-  migrations, configured the remote Supabase Site URL and the
-  `tawsilfood://auth/confirm` redirect, and confirmed the full flow on a physical
-  Android phone: splash, sign-in, password toggles, sign-out confirmation, registration
+  migrations, allowlisted the `tawsilfood://auth/confirm` redirect in Supabase Auth, and
+  confirmed the full flow on a physical Android phone: splash, sign-in, password toggles, sign-out confirmation, registration
   validation, duplicate phone/e-mail handling, successful registration, the confirmation
   e-mail opening the app on the verification screen, one `CLIENT`/`ACTIVE` profile,
   session restoration after relaunch, and the guest cart preserved.

@@ -218,7 +218,8 @@ Backend (applied by the project owner before the device test):
 
 ### C-07 closure (2026-11-18)
 
-- Project owner applied both migrations and the remote Supabase Auth URL settings, then
+- Project owner applied both migrations and allowlisted the
+  `tawsilfood://auth/confirm` redirect in Supabase Auth, then
   ran the full checklist (§9.2) on a physical Android phone and reported the complete
   flow working: splash, sign-in, password visibility toggles, sign-out confirmation,
   registration validation, duplicate phone rejection, neutral duplicate e-mail
@@ -339,14 +340,16 @@ The project owner, not an AI session:
 - Resolved duplicate phone numbers in `public.users`, then applied both C-07 migrations
   (`20261117210000_create_client_signup_profile.sql`,
   `20261118120000_client_signup_phone_guard.sql`).
-- Moved the remote Supabase **Site URL** away from `localhost:3000`, added
-  `tawsilfood://auth/confirm` to **Redirect URLs**, and kept e-mail confirmation enabled
-  with the default `{{ .ConfirmationURL }}` template.
+- Added `tawsilfood://auth/confirm` to the remote Auth **Redirect URLs** and kept
+  e-mail confirmation enabled with the default `{{ .ConfirmationURL }}` template. The
+  remote **Site URL** value was not verified; the app always sends an explicit
+  `redirect_to`, so the confirmation flow does not depend on it.
 - Built and installed the debug app with a JDK that provides `jlink`, then ran the
   checklist in §9.2.
 
 Not independently inspected by an AI session: the remote project state, the applied
-migrations, and the Auth URL configuration.
+migrations, and the Auth URL configuration (the successful device test implies the
+deep link is allowlisted and the migrations are applied).
 
 ### 9.2 Device verification performed (2026-11-18, project owner)
 
