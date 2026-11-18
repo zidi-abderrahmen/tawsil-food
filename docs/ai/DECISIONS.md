@@ -144,17 +144,22 @@ This document records important technical and architectural decisions that affec
 
 ### ADR-013 — C-05 keeps cart state app-scoped and gates ordering through sign-in
 
-- **Status:** Confirmed for C-05
+- **Status:** Superseded by C-08 persistence correction
 - **Date:** 2026-11-17
 - **Context:** C-05 requires cart navigation, grouping, quantity editing, totals, and an
   order entry point. C-09 checkout and C-06/C-07 account flows are not implemented in this task.
-- **Decision:** Keep the existing app-scoped `ClientCart`, add a Cart destination, and route
-  guest "Commander" actions to SignIn. Do not create an order or bypass authentication.
-- **Rationale:** This preserves the in-memory cart across navigation, keeps guests browsing,
-  and prevents C-05 from inventing checkout or backend order behavior outside its scope.
-- **Consequences:** The cart is retained while `ClientApp` remains alive, but lost if the
-  process ends. Authenticated order action remains a later C-09/C-06/C-07 integration point.
-- **Evidence:** `ClientApp.kt`, `CartScreen.kt`, `ClientCart.kt`.
+- **Decision:** Keep the app-scoped `ClientCart` as the current Compose state, but persist
+  its exact restaurant/dish items synchronously through Android SharedPreferences-backed
+  `CartStorage`. Restore the cart synchronously when `ClientApp` is recreated so the Cart
+  screen never first shows an incorrect empty state.
+- **Rationale:** This preserves guest browsing and app navigation while surviving
+  backgrounding, app restart, and Android process recreation without moving cart data to
+  Supabase or requiring authentication.
+- **Consequences:** Cart contents are retained locally for both guests and authenticated
+  clients. Multi-restaurant grouping, quantities, delivery fees, removals, subtotals, and
+  totals continue to use `ClientCart`. The storage contains only local cart data and is not
+  an authorization or checkout source.
+- **Evidence:** `ClientApp.kt`, `CartScreen.kt`, `ClientCart.kt`, `CartStorage.kt`.
 
 ### ADR-014 — C-06 success updates the app session and returns to the caller
 
@@ -239,28 +244,39 @@ This document records important technical and architectural decisions that affec
 
 Record proposals here until their implementation and approval are verified.
 
-### ADR-017 — C-08 address picker uses Google Maps Compose with an owner-supplied key
+### ADR-017 — C-08 address picker uses MapLibre, OpenFreeMap, and Android Geocoder
 
-- **Status:** Proposed
+- **Status:** Confirmed by the project owner
 - **Date:** 2026-11-18
 - **Context:** C-08 requires a map with a draggable marker, reverse geocoding, and stored
-  coordinates. `apps/android` has no Maps dependency and no Maps API key configured. A
-  Maps key is a client-visible value and must not be confused with a service credential,
-  and geocoding must not embed a server-side key.
-- **Proposal:** Add the Google Maps SDK through `maps-compose` with a build-config key
-  read from `local.properties` (restricted to the app package and signing SHA-1). Use the
-  Android `Geocoder` for reverse geocoding unless the owner prefers the Places/Geocoding
-  API behind an Edge Function. Write addresses into `public.addresses` under the existing
-  `addresses_insert_own` policy and the active-account helper.
-- **Rationale:** Avoids a service-role secret in the app, keeps the default geocoding
-  path key-free, and reuses existing RLS instead of adding policies.
-- **Consequences:** C-08 is blocked until the owner supplies a restricted Maps key and
-  confirms the reverse-geocoding source. If `Geocoder` is unavailable on a device, the
-  screen must show a French message rather than fail silently.
+  coordinates. The project cannot activate Google Cloud billing, so Google Maps and
+  paid geocoding services are excluded from the MVP.
+- **Decision:** Use the native MapLibre Android SDK
+  (`org.maplibre.gl:android-sdk:13.7.1`) embedded in Compose with `AndroidView`.
+  Render the OpenFreeMap Liberty style
+  (`https://tiles.openfreemap.org/styles/liberty`), which is based on OpenStreetMap
+  data. Use Android's asynchronous `Geocoder`; never add Google Geocoding, Places,
+  an Edge Function, or a paid geocoding provider for this MVP. Persist addresses
+  through the existing Supabase client and `addresses_insert_own`.
+- **Rationale:** This avoids Google Cloud billing and client/API-key management while
+  using an open map stack compatible with the current Android application. The native
+  SDK avoids coupling the project to the newer Kotlin/Compose requirements of the
+  `maplibre-compose` wrapper; `AndroidView` keeps the integration local to the Client
+  screen. Android Geocoder satisfies the MVP without a service credential, while manual
+  address editing handles devices with no geocoder result.
+- **Consequences:** OpenFreeMap attribution must remain visible and the app must comply
+  with its public-instance policy: normal interactive viewport requests only, no bulk
+  tile scraping or unapproved offline downloads, and no assumption of an SLA. The
+  public style requires no API key or registration, but its availability and terms are
+  external dependencies. MapLibre style/network failures and Geocoder failures must
+  produce French UI errors without crashing, and the address field must remain manually
+  editable.
 - **Evidence:** `docs/source/DEVELOPMENT_ROADMAP.md` Day 7,
   `docs/source/CAHIER_DES_CHARGES.md` §15.1 C-08,
   `supabase/migrations/20261113232255_configure_addresses_policies.sql`,
-  `supabase/migrations/20261114150000_enforce_active_account_access.sql`.
+  `supabase/migrations/20261114150000_enforce_active_account_access.sql`,
+  OpenFreeMap Quick Start and Terms of Service:
+  `https://openfreemap.org/quick_start/`, `https://openfreemap.org/tos/`.
 
 ---
 

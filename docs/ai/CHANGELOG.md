@@ -11,6 +11,62 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-11-18 — C-08 map-stack decision corrected
+
+- **Status:** Decision record; implementation followed in this session.
+- **Decision:** Replace the obsolete Google Maps proposal with native MapLibre Android
+  SDK `13.7.1`, OpenFreeMap's Liberty style backed by OpenStreetMap, and asynchronous
+  Android `Geocoder`. No Google Maps SDK, Google Cloud billing, API key, paid geocoder,
+  or Edge Function is part of the MVP.
+- **Constraints:** Keep visible attribution, follow OpenFreeMap's interactive-use policy,
+  allow manual address entry when Geocoder has no result, and use existing
+  `addresses_insert_own` RLS.
+- **Files:** `docs/ai/CURRENT_TASK.md`, `docs/ai/DECISIONS.md`,
+  `docs/ai/PROJECT_STATE.md`.
+- **Verification:** OpenFreeMap Quick Start and Terms were reviewed; `git diff --check`
+  passed. Implementation followed in the same session.
+
+## 2026-11-18 — C-08 implementation
+
+- **Status:** Implemented and build-verified; physical-device verification pending.
+- **Changes:** Added MapLibre Native Android `13.7.1`, OpenFreeMap Liberty map
+  rendering with lifecycle-managed `MapView`, camera-idle coordinate selection,
+  debounced asynchronous Android Geocoder lookup, editable address fallback, address
+  persistence through Supabase RLS, and authenticated Cart navigation.
+- **Verification:** `:app:assembleDebug`, `:app-delivery:assembleDebug`,
+  `:app:compileDebugUnitTestKotlin`, and `git diff --check` passed. No device test was
+  performed.
+
+## 2026-11-18 — C-08 MapLibre initialization fix
+
+- **Root cause:** `MapView` was created before MapLibre had been initialized, causing
+  `MapLibreConfigurationException` during the Commander → Address flow.
+- **Fix:** Added `TawsilFoodApplication.onCreate()` with one
+  `MapLibre.getInstance(this)` call and registered it in the Client manifest.
+- **Verification:** `:app:assembleDebug`, `:app-delivery:assembleDebug`, and
+  `git diff --check` passed. Physical-device retest remains pending.
+
+## 2026-11-18 — C-08 location, theme, and cart persistence fixes
+
+- **Status:** Implemented and build-verified; physical-device retest pending.
+- **Changes:** Added Android fine/coarse location permissions, native
+  `LocationManager` current-location retrieval, permission/GPS/failure handling, a
+  Material 3 “Ma position” control, map-field theme consistency, and synchronous
+  SharedPreferences cart persistence through `CartStorage`.
+- **Constraints:** C-08 remains pending another project-owner physical-device test.
+
+## 2026-11-18 — C-08 handoff
+
+- **Status:** Ready for project-owner verification; not complete.
+- **Owner report:** The MapLibre initialization crash was fixed and the map became
+  visible. The owner then identified current-location, theme-consistency, and cart
+  persistence gaps; the corresponding source fixes are now implemented.
+- **Verification:** `:app:assembleDebug`, `:app-delivery:assembleDebug`,
+  `:app:compileDebugUnitTestKotlin`, and `git diff --check` passed. No AI-run device
+  test was performed.
+- **Next:** Owner retests location permissions/recentering, light/dark UI, cart
+  persistence, guest/authenticated navigation, and address saving before C-08 closure.
+
 ## 2026-11-17 — C-07 Android Client registration implemented
 
 - **Status:** Implemented and Android debug-build verified; runtime verification remains
@@ -290,8 +346,8 @@ This file records significant development changes and AI session handoffs.
   `ui/splash/SplashViewModel.kt`, `app/src/main/AndroidManifest.xml`,
   `supabase/config.toml`, `supabase/migrations/20261118120000_client_signup_phone_guard.sql`,
   `apps/android/README.md`, `docs/ai/*`.
-- **Next:** C-08 delivery address picker on a map, blocked on a Google Maps API key and
-  a reverse-geocoding decision. See `docs/ai/CURRENT_TASK.md` §9.3.
+- **Next:** C-08 delivery address picker on a map using the confirmed MapLibre +
+  OpenFreeMap/OpenStreetMap + Android Geocoder stack. See `docs/ai/CURRENT_TASK.md` §9.3.
 
 ## Entry template
 

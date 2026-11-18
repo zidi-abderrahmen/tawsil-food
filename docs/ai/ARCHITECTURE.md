@@ -215,6 +215,25 @@ Verified Client flow as of 18 November 2026 (from `ClientApp.kt`, `MainActivity.
   groups items by restaurant, supports quantity updates/removal, and computes per-restaurant
   and overall totals. Guest "Commander" actions route to SignIn; order creation remains
   outside C-05.
+- C-08 adds the Client-only `Address`/`AddressRepository` data path in `:core:auth` and
+  an address destination reached from an authenticated cart. The screen embeds a
+  remembered MapLibre Native Android `MapView` through `AndroidView`, forwards lifecycle
+  events, uses the OpenFreeMap Liberty style with visible attribution, and selects a
+  location by panning a centered pin or tapping the map. Android `Geocoder` requests
+  are asynchronous and debounced; the address remains manually editable when no result
+  is available. Address inserts rely on the existing authenticated Supabase client and
+  `addresses_insert_own` RLS policy.
+- C-08 also uses Android location permissions and `LocationManager` for current-device
+  location. The Address screen requests fine/coarse location when needed, handles denial
+  and disabled/unavailable providers with French messages, exposes a Material 3
+  “Ma position” control, and retains manual map/marker movement independent of GPS.
+- `ClientCart` remains owned by `ClientApp`, while `CartStorage` synchronously persists
+  and restores its complete item list through Android SharedPreferences. This preserves
+  guests and authenticated clients across navigation, backgrounding, app restarts, and
+  process recreation without moving cart state to Supabase.
+- `TawsilFoodApplication` initializes MapLibre once in `Application.onCreate()` before
+  any Client `MapView` is constructed; the Client manifest registers this application
+  class.
 
 C-02 through C-05 are implemented in source. `:app:assembleDebug` succeeded on
 17 November 2026 for C-02 through C-05 builds. Runtime behavior for C-02 through C-05
