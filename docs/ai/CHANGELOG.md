@@ -11,6 +11,31 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-11-17 — C-07 Android Client registration implemented
+
+- **Status:** Implemented and Android debug-build verified; runtime verification remains
+  pending.
+- **Changes:** Added French registration fields and validation, Supabase Auth signup
+  metadata, a restricted client-profile trigger, and registration navigation preserving
+  the app-scoped cart.
+- **Files:** `apps/android/core/auth/.../AuthFlow.kt`,
+  `apps/android/core/auth/.../SupabaseAuthRepository.kt`,
+  `apps/android/app/.../ClientApp.kt`,
+  `supabase/migrations/20261117210000_create_client_signup_profile.sql`.
+- **Verification:** Android compile tasks, `:app:assembleDebug`, and `git diff --check`
+  passed. No device or remote Supabase runtime verification was performed.
+
+## 2026-11-17 — C-07 registration corrections
+
+- Added migration backfill for existing explicitly marked client Auth users.
+- Added strong-password requirements and visible password-strength checks.
+- Split registration into two steps and added elevated auth-screen presentation.
+- Added configurable Supabase email-verification redirect URL.
+- Made the redirect optional so an unconfigured or non-allowlisted URL cannot break
+  Supabase Auth requests.
+- **Remaining operational step:** apply the migration and allow the redirect URL in
+  Supabase Auth URL configuration.
+
 ## 2026-11-17 — C-06 implemented (Android Client sign-in handoff)
 
 - **Status:** Implemented, Android debug build verified, and owner-reported working.
@@ -219,6 +244,55 @@ This file records significant development changes and AI session handoffs.
   by the pre-existing test-process issue.
 - **Remaining work:** Implement C-06 sign-in, preserve the cart across authentication,
   verify it on a device, then continue with C-07 registration.
+
+## 2026-11-18 — C-07 registration hardening and e-mail confirmation deep link
+
+- **Status:** Implemented; debug build and test-source compilation verified.
+- **Changes:** Made registration scrollable/IME-safe and gated the session update
+  behind `determineAuthAccess`. Added a 900 ms minimum branded splash and awaited
+  Supabase Auth initialization before restoring a session. Added show/hide password
+  toggles, shared French sign-out confirmation, duplicate-phone pre-check (RPC) plus a
+  database unique index, neutral duplicate-e-mail messaging, and a full
+  `tawsilfood://auth/confirm` implicit-flow deep link (manifest, single-task delivery,
+  session import, access check, Home restoration, French verification screen).
+- **Files:** `apps/android/core/auth/.../AuthFlow.kt`,
+  `SupabaseAuthRepository.kt`, `SupabaseClientProvider.kt`, `AuthAccess.kt`,
+  `AuthDeepLink.kt`, `SignOutDialog.kt`, `core/auth/src/main/res/drawable/*`,
+  `app/.../MainActivity.kt`, `ClientApp.kt`, `ui/auth/EmailVerification*`,
+  `ui/home/HomeScreen.kt`, `ui/splash/SplashViewModel.kt`,
+  `app/src/main/AndroidManifest.xml`, `supabase/config.toml`,
+  `supabase/migrations/20261118120000_client_signup_phone_guard.sql`,
+  `apps/android/README.md`, and `docs/ai/*`.
+- **Verification:** `:app:assembleDebug`, `:app:compileDebugUnitTestKotlin`, and
+  `:app-delivery:assembleDebug` succeeded with a JDK that provides `jlink`;
+  `git diff --check` passed. No device/emulator run by the AI.
+- **Remaining work:** None for C-07. Owner actions and the device verification that
+  closed it are recorded in `docs/ai/CURRENT_TASK.md` §9.1–§9.2.
+
+## 2026-11-18 — C-07 closed: owner-verified on a physical Android phone
+
+- **Status:** Verified on device by the project owner; committed and pushed on
+  `feature/client-registration`. `main` was not updated.
+- **Completed:** The owner resolved duplicate phone numbers, applied both C-07
+  migrations, configured the remote Supabase Site URL and the
+  `tawsilfood://auth/confirm` redirect, and confirmed the full flow on a physical
+  Android phone: splash, sign-in, password toggles, sign-out confirmation, registration
+  validation, duplicate phone/e-mail handling, successful registration, the confirmation
+  e-mail opening the app on the verification screen, one `CLIENT`/`ACTIVE` profile,
+  session restoration after relaunch, and the guest cart preserved.
+- **Verification basis:** project-owner device report. No AI session ran the app, and
+  the remote Supabase configuration was not independently inspected.
+- **Files (implementation, committed here):** `apps/android/core/auth/.../AuthFlow.kt`,
+  `AuthDeepLink.kt`, `AuthAccess.kt`, `SignOutDialog.kt`,
+  `SupabaseAuthRepository.kt`, `SupabaseClientProvider.kt`,
+  `core/auth/src/main/res/drawable/ic_visibility*.xml`, `core/auth/build.gradle.kts`,
+  `app/.../MainActivity.kt`, `ClientApp.kt`, `ui/auth/EmailVerificationViewModel.kt`,
+  `ui/auth/EmailVerificationScreen.kt`, `ui/home/HomeScreen.kt`,
+  `ui/splash/SplashViewModel.kt`, `app/src/main/AndroidManifest.xml`,
+  `supabase/config.toml`, `supabase/migrations/20261118120000_client_signup_phone_guard.sql`,
+  `apps/android/README.md`, `docs/ai/*`.
+- **Next:** C-08 delivery address picker on a map, blocked on a Google Maps API key and
+  a reverse-geocoding decision. See `docs/ai/CURRENT_TASK.md` §9.3.
 
 ## Entry template
 

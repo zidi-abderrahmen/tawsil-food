@@ -65,9 +65,20 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
 - **C-05 (cart):** Implemented, debug build and test-source compilation verified, and
   reported working with its final cart/Home UI on a physical Android phone on
   2026-11-17. Not independently reproduced by an AI session.
-- **Day 6 overall completion:** C-01 to C-05 are owner-reported working. C-06 sign-in
-  is implemented, debug-build verified, and reported working by the project owner.
-  C-07 registration remains the next planned work.
+- **C-06 (sign-in):** Implemented, debug-build verified, owner-reported working on a
+  physical Android phone, and merged into `main` through PR #25 (`c096727`).
+- **C-07 (registration):** Implemented, debug-build verified, and owner-verified
+  end-to-end on a physical Android phone on 2026-11-18, after the owner applied both
+  C-07 migrations and configured the remote Supabase Auth URL settings. Verified:
+  registration → confirmation e-mail → authenticated Home, duplicate phone/e-mail
+  handling, session restoration, and guest cart preservation. Committed on
+  `feature/client-registration`; `main` was not updated. The owner report is the
+  verification basis; no AI session ran the app or inspected the remote project.
+- **Day 6 overall completion:** C-01 to C-07 are owner-reported working on a physical
+  Android phone.
+- **Next milestone:** Day 7 — order flow. The next task is C-08 (delivery address picker
+  on a map), which requires a Google Maps API key from the project owner. Definition and
+  acceptance criteria are in `docs/ai/CURRENT_TASK.md` §9.3.
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 6 or as proof that individual features passed testing.
 
@@ -75,11 +86,13 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Code branch:** `main`.
+- **Code branch:** `feature/client-registration` (C-07), branched from `origin/main`.
 - **C-03:** Merged implementation.
 - **C-04:** Committed implementation.
 - **C-05:** Implemented and reported working on a physical Android phone.
-- **C-06:** Implemented, owner-reported working, and included in this handoff.
+- **C-06:** Merged into `main` through PR #25 (`c096727`).
+- **C-07:** Implemented, owner-verified on a physical Android phone, committed on
+  `feature/client-registration`, and pushed. `main` was not updated.
 - **Working tree:** expected clean after this handoff commit and push.
 - C-02 was committed as `d954b6a feat(client): add public restaurant catalogue with search` and merged through PR #20.
 - Earlier notes about branch `feature/web-enhancement`, HEAD `c644171`, and uncommitted C-02 files are obsolete. The discarded work (ADR-006) was never committed; the current C-02 implementation is the merged one.
@@ -103,8 +116,9 @@ Distinguish clearly between:
 - Tested successfully.
 - Independently verified.
 
-C-02 through C-05 runtime behaviour rests on project-owner device reports
-(`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase.
+C-02 through C-07 runtime behaviour rests on project-owner device reports
+(`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase, and no
+AI session has inspected the remote Supabase project configuration.
 
 ## 7. Security Principles
 
@@ -133,9 +147,15 @@ Status: reconciled on 17 November 2026. A first controlled session loaded only t
 
 ### Current AI mission
 
-C-06 is complete in source and owner-reported working on a physical Android device.
-The next task is C-07: Android Client registration. The full task definition,
-constraints, and acceptance criteria are in `docs/ai/CURRENT_TASK.md`.
+C-06 and C-07 are complete and owner-verified on a physical Android device. C-07
+registration includes the 2026-11-18 fixes for splash/session restoration, password
+visibility, sign-out confirmation, duplicate phone handling, and the
+`tawsilfood://auth/confirm` e-mail confirmation deep link; it is committed on
+`feature/client-registration` and pushed, without updating `main`.
+
+The next task is C-08 (delivery address picker on a map). It is not started and is
+blocked on a Google Maps API key and a reverse-geocoding decision from the project
+owner. Full task definition and evidence are in `docs/ai/CURRENT_TASK.md`.
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 

@@ -2,6 +2,7 @@ package com.ia.tawsilfood.auth
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 
@@ -21,7 +22,13 @@ internal val supabaseClient: SupabaseClient? =
             supabaseUrl = BuildConfig.SUPABASE_URL,
             supabaseKey = BuildConfig.SUPABASE_ANON_KEY,
         ) {
-            install(Auth)
+            install(Auth) {
+                // Implicit flow: the confirmation link returns the session tokens
+                // in the URL fragment, which the app imports from the deep link.
+                flowType = FlowType.IMPLICIT
+                scheme = TAWSILFOOD_AUTH_SCHEME
+                host = TAWSILFOOD_AUTH_HOST
+            }
             install(Postgrest)
         }
     } else {

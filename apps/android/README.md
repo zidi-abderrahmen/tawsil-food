@@ -12,6 +12,10 @@ Add these properties to `apps/android/local.properties`:
 ```properties
 supabase.url=https://your-project.supabase.co
 supabase.anonKey=your-public-anon-key
+# Optional override. Defaults to the Client app deep link
+# tawsilfood://auth/confirm, which must be allowlisted in the Supabase Auth
+# URL configuration (Redirect URLs).
+# supabase.authRedirectUrl=tawsilfood://auth/confirm
 ```
 
 `local.properties` is ignored by Git. Use only the public anon key; never put a

@@ -5,13 +5,18 @@ import androidx.lifecycle.viewModelScope
 import com.ia.tawsilfood.auth.AuthAccessDecision
 import com.ia.tawsilfood.auth.SupabaseAuthRepository
 import com.ia.tawsilfood.auth.UserProfile
+import com.ia.tawsilfood.auth.authAccessMessage
 import com.ia.tawsilfood.auth.determineAuthAccess
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 const val CLIENT_ROLE = "CLIENT"
+
+/** Keeps the branded splash visible long enough to be perceived on fast devices. */
+private const val MINIMUM_SPLASH_MILLIS = 900L
 
 sealed interface ClientSession {
     data object Guest : ClientSession
@@ -40,11 +45,19 @@ class SplashViewModel(
     fun verifySession() {
         _uiState.value = SplashUiState.Verifying
         viewModelScope.launch {
-            _uiState.value = if (!repository.isConfigured) {
+            val startedAt = System.currentTimeMillis()
+            val state = if (!repository.isConfigured) {
                 SplashUiState.ConfigurationMissing
             } else {
                 readSession()
             }
+            if (state is SplashUiState.Ready) {
+                val elapsed = System.currentTimeMillis() - startedAt
+                if (elapsed < MINIMUM_SPLASH_MILLIS) {
+                    delay(MINIMUM_SPLASH_MILLIS - elapsed)
+                }
+            }
+            _uiState.value = state
         }
     }
 
@@ -72,14 +85,12 @@ class SplashViewModel(
             }
         }
     } catch (error: Exception) {
-        SplashUiState.VerificationFailed(error.message ?: "Impossible de vérifier la session.")
+        SplashUiState.VerificationFailed(
+            "Impossible de vérifier votre session. " +
+                "Vérifiez votre connexion puis réessayez.",
+        )
     }
 }
 
-private fun blockedMessage(decision: AuthAccessDecision): String = when (decision) {
-    AuthAccessDecision.WRONG_ROLE -> "Ce compte n’a pas le rôle $CLIENT_ROLE requis."
-    AuthAccessDecision.PENDING -> "Votre compte est en attente de validation."
-    AuthAccessDecision.SUSPENDED -> "Votre compte est suspendu. Contactez un administrateur."
-    AuthAccessDecision.UNKNOWN_STATUS -> "Le statut de ce compte ne permet pas l’accès."
-    AuthAccessDecision.ALLOWED -> "Ce compte est autorisé."
-}
+private fun blockedMessage(decision: AuthAccessDecision): String =
+    authAccessMessage(decision, CLIENT_ROLE)

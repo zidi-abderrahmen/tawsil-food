@@ -31,6 +31,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,6 +44,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ia.tawsilfood.auth.BrandMark
 import com.ia.tawsilfood.auth.EyebrowLabel
 import com.ia.tawsilfood.auth.Restaurant
+import com.ia.tawsilfood.auth.SignOutConfirmationDialog
 import com.ia.tawsilfood.auth.brandHeroBrush
 import com.ia.tawsilfood.auth.brandHeroContentColor
 import com.ia.tawsilfood.ui.splash.ClientSession
@@ -57,6 +61,7 @@ fun HomeScreen(
     homeViewModel: HomeViewModel = viewModel(),
 ) {
     val state by homeViewModel.uiState.collectAsState()
+    var showSignOutDialog by remember { mutableStateOf(false) }
 
     HomeContent(
         session = session,
@@ -64,11 +69,21 @@ fun HomeScreen(
         onQueryChange = homeViewModel::onQueryChange,
         onRetry = homeViewModel::loadRestaurants,
         onSignIn = onSignIn,
-        onSignOut = onSignOut,
+        onSignOut = { showSignOutDialog = true },
         onRestaurantClick = onRestaurantClick,
         cartItemCount = cartItemCount,
         onCartClick = onCartClick,
     )
+
+    if (showSignOutDialog) {
+        SignOutConfirmationDialog(
+            onConfirm = {
+                showSignOutDialog = false
+                onSignOut()
+            },
+            onDismiss = { showSignOutDialog = false },
+        )
+    }
 }
 
 @Composable
