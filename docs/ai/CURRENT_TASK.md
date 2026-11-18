@@ -2,21 +2,19 @@
 
 ## 1. Current Task
 
-**C-08 — Android Client delivery address picker on a map.**
+**C-10 — Android Client order history.**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 7: `C-08 Choix de l’adresse sur la carte`.
-- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen C-08: map with a draggable marker,
-  address from reverse geocoding, label input, latitude and longitude stored.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 7: `C-10 Mes commandes`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen C-10: authenticated order history
+  with restaurant, date, total, and status.
 
-<<<<<<< HEAD
-Status: **Complete; owner-verified on a physical Android device on 2026-11-18.** The approved
-=======
-Status: **Implemented; physical-device verification pending.** The approved
->>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
-implementation uses MapLibre with OpenFreeMap/OpenStreetMap map data and Android
-`Geocoder`; it requires no Google Maps SDK, Google Cloud billing, or API key. Task
-definition, prerequisites, and acceptance criteria are in §9.3.
+Status: **Not started.** C-09 is complete and its closure details are recorded in §9.4.
+The next implementation must use the existing Android/Supabase architecture and
+preserve client-only order visibility through RLS.
+
+The previous task (C-08) is complete and owner-verified on a physical Android device
+on 2026-11-18. Its closure details remain in §9.3.
 
 **Previous task (C-07) is complete** — implemented, debug-build verified, and verified
 end-to-end by the project owner on a physical Android phone on 2026-11-18
@@ -430,27 +428,15 @@ Completed implementation:
 5. Added current-location permission/retrieval handling, Material 3 map controls, and
    local cart persistence for guests and authenticated clients.
 
-<<<<<<< HEAD
 Owner physical-device verification completed on 2026-11-18. The owner confirmed the
 complete C-08 flow is working, including location handling, map interaction,
 reverse-geocoding fallback, theme readability, cart persistence, navigation, and
 address saving. C-09 checkout/review planning is now the next task.
-=======
-Next task — project-owner physical-device verification:
-
-- Install the latest Client debug APK and verify current-location permission, GPS
-  recentering, manual map movement, reverse-geocoding fallback, light/dark theme
-  readability, cart persistence across backgrounding/relaunch/process recreation, and
-  guest/authenticated navigation.
-- Record any device-specific defects and fix them before C-08 closure.
-- After all criteria pass, mark C-08 complete and begin C-09 checkout/review planning.
->>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
 
 Acceptance criteria:
 
 - [x] A `CLIENT` can open the map, move the marker, see the resolved address, enter a
   label, and save.
-<<<<<<< HEAD
 - [x] With location permission granted, the map can center on the device location and
   the “Ma position” control recenters it; permission denial, disabled GPS, and
   retrieval failure remain non-fatal and preserve manual selection.
@@ -463,20 +449,6 @@ Acceptance criteria:
 - [x] A map/style loading failure or a geocoding failure shows a French message and
   never crashes the app; the address remains manually editable.
 - [x] Guests are redirected to sign-in and keep the cart; no address row is written
-=======
-- [ ] With location permission granted, the map can center on the device location and
-  the “Ma position” control recenters it; permission denial, disabled GPS, and
-  retrieval failure remain non-fatal and preserve manual selection.
-- [ ] Address fields, header, map control, labels, borders, hints, and buttons are
-  readable in both light and dark themes using the Material 3 color scheme.
-- [ ] The guest and authenticated cart survives navigation, backgrounding, app restart,
-  and Android process recreation without losing quantities or totals.
-- [ ] The saved row belongs to the signed-in user; RLS blocks reads/writes for other
-  users.
-- [ ] A map/style loading failure or a geocoding failure shows a French message and
-  never crashes the app; the address remains manually editable.
-- [ ] Guests are redirected to sign-in and keep the cart; no address row is written
->>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
   without a session.
 - [x] `cd apps/android && ./gradlew :app:assembleDebug` and `:app-delivery:assembleDebug`
   succeed; `git diff --check` passes.
@@ -493,27 +465,65 @@ Implementation status (2026-11-18):
   requests are debounced.
 - Manual address entry remains available when Geocoder fails; selected coordinates are
   retained independently of the resolved address.
-<<<<<<< HEAD
 - Physical-device verification completed successfully on an Android phone, based on
   the project-owner report dated 2026-11-18.
-=======
-- Physical-device verification is still pending. Do not mark C-08 complete until the
-  project owner tests the flow on an Android phone.
->>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
 
 Owner device verification (2026-11-18):
 
 - Confirmed the MapLibre initialization crash was fixed and the map became visible.
-<<<<<<< HEAD
 - Found current-location, theme consistency, and cart persistence gaps; those fixes
   were implemented and confirmed working during the owner’s verification pass.
 
 Next task: C-09 checkout/review. Out of scope for C-08: `create_orders`, C-10 to C-13,
 and Web/Delivery changes.
-=======
-- Found current-location, theme consistency, and cart persistence gaps; those fixes are
-  implemented in source but require another physical-device verification pass.
 
-Out of scope: C-09 checkout/review, `create_orders`, C-10 to C-13, and Web/Delivery
-changes.
->>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
+## 9.4 Current task — C-09 order summary and confirmation
+
+Scope:
+
+- Add a Client checkout screen with saved-address selection and an add-address path.
+- Show cart lines grouped by restaurant, delivery fees, total, and cash-on-delivery text.
+- Add the authenticated `create_orders(p_address_id, p_items)` RPC.
+- Validate the active Client, owned address, active restaurant, available menu items,
+  configured pricing, and positive quantities in PostgreSQL.
+- Create one `CREATED` order per restaurant and corresponding frozen-price order items
+  atomically; calculate totals and commission in the database.
+- Clear the local cart only after the RPC succeeds and show a confirmation state.
+
+Implementation status:
+
+- Implemented in [ClientApp.kt](../../apps/android/app/src/main/java/com/ia/tawsilfood/ClientApp.kt),
+  `ui/checkout`, `AddressRepository`, `OrderRepository`, and `Order.kt`.
+- Added migration `20261118210000_create_client_orders.sql`.
+- `:app:assembleDebug`, `:app-delivery:assembleDebug`, and test-source compilation pass.
+- `supabase db lint --local` reports no schema errors.
+- Remote migration application and restaurant pricing configuration were completed
+  before the owner’s successful checkout verification.
+
+Acceptance criteria:
+
+- [x] An authenticated Client can select or add an address and review the complete order.
+- [x] The confirmation uses cash on delivery and sends only address ID and item quantities.
+- [x] PostgreSQL creates grouped orders atomically and calculates all monetary values.
+- [x] A failed confirmation leaves the cart intact; success clears it and shows confirmation.
+- [x] Unavailable items, inactive restaurants, invalid ownership, and invalid pricing are
+  rejected without partial orders.
+- [x] Client and Delivery debug builds plus test-source compilation pass.
+- [x] Runtime verification is recorded from a project-owner device report.
+
+## 9.5 Next task — C-10 Android Client order history
+
+Expected outcome: authenticated Clients can view their own orders with restaurant,
+date, total, and status; Supabase RLS must prevent access to other users’ orders.
+
+Acceptance criteria:
+
+- [ ] An authenticated Client can open an order-history destination from the Client app.
+- [ ] The history loads the Client’s orders with restaurant name, creation date, total,
+  and current status.
+- [ ] Loading, empty, configuration, and network error states are shown in French.
+- [ ] The repository queries only the authenticated Client’s orders; no client-side
+  filtering is treated as an authorization boundary.
+- [ ] Guest users are directed to sign-in without losing their local cart.
+- [ ] Client and Delivery debug builds plus focused test-source compilation pass.
+- [ ] Runtime verification is recorded with its basis.

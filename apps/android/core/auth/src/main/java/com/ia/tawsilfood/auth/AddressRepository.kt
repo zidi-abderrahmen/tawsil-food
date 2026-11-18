@@ -2,6 +2,7 @@ package com.ia.tawsilfood.auth
 
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -30,6 +31,13 @@ class AddressRepository {
             ),
         )
     }
+
+    suspend fun listOwned(): List<SavedAddress> =
+        requireSupabaseClient()
+            .from("addresses")
+            .select(columns = Columns.list("id", "label", "adresse", "latitude", "longitude"))
+            .decodeList<SavedAddress>()
+            .sortedBy { it.label.lowercase() }
 }
 
 @Serializable

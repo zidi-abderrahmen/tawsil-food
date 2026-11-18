@@ -234,6 +234,15 @@ Verified Client flow as of 18 November 2026 (from `ClientApp.kt`, `MainActivity.
 - `TawsilFoodApplication` initializes MapLibre once in `Application.onCreate()` before
   any Client `MapView` is constructed; the Client manifest registers this application
   class.
+- C-09 adds `ui/checkout/CheckoutScreen.kt` and `CheckoutViewModel`, which load
+  authenticated owned addresses, display the cart grouped by restaurant, and call
+  `OrderRepository` only with the selected address ID and item quantities. A successful
+  RPC clears the locally persisted cart; failed confirmation leaves it unchanged.
+- `OrderRepository` and the `Order.kt` models live in `:core:auth` beside the existing
+  Supabase repositories. The `create_orders` PostgreSQL RPC is the authorization and
+  pricing boundary: it validates the active Client and owned address, checks active
+  restaurants and available priced menu items, and atomically creates one order per
+  restaurant with frozen order-item prices.
 
 C-02 through C-05 are implemented in source. `:app:assembleDebug` succeeded on
 17 November 2026 for C-02 through C-05 builds. Runtime behavior for C-02 through C-05

@@ -25,6 +25,8 @@ import com.ia.tawsilfood.ui.address.AddressScreen
 import com.ia.tawsilfood.ui.cart.ClientCart
 import com.ia.tawsilfood.ui.cart.CartStorage
 import com.ia.tawsilfood.ui.cart.CartScreen
+import com.ia.tawsilfood.ui.checkout.CheckoutScreen
+import com.ia.tawsilfood.ui.checkout.CheckoutViewModel
 import com.ia.tawsilfood.ui.home.HomeScreen
 import com.ia.tawsilfood.ui.restaurant.RestaurantDetailScreen
 import com.ia.tawsilfood.ui.splash.ClientSession
@@ -38,6 +40,7 @@ private object ClientRoute {
     const val Home = "home"
     const val Cart = "cart"
     const val Address = "address"
+    const val Checkout = "checkout"
     const val SignIn = "signin"
     const val Register = "register"
     const val EmailVerification = "email-verification"
@@ -189,9 +192,26 @@ fun ClientApp(
                     if (session is ClientSession.Guest) {
                         navController.navigate(ClientRoute.SignIn)
                     } else {
-                        navController.navigate(ClientRoute.Address)
+                        navController.navigate(ClientRoute.Checkout)
                     }
                 },
+            )
+        }
+
+        composable(ClientRoute.Checkout) {
+            val checkoutViewModel: CheckoutViewModel = viewModel()
+            CheckoutScreen(
+                cart = cart,
+                onBack = { navController.popBackStack() },
+                onAddAddress = { navController.navigate(ClientRoute.Address) },
+                onConfirmed = {
+                    updateCart(ClientCart())
+                    navController.navigate(ClientRoute.Home) {
+                        popUpTo(ClientRoute.Home) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                viewModel = checkoutViewModel,
             )
         }
 

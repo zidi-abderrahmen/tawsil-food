@@ -11,7 +11,6 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
-<<<<<<< HEAD
 ## 2026-11-18 — C-08 owner verification complete
 
 - **Status:** C-08 complete based on the project-owner physical-device report.
@@ -21,8 +20,41 @@ This file records significant development changes and AI session handoffs.
   saving all work. Android builds and `git diff --check` had already passed.
 - **Next:** C-09 checkout/review planning.
 
-=======
->>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
+## 2026-11-18 — C-09 order summary implementation
+
+- **Status:** Implemented, build-verified, and later owner-verified on a physical
+  Android device.
+- **Changes:** Added saved-address selection and restaurant-grouped checkout UI,
+  cash-on-delivery confirmation, success-only cart clearing, `OrderRepository` and
+  order models, plus the secure PostgreSQL `create_orders` RPC for atomic
+  multi-restaurant order creation and database-side pricing.
+- **Verification:** `:app:assembleDebug`, `:app-delivery:assembleDebug`,
+  `:app:compileDebugUnitTestKotlin`, `git diff --check`, and `supabase db lint --local`
+  passed.
+- **Remaining at implementation time:** Configure restaurant pricing and complete
+  owner device verification; both were completed later in this session.
+
+## 2026-11-18 — C-09 pricing prerequisite diagnosed
+
+- **Finding:** The deployed `create_orders` RPC is present and the remote migration is
+  applied, but no active restaurant currently has both `commission_rate` and
+  `delivery_fee` configured. The RPC correctly rejects checkout with
+  `PRICING_NOT_CONFIGURED`.
+- **Change:** Checkout now maps known RPC failures to explicit French messages instead
+  of hiding them behind the generic retry message.
+- **Resolution:** Restaurant pricing was configured, the Client APK was rebuilt and
+  installed, and checkout was verified successfully by the project owner.
+
+## 2026-11-18 — C-09 checkout verified and handoff closed
+
+- **Status:** C-09 complete based on the project-owner physical-device report.
+- **Verification:** The owner confirmed address selection, grouped checkout details,
+  cash-on-delivery confirmation, successful order creation, confirmation feedback, and
+  cart clearing. Android debug builds, test-source compilation, `git diff --check`, and
+  Supabase local schema lint passed; the remote migration and pricing prerequisite were
+  also confirmed.
+- **Next:** C-10 Android Client order history with owner-scoped order visibility.
+
 ## 2026-11-18 — C-08 map-stack decision corrected
 
 - **Status:** Decision record; implementation followed in this session.

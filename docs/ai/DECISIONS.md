@@ -278,6 +278,28 @@ Record proposals here until their implementation and approval are verified.
   OpenFreeMap Quick Start and Terms of Service:
   `https://openfreemap.org/quick_start/`, `https://openfreemap.org/tos/`.
 
+### ADR-018 — C-09 delegates order creation and pricing to PostgreSQL
+
+- **Status:** Confirmed
+- **Date:** 2026-11-18
+- **Context:** C-09 must create one order per restaurant from a multi-restaurant cart
+  while preventing stale client prices, unauthorized addresses, unavailable dishes,
+  and partial writes.
+- **Decision:** The Client sends only the selected address ID and menu-item quantities
+  to the authenticated `create_orders` RPC. The security-definer function validates
+  the active Client and address ownership, checks restaurant/menu availability and
+  pricing configuration, calculates all monetary values, and creates orders and
+  order items atomically. The Android cart is cleared only after the RPC succeeds.
+- **Rationale:** PostgreSQL is the authoritative security and pricing boundary, and a
+  single transaction guarantees that multi-restaurant checkout cannot create partial
+  orders.
+- **Consequences:** The migration must be applied before checkout works remotely;
+  it was applied and verified during the C-09 handoff. Client totals are display-only
+  and must never be trusted for persistence.
+- **Evidence:** `supabase/migrations/20261118210000_create_client_orders.sql`,
+  `apps/android/core/auth/.../OrderRepository.kt`, and
+  `apps/android/app/.../ui/checkout/CheckoutViewModel.kt`.
+
 ---
 
 ## Future entries
