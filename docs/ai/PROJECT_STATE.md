@@ -77,11 +77,20 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   verification basis; no AI session ran the app or inspected the remote project.
 - **Day 6 overall completion:** C-01 to C-07 are owner-reported working on a physical
   Android phone.
+<<<<<<< HEAD
 - **Next milestone:** Day 7 — order flow. C-08 is implemented, build-verified, and
   owner-verified on a physical Android phone on 2026-11-18 using MapLibre +
   OpenFreeMap/OpenStreetMap, Android Geocoder, native location support, Material 3
   controls, and local cart persistence. The next task is C-09 checkout/review planning.
   Definition and acceptance criteria are in `docs/ai/CURRENT_TASK.md` §9.3.
+=======
+- **Next milestone:** Day 7 — order flow. C-08 source implementation is present and
+  build-verified using MapLibre + OpenFreeMap/OpenStreetMap, Android Geocoder, native
+  location support, Material 3 controls, and local cart persistence. The exact next
+  task is project-owner physical-device verification; C-08 is not complete until that
+  pass succeeds. Definition and acceptance criteria are in
+  `docs/ai/CURRENT_TASK.md` §9.3.
+>>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 6 or as proof that individual features passed testing.
 
@@ -98,9 +107,13 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 - **C-07:** Implemented, owner-verified on a physical Android phone, committed on
   `feature/client-registration`, and pushed. `main` was not updated.
 - **Working tree:** C-08 changes are ready for handoff commit and push. A pre-existing
+<<<<<<< HEAD
   local `apps/android/gradle.properties` change is intentionally excluded. C-08 runtime
   verification is based on the project-owner device report; no AI device run was
   performed.
+=======
+  local `apps/android/gradle.properties` change is intentionally excluded.
+>>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
 - C-02 was committed as `d954b6a feat(client): add public restaurant catalogue with search` and merged through PR #20.
 - Earlier notes about branch `feature/web-enhancement`, HEAD `c644171`, and uncommitted C-02 files are obsolete. The discarded work (ADR-006) was never committed; the current C-02 implementation is the merged one.
 

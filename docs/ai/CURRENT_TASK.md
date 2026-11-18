@@ -9,7 +9,11 @@ Source:
 - `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen C-08: map with a draggable marker,
   address from reverse geocoding, label input, latitude and longitude stored.
 
+<<<<<<< HEAD
 Status: **Complete; owner-verified on a physical Android device on 2026-11-18.** The approved
+=======
+Status: **Implemented; physical-device verification pending.** The approved
+>>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
 implementation uses MapLibre with OpenFreeMap/OpenStreetMap map data and Android
 `Geocoder`; it requires no Google Maps SDK, Google Cloud billing, or API key. Task
 definition, prerequisites, and acceptance criteria are in §9.3.
@@ -426,15 +430,27 @@ Completed implementation:
 5. Added current-location permission/retrieval handling, Material 3 map controls, and
    local cart persistence for guests and authenticated clients.
 
+<<<<<<< HEAD
 Owner physical-device verification completed on 2026-11-18. The owner confirmed the
 complete C-08 flow is working, including location handling, map interaction,
 reverse-geocoding fallback, theme readability, cart persistence, navigation, and
 address saving. C-09 checkout/review planning is now the next task.
+=======
+Next task — project-owner physical-device verification:
+
+- Install the latest Client debug APK and verify current-location permission, GPS
+  recentering, manual map movement, reverse-geocoding fallback, light/dark theme
+  readability, cart persistence across backgrounding/relaunch/process recreation, and
+  guest/authenticated navigation.
+- Record any device-specific defects and fix them before C-08 closure.
+- After all criteria pass, mark C-08 complete and begin C-09 checkout/review planning.
+>>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
 
 Acceptance criteria:
 
 - [x] A `CLIENT` can open the map, move the marker, see the resolved address, enter a
   label, and save.
+<<<<<<< HEAD
 - [x] With location permission granted, the map can center on the device location and
   the “Ma position” control recenters it; permission denial, disabled GPS, and
   retrieval failure remain non-fatal and preserve manual selection.
@@ -447,6 +463,20 @@ Acceptance criteria:
 - [x] A map/style loading failure or a geocoding failure shows a French message and
   never crashes the app; the address remains manually editable.
 - [x] Guests are redirected to sign-in and keep the cart; no address row is written
+=======
+- [ ] With location permission granted, the map can center on the device location and
+  the “Ma position” control recenters it; permission denial, disabled GPS, and
+  retrieval failure remain non-fatal and preserve manual selection.
+- [ ] Address fields, header, map control, labels, borders, hints, and buttons are
+  readable in both light and dark themes using the Material 3 color scheme.
+- [ ] The guest and authenticated cart survives navigation, backgrounding, app restart,
+  and Android process recreation without losing quantities or totals.
+- [ ] The saved row belongs to the signed-in user; RLS blocks reads/writes for other
+  users.
+- [ ] A map/style loading failure or a geocoding failure shows a French message and
+  never crashes the app; the address remains manually editable.
+- [ ] Guests are redirected to sign-in and keep the cart; no address row is written
+>>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
   without a session.
 - [x] `cd apps/android && ./gradlew :app:assembleDebug` and `:app-delivery:assembleDebug`
   succeed; `git diff --check` passes.
@@ -463,14 +493,27 @@ Implementation status (2026-11-18):
   requests are debounced.
 - Manual address entry remains available when Geocoder fails; selected coordinates are
   retained independently of the resolved address.
+<<<<<<< HEAD
 - Physical-device verification completed successfully on an Android phone, based on
   the project-owner report dated 2026-11-18.
+=======
+- Physical-device verification is still pending. Do not mark C-08 complete until the
+  project owner tests the flow on an Android phone.
+>>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
 
 Owner device verification (2026-11-18):
 
 - Confirmed the MapLibre initialization crash was fixed and the map became visible.
+<<<<<<< HEAD
 - Found current-location, theme consistency, and cart persistence gaps; those fixes
   were implemented and confirmed working during the owner’s verification pass.
 
 Next task: C-09 checkout/review. Out of scope for C-08: `create_orders`, C-10 to C-13,
 and Web/Delivery changes.
+=======
+- Found current-location, theme consistency, and cart persistence gaps; those fixes are
+  implemented in source but require another physical-device verification pass.
+
+Out of scope: C-09 checkout/review, `create_orders`, C-10 to C-13, and Web/Delivery
+changes.
+>>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7

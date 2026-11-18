@@ -11,6 +11,7 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+<<<<<<< HEAD
 ## 2026-11-18 — C-08 owner verification complete
 
 - **Status:** C-08 complete based on the project-owner physical-device report.
@@ -20,6 +21,8 @@ This file records significant development changes and AI session handoffs.
   saving all work. Android builds and `git diff --check` had already passed.
 - **Next:** C-09 checkout/review planning.
 
+=======
+>>>>>>> 2713fee480610ba26f080d71fa6e53225ffd70c7
 ## 2026-11-18 — C-08 map-stack decision corrected
 
 - **Status:** Decision record; implementation followed in this session.
