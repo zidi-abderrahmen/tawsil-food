@@ -77,9 +77,12 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   verification basis; no AI session ran the app or inspected the remote project.
 - **Day 6 overall completion:** C-01 to C-07 are owner-reported working on a physical
   Android phone.
-- **Next milestone:** Day 7 — order flow. The next task is C-08 (delivery address picker
-  on a map), which requires a Google Maps API key from the project owner. Definition and
-  acceptance criteria are in `docs/ai/CURRENT_TASK.md` §9.3.
+- **Next milestone:** Day 7 — order flow. C-08 source implementation is present and
+  build-verified using MapLibre + OpenFreeMap/OpenStreetMap, Android Geocoder, native
+  location support, Material 3 controls, and local cart persistence. The exact next
+  task is project-owner physical-device verification; C-08 is not complete until that
+  pass succeeds. Definition and acceptance criteria are in
+  `docs/ai/CURRENT_TASK.md` §9.3.
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 6 or as proof that individual features passed testing.
 
@@ -87,14 +90,16 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Code branch:** `feature/client-registration` (C-07), branched from `origin/main`.
+- **Code branch:** C-08 handoff changes are being committed on a dedicated address-picker
+  branch branched from the current `main`.
 - **C-03:** Merged implementation.
 - **C-04:** Committed implementation.
 - **C-05:** Implemented and reported working on a physical Android phone.
 - **C-06:** Merged into `main` through PR #25 (`c096727`).
 - **C-07:** Implemented, owner-verified on a physical Android phone, committed on
   `feature/client-registration`, and pushed. `main` was not updated.
-- **Working tree:** expected clean after this handoff commit and push.
+- **Working tree:** C-08 changes are ready for handoff commit and push. A pre-existing
+  local `apps/android/gradle.properties` change is intentionally excluded.
 - C-02 was committed as `d954b6a feat(client): add public restaurant catalogue with search` and merged through PR #20.
 - Earlier notes about branch `feature/web-enhancement`, HEAD `c644171`, and uncommitted C-02 files are obsolete. The discarded work (ADR-006) was never committed; the current C-02 implementation is the merged one.
 
@@ -154,9 +159,12 @@ visibility, sign-out confirmation, duplicate phone handling, and the
 `tawsilfood://auth/confirm` e-mail confirmation deep link; it is committed on
 `feature/client-registration` and pushed, without updating `main`.
 
-The next task is C-08 (delivery address picker on a map). It is not started and is
-blocked on a Google Maps API key and a reverse-geocoding decision from the project
-owner. Full task definition and evidence are in `docs/ai/CURRENT_TASK.md`.
+The current task is C-08 (delivery address picker on a map). Its implementation includes
+MapLibre + OpenFreeMap/OpenStreetMap, Android Geocoder, native current-location support,
+Material 3 address controls, and persistent guest/authenticated cart storage. Android
+debug builds and test-source compilation pass, but physical-device verification is still
+pending. The project owner must test it before C-08 is marked complete. Details are in
+`docs/ai/CURRENT_TASK.md`.
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 

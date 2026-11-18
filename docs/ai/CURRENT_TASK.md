@@ -2,15 +2,16 @@
 
 ## 1. Current Task
 
-**C-08 — Android Client delivery address picker on a map (next task; not started).**
+**C-08 — Android Client delivery address picker on a map.**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 7: `C-08 Choix de l’adresse sur la carte`.
 - `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen C-08: map with a draggable marker,
   address from reverse geocoding, label input, latitude and longitude stored.
 
-Status: **Not started.** No Maps dependency exists in `apps/android` yet, and C-08
-needs a Google Maps SDK for Android API key supplied by the project owner. Task
+Status: **Implemented; physical-device verification pending.** The approved
+implementation uses MapLibre with OpenFreeMap/OpenStreetMap map data and Android
+`Geocoder`; it requires no Google Maps SDK, Google Cloud billing, or API key. Task
 definition, prerequisites, and acceptance criteria are in §9.3.
 
 **Previous task (C-07) is complete** — implemented, debug-build verified, and verified
@@ -249,7 +250,7 @@ Backend (applied by the project owner before the device test):
 
 - C-09 to C-13.
 - Backend order creation (`create_orders`, `cancel_order`) and checkout/payment details.
-- Adding the Google Maps dependency or API key without project-owner approval.
+- Adding Google Maps, Google Cloud billing, or a paid geocoding provider.
 - Database schema, migration, RLS policy, or Edge Function changes unless a verified defect
   blocks a correct implementation; report before changing them.
 - Web and Delivery application changes.
@@ -384,41 +385,96 @@ Let an authenticated `CLIENT` pick a delivery address on a map, reverse-geocode 
 a label, and store `label`/`adresse`/`latitude`/`longitude` in `public.addresses`
 through the existing RLS policies.
 
-Prerequisites (project owner):
+Prerequisites and approved service choices:
 
-- A **Google Maps SDK for Android** API key restricted to package `com.ia.tawsilfood`
-  and its debug/release SHA-1 fingerprints, supplied through `local.properties` (never
-  committed, never read by an AI session).
-- A decision on the reverse-geocoding source: Android `Geocoder` (no extra key,
-  device-dependent availability) or the Places/Geocoding API (server-side key; a
-  service credential must not be embedded in the app).
+- Use the native MapLibre Android SDK through Compose `AndroidView`. The selected
+  stable baseline is `org.maplibre.gl:android-sdk:13.7.1`; the dependency must be
+  pinned and build-verified before implementation is considered complete.
+- Use the OpenFreeMap public style
+  (`https://tiles.openfreemap.org/styles/liberty`), which provides OpenStreetMap data
+  and requires visible attribution. Normal interactive map use is allowed without an
+  API key or registration. Do not add offline downloads, bulk tile prefetching, or
+  caching features beyond the SDK's normal viewport behavior. OpenFreeMap provides no
+  SLA and may change or discontinue the public service.
+- Use Android `Geocoder` asynchronously for reverse geocoding. It is device-dependent,
+  so a missing result or failure must leave the address field editable for manual input.
 
 Scope:
 
 - `Address` model (`id`, `label`, `adresse`, `latitude`, `longitude`) and an address
   repository in `:core:auth`, following ADR-007.
-- Map screen under `app/.../ui/address/`: draggable marker, reverse-geocoded address
-  text, label field, save action, French loading/error states.
+- Map screen under `app/.../ui/address/`: draggable marker or map selection,
+  asynchronously reverse-geocoded address text, editable address field, label field,
+  save action, and French loading/error states.
 - Navigation from the Cart "Commander" entry point for a `CLIENT` session; guests keep
   the existing sign-in redirect and the cart.
 - Insert only into `public.addresses` and rely on `addresses_insert_own` plus the active
   account helper. Do not add or weaken RLS policies without a verified blocking defect.
 - Reuse existing brand components and French UI strings.
 
+Completed implementation:
+
+1. Added the pinned MapLibre Android SDK dependency to the Client app and load the
+   OpenFreeMap Liberty style through `AndroidView`.
+2. Added the `Address` model and `AddressRepository` to `:core:auth`, using the existing
+   Supabase client and inserting only the authenticated user's address fields.
+3. Added an address ViewModel/screen with map selection through a centered pin,
+   asynchronous Geocoder calls, manual address editing, validation, save/error states,
+   and attribution.
+4. Added authenticated Cart → Address navigation while preserving the existing guest
+   Cart → Sign In behavior.
+5. Added current-location permission/retrieval handling, Material 3 map controls, and
+   local cart persistence for guests and authenticated clients.
+
+Next task — project-owner physical-device verification:
+
+- Install the latest Client debug APK and verify current-location permission, GPS
+  recentering, manual map movement, reverse-geocoding fallback, light/dark theme
+  readability, cart persistence across backgrounding/relaunch/process recreation, and
+  guest/authenticated navigation.
+- Record any device-specific defects and fix them before C-08 closure.
+- After all criteria pass, mark C-08 complete and begin C-09 checkout/review planning.
+
 Acceptance criteria:
 
 - [ ] A `CLIENT` can open the map, move the marker, see the resolved address, enter a
   label, and save.
+- [ ] With location permission granted, the map can center on the device location and
+  the “Ma position” control recenters it; permission denial, disabled GPS, and
+  retrieval failure remain non-fatal and preserve manual selection.
+- [ ] Address fields, header, map control, labels, borders, hints, and buttons are
+  readable in both light and dark themes using the Material 3 color scheme.
+- [ ] The guest and authenticated cart survives navigation, backgrounding, app restart,
+  and Android process recreation without losing quantities or totals.
 - [ ] The saved row belongs to the signed-in user; RLS blocks reads/writes for other
   users.
-- [ ] A missing/invalid Maps key or a geocoding failure shows a French message and never
-  crashes the app.
+- [ ] A map/style loading failure or a geocoding failure shows a French message and
+  never crashes the app; the address remains manually editable.
 - [ ] Guests are redirected to sign-in and keep the cart; no address row is written
   without a session.
 - [ ] `cd apps/android && ./gradlew :app:assembleDebug` and `:app-delivery:assembleDebug`
   succeed; `git diff --check` passes.
 - [ ] Runtime verification is recorded with its basis (project-owner device report).
 - [ ] No service-role key, no RLS weakening, no direct `public.users` writes.
+
+Implementation status (2026-11-18):
+
+- Implemented in source and Android build-verified.
+- `TawsilFoodApplication` initializes MapLibre once on the main application startup
+  before any `MapView` can be created.
+- MapLibre `13.7.1` uses a remembered `MapView` with lifecycle callbacks and the
+  OpenFreeMap Liberty style. Map movement is reported on camera idle and Geocoder
+  requests are debounced.
+- Manual address entry remains available when Geocoder fails; selected coordinates are
+  retained independently of the resolved address.
+- Physical-device verification is still pending. Do not mark C-08 complete until the
+  project owner tests the flow on an Android phone.
+
+Owner device verification (2026-11-18):
+
+- Confirmed the MapLibre initialization crash was fixed and the map became visible.
+- Found current-location, theme consistency, and cart persistence gaps; those fixes are
+  implemented in source but require another physical-device verification pass.
 
 Out of scope: C-09 checkout/review, `create_orders`, C-10 to C-13, and Web/Delivery
 changes.
