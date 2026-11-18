@@ -174,21 +174,44 @@ The inspected Client source tree includes:
 - `ui/splash/SplashViewModel.kt`
 - UI theme files
 
-Verified Client flow as of 17 November 2026 (from `ClientApp.kt`, `HomeScreen.kt`, `HomeViewModel.kt`, `RestaurantDetailScreen.kt`, `RestaurantDetailViewModel.kt`, and `SplashViewModel` usages):
+Verified Client flow as of 18 November 2026 (from `ClientApp.kt`, `MainActivity.kt`, `HomeScreen.kt`, `HomeViewModel.kt`, `RestaurantDetailScreen.kt`, `RestaurantDetailViewModel.kt`, `SplashViewModel`, and `ui/auth/*` usages):
 
-- `ClientApp` selects one of five screens through a manual sealed state: `Start` (splash), `Home`, `Detail(restaurant)`, `Cart`, or `SignIn`. No navigation library is used.
-- `Start` renders `SplashScreen` and moves to `Home` once `SplashViewModel` reaches `SplashUiState.Ready`. It offers a continue-as-guest path.
+- `ClientApp` uses Jetpack Navigation Compose with `Start` (splash), `Home`, `Detail`,
+  `Cart`, `SignIn`, `Register`, and `EmailVerification` destinations.
+- `Start` renders `SplashScreen` and moves to `Home` once `SplashViewModel` reaches
+  `SplashUiState.Ready`. The branded splash is held for at least 900 ms so a fast
+  session check cannot skip it, and session restoration awaits Supabase Auth
+  initialization (`awaitInitialization`) before deciding guest/authenticated. It
+  offers a continue-as-guest path for blocked accounts.
 - `Home` renders `HomeScreen` with either `ClientSession.Guest` or `ClientSession.Client`, plus sign-in/sign-out callbacks. `HomeScreen` loads the public catalogue through `HomeViewModel`: search field, clickable restaurant cards (initial avatar, name, address, description, delivery fee), loading, empty, and error states. Search filters locally by name or address.
 - Tapping a card opens `Detail`, which renders `RestaurantDetailScreen`. The restaurant object comes from the catalogue; `RestaurantDetailViewModel` loads its menu through `RestaurantRepository.loadMenu`, grouping dishes by category (sorted by name).
 - The detail screen has a collapsing cover header (190dp, shrinking into a back/logo/name bar), logo, name, address, description, and a menu of dish cards. Unavailable dishes are shown with a badge; tapping a dish opens the C-04 modal sheet.
-- `SignIn` renders the shared `AuthFlow` with `expectedRole = "CLIENT"`.
+- `SignIn` renders the shared `AuthFlow` with `expectedRole = "CLIENT"` and links to
+  `Register`. Signing out from `AuthFlow` or the Home header opens a shared French
+  confirmation dialog before the session is cleared.
+- `Register` renders `RegistrationFlow`, now scrollable/IME-safe, with show/hide
+  password toggles on both password fields. Supabase Auth metadata marks the request
+  as a client signup, and the client-signup migration creates a fixed `CLIENT`/`ACTIVE`
+  `public.users` profile without adding a direct insert policy. Registration calls the
+  `is_phone_registered` RPC before signup, and the success path runs the same
+  `determineAuthAccess` check as sign-in before updating the app session.
+- E-mail confirmation uses the custom scheme `tawsilfood://auth/confirm` and the
+  implicit flow. `MainActivity` uses `launchMode="singleTask"` and forwards
+  `onCreate`/`onNewIntent` URIs to `ClientApp`, which routes to `EmailVerification`,
+  imports the returned session (`completeEmailVerification` → `importSession` with
+  auto-refresh, so the session is persisted for the next cold start), reads
+  the profile through RLS, applies the access check, restores `ClientSession.Client`,
+  and returns to `Home`. The app keeps the in-memory cart while the process stays
+  alive; single-task delivery avoids activity recreation for background verifications.
+- Supabase Auth is configured in `SupabaseClientProvider` with the custom scheme/host
+  and `FlowType.IMPLICIT`; `signUp` always sends the Client redirect URL.
 - C-04 adds `app/.../ui/cart/ClientCart.kt`, an immutable in-memory cart owned by
   `ClientApp`. Cart items retain restaurant and dish identity, unit price, image, and
   quantity, allowing C-05 to group entries from multiple restaurants. The detail screen
   owns the modal sheet and sends add requests to the app-level cart; no persistence or
   Supabase write is involved.
 - C-05 adds `app/.../ui/cart/CartScreen.kt` and a Cart destination. `ClientApp` owns the
-  same cart instance across Home, Detail, Cart, and SignIn destinations. The cart screen
+  same cart instance across Home, Detail, Cart, SignIn, and Register destinations. The cart screen
   groups items by restaurant, supports quantity updates/removal, and computes per-restaurant
   and overall totals. Guest "Commander" actions route to SignIn; order creation remains
   outside C-05.
@@ -208,7 +231,7 @@ This is only a source-tree and flow observation. It does not establish build suc
 
 ### 5.1 Database migrations
 
-At the time of inspection, `supabase/migrations/` contains 21 SQL migration files.
+At the time of inspection, `supabase/migrations/` contains 23 SQL migration files.
 
 Their names indicate database work for:
 - Initial schema.
@@ -226,6 +249,18 @@ Their names indicate database work for:
 Migration filenames describe intended database changes. They do not prove that migrations have been applied to a remote project or that every policy has been tested.
 
 One policy verified by reading the migration body: `20261113232418_configure_restaurants_policies.sql` defines `restaurants_select_public` granting `SELECT` on `public.restaurants` to `anon` where `is_active = true`. Category and menu-item policies in the same batch restrict public reads to active restaurants. `RestaurantRepository` repeats `is_active = true` in its query as defense in depth; the policy remains the security boundary.
+
+C-07 backend pieces (source only; remote application unconfirmed):
+
+- `20261117210000_create_client_signup_profile.sql` — `SECURITY DEFINER` trigger on
+  `auth.users` creating a fixed `CLIENT`/`ACTIVE` profile from signup metadata, plus an
+  idempotent backfill. No direct insert policy is added to `public.users`.
+- `20261118120000_client_signup_phone_guard.sql` — `public.normalize_phone(text)`, a
+  unique index on the normalized phone (`users_telephone_unique`), and the
+  `SECURITY DEFINER` boolean RPC `public.is_phone_registered(text)` callable by
+  `anon`/`authenticated`. The RPC is a UX pre-check; the unique index is the
+  enforcement boundary and also covers concurrent signups. The migration aborts if
+  existing profiles already share a phone number.
 
 ### 5.2 Supabase configuration
 

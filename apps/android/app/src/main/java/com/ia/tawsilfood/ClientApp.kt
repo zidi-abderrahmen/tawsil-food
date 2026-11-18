@@ -15,7 +15,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ia.tawsilfood.auth.AuthFlow
+import com.ia.tawsilfood.auth.RegistrationFlow
 import com.ia.tawsilfood.auth.UserProfile
+import com.ia.tawsilfood.ui.auth.EmailVerificationScreen
+import com.ia.tawsilfood.ui.auth.EmailVerificationUiState
+import com.ia.tawsilfood.ui.auth.EmailVerificationViewModel
 import com.ia.tawsilfood.ui.cart.ClientCart
 import com.ia.tawsilfood.ui.cart.CartScreen
 import com.ia.tawsilfood.ui.home.HomeScreen
@@ -31,6 +35,8 @@ private object ClientRoute {
     const val Home = "home"
     const val Cart = "cart"
     const val SignIn = "signin"
+    const val Register = "register"
+    const val EmailVerification = "email-verification"
 
     const val RestaurantIdArg = "restaurantId"
     const val Detail = "detail/{$RestaurantIdArg}"
@@ -39,15 +45,25 @@ private object ClientRoute {
 }
 
 @Composable
-fun ClientApp(appName: String = "TawsilFood Client") {
+fun ClientApp(
+    appName: String = "TawsilFood Client",
+    authDeepLink: Uri? = null,
+    onAuthDeepLinkHandled: () -> Unit = {},
+) {
     val splashViewModel: SplashViewModel = viewModel()
     val splashState by splashViewModel.uiState.collectAsState()
+    val verificationViewModel: EmailVerificationViewModel = viewModel()
+    val verificationState by verificationViewModel.state.collectAsState()
     val navController = rememberNavController()
     var cart by remember { mutableStateOf(ClientCart()) }
 
     // The session is shared state, not a navigation argument, so every destination
     // reads the same identity and signing out never lingers on a stale screen state.
     var session by remember { mutableStateOf<ClientSession>(ClientSession.Guest) }
+
+    // Once a confirmation deep link is being processed, the splash must not
+    // overwrite the restored session or navigate away from the verification screen.
+    var emailVerificationStarted by remember { mutableStateOf(false) }
 
     fun navigateHomeIfOnStart() {
         if (navController.currentDestination?.route != ClientRoute.Start) return
@@ -57,7 +73,34 @@ fun ClientApp(appName: String = "TawsilFood Client") {
         }
     }
 
+    LaunchedEffect(authDeepLink) {
+        val link = authDeepLink ?: return@LaunchedEffect
+        emailVerificationStarted = true
+        navController.navigate(ClientRoute.EmailVerification) {
+            launchSingleTop = true
+        }
+        verificationViewModel.verify(link.toString())
+        onAuthDeepLinkHandled()
+    }
+
+    LaunchedEffect(verificationState) {
+        val state = verificationState
+        if (state is EmailVerificationUiState.Success) {
+            session = ClientSession.Client(state.profile)
+            if (navController.currentDestination?.route == ClientRoute.EmailVerification) {
+                navController.popBackStack(ClientRoute.EmailVerification, inclusive = true)
+                if (navController.currentDestination?.route != ClientRoute.Home) {
+                    navController.navigate(ClientRoute.Home) {
+                        popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
+        }
+    }
+
     LaunchedEffect(splashState) {
+        if (emailVerificationStarted) return@LaunchedEffect
         val state = splashState
         if (state is SplashUiState.Ready) {
             session = state.session
@@ -147,6 +190,30 @@ fun ClientApp(appName: String = "TawsilFood Client") {
                     session = ClientSession.Client(profile)
                     navController.popBackStack()
                 },
+                onRegister = { navController.navigate(ClientRoute.Register) },
+            )
+        }
+
+        composable(ClientRoute.Register) {
+            RegistrationFlow(
+                appName = appName,
+                expectedRole = "CLIENT",
+                onBack = { navController.popBackStack() },
+                onRegistered = { profile ->
+                    session = ClientSession.Client(profile)
+                    navController.navigate(ClientRoute.Home) {
+                        popUpTo(ClientRoute.SignIn) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+
+        composable(ClientRoute.EmailVerification) {
+            EmailVerificationScreen(
+                state = verificationState,
+                onRetry = verificationViewModel::retry,
+                onBack = { navController.popBackStack() },
             )
         }
     }

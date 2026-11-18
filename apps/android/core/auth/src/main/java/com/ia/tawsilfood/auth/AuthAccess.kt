@@ -31,3 +31,18 @@ fun determineAuthAccess(
         else -> AuthAccessDecision.UNKNOWN_STATUS
     }
 }
+
+/**
+ * Human-readable French explanation for a denied authorization decision.
+ * Returns an empty string for [AuthAccessDecision.ALLOWED].
+ */
+fun authAccessMessage(
+    decision: AuthAccessDecision,
+    expectedRole: String,
+): String = when (decision) {
+    AuthAccessDecision.ALLOWED -> ""
+    AuthAccessDecision.WRONG_ROLE -> "Ce compte n’a pas le rôle $expectedRole requis."
+    AuthAccessDecision.PENDING -> "Votre compte est en attente de validation."
+    AuthAccessDecision.SUSPENDED -> "Votre compte est suspendu. Contactez un administrateur."
+    AuthAccessDecision.UNKNOWN_STATUS -> "Le statut de ce compte ne permet pas l’accès."
+}
