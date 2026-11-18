@@ -197,8 +197,9 @@ This document records important technical and architectural decisions that affec
   role/status check; e-mail confirmation stays enabled and the trigger remains the only
   writer of `public.users`.
 - **Consequences:** The remote Supabase project allowlists
-  `tawsilfood://auth/confirm` and no longer uses `localhost:3000` as its Site URL
-  (owner-applied, owner-reported). The flow is Android-specific. If Android kills the
+  `tawsilfood://auth/confirm` (owner-applied, owner-reported; the Site URL value was
+  not verified and does not matter while `signUp` sends an explicit `redirect_to`). The
+  flow is Android-specific. If Android kills the
   app process before the link is opened, the in-memory cart is lost (existing cart
   limitation, not new). Expired or malformed links are handled by a French retry/back
   screen. The imported session uses auto-refresh so it is persisted for the next cold

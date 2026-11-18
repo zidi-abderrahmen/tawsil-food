@@ -69,7 +69,8 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   physical Android phone, and merged into `main` through PR #25 (`c096727`).
 - **C-07 (registration):** Implemented, debug-build verified, and owner-verified
   end-to-end on a physical Android phone on 2026-11-18, after the owner applied both
-  C-07 migrations and configured the remote Supabase Auth URL settings. Verified:
+  C-07 migrations and allowlisted the `tawsilfood://auth/confirm` redirect URL in
+  Supabase Auth. Verified:
   registration → confirmation e-mail → authenticated Home, duplicate phone/e-mail
   handling, session restoration, and guest cart preservation. Committed on
   `feature/client-registration`; `main` was not updated. The owner report is the
