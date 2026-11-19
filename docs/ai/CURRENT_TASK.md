@@ -2,22 +2,27 @@
 
 ## 1. Current Task
 
-**Next task: C-11 — Android Client order tracking (`Suivi d'une commande`).**
+**Task: C-12 + C-13 — Android Client profile and saved addresses (combined).**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 7: `C-11 Suivi d'une commande` (status,
-  detail, rejection reason, `Annuler` only while `CREATED`) and its Backend task
-  `cancel_order(order_id)`.
-- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen C-11; §9.5 cancellation rule.
-- `docs/rpc-contracts.md` — `cancel_order` contract.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 7: `C-12 Profil` and `C-13 Mes adresses`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screens C-12 and C-13.
+- Existing C-08 address picker and `AddressRepository` as the starting point.
 
-Status: **Not started.** Definition, verified prerequisites, and acceptance criteria are
-in §9.6. The Day 8 completion of C-11 (map with restaurant/address/driver position and
-Realtime subscription) is a later task, not this one.
+Status: **Not started.** The two screens are handled as one delivery. Definition,
+verified prerequisites, scope, and acceptance criteria are in §9.7.
 
-**C-10 is complete.** Implemented in source, Android build-verified, and verified by the
-project owner on a physical Android phone on 2026-11-19. Source is uncommitted in the
-working tree. Details are in §2.6, §3, and §9.5.
+**C-11 is implemented and owner device-verified.** Source is build-verified,
+`cancel_order` was SQL-verified against the local database in a rolled-back transaction,
+and the project owner reported the feature working on a physical Android phone on
+2026-11-19. **Owner report; not independently reproduced by an AI session.** The remote
+application of `20261119130000_create_cancel_order.sql` was not explicitly confirmed, and
+C-11 is not yet ticked in the roadmap. Details are in §2.7, §3, and §9.6.
+
+**C-10 is complete and merged.** Implemented in source, Android build-verified, and
+verified by the project owner on a physical Android phone on 2026-11-19. The project
+owner merged it into `main` through PR #29 (`b660d0b`). Details are in §2.6, §3, and
+§9.5.
 
 **Previous task (C-09) is complete.** Checkout was implemented, build-verified,
 SQL-verified against a local rollback transaction, and verified end-to-end by the project
@@ -261,10 +266,61 @@ Known limitations:
 - A client whose account becomes suspended while the app is open sees an empty list,
   because `orders_select_authorized` stops returning rows; the UI cannot distinguish this
   from "no orders" without a new server check.
-- No order detail, tracking, or cancellation (C-11). No pagination: the MVP history is
-  expected to be small.
+- No pagination: the MVP history is expected to be small.
 - The build environment needed an explicit daemon/toolchain JDK because the auto-detected
   VS Code JRE 25 has no `jlink`; see §3.
+
+### 2.7 C-11 client order tracking delivered in source (2026-11-19)
+
+Backend:
+
+- `supabase/migrations/20261119130000_create_cancel_order.sql` — `SECURITY DEFINER` RPC
+  `public.cancel_order(p_order_id uuid)` with `search_path = ''`. Requires an active
+  `CLIENT` (`AUTH_REQUIRED`/`ACCESS_DENIED`), an existing order (`ORDER_NOT_FOUND`), the
+  caller as owner (`ACCESS_DENIED`), and a `CREATED` status (`INVALID_TRANSITION`). The
+  conditional `UPDATE … WHERE status = 'CREATED'` re-checks the state so a concurrent
+  restaurant acceptance is never overwritten. `EXECUTE` is revoked from `PUBLIC`/`anon`
+  and granted to `authenticated`; no write policy was added. Its remote application was
+  not explicitly confirmed (the owner's device pass suggests the RPC was reachable).
+
+Data layer (`:core:auth`):
+
+- `Order.kt` — adds `OrderDetail`, `OrderItemDetail`, `OrderAddressDetail`,
+  `CancelledOrder`, and `OrderCancellationException` with an `OrderCancellationFailure`
+  enum.
+- `OrderRepository.getDetail(orderId)` — reads the caller's order (`id`, restaurant,
+  address, status, amounts, dates, rejection reason), its `order_items`, dish names, the
+  restaurant name, and the delivery address. The explicit `client_id` filter is defense
+  in depth; `orders_select_authorized` and `order_items_select_authorized` remain the
+  authorization boundary. Missing restaurant/dish/address rows stay null so a deactivated
+  restaurant does not drop the order.
+- `OrderRepository.cancelOrder(orderId)` — calls `cancel_order` and maps backend failures
+  to typed reasons.
+
+Android UI/navigation:
+
+- `app/.../ui/orders/OrderDetailViewModel.kt` — loading, content, not-found, and failure
+  states; reload on resume; cancellation dialog state and French error mapping.
+- `app/.../ui/orders/OrderDetailScreen.kt` — brand header, French status badge and
+  lifecycle progression, rejection reason when `REJECTED`, restaurant/date, delivery
+  address, item lines with quantities/prices, subtotal/delivery fee/total in `%.3f DT`,
+  and `Annuler` only while `CREATED` with a confirmation dialog. Missing restaurant,
+  dish, or address names fall back instead of hiding the order.
+- `app/.../ui/orders/OrdersScreen.kt` — history rows are now clickable and open the
+  detail; the status badge is shared with the detail.
+- `app/.../ui/orders/OrderPresentation.kt` — lifecycle step helpers.
+- `app/.../ClientApp.kt` — `orders/{orderId}` destination with the same defensive guest
+  redirect as the history.
+
+Known limitations:
+
+- Day 8 is not implemented: no map, Realtime subscription, driver position, or Delivery
+  RPCs.
+- No automated test covers the detail or cancellation; `:app:testDebugUnitTest` still
+  fails before assertions (§4).
+- The project owner reported the flow working on a physical Android phone; no AI session
+  reproduced it. The remote migration application and cross-user isolation were not
+  independently checked.
 
 ## 3. Verification Performed
 
@@ -395,6 +451,28 @@ Project-owner verification:
   fallback), so those specific branches remain unexercised on-device unless later
   reported.
 
+### C-11 implementation (2026-11-19)
+
+- `:app:assembleDebug` → **BUILD SUCCESSFUL**.
+- `:app-delivery:assembleDebug` → **BUILD SUCCESSFUL** (the shared `:core:auth` changes do
+  not break the Delivery app).
+- `git diff --check` → **PASS**.
+- `cancel_order` was executed against the local Supabase Postgres inside a
+  `BEGIN … ROLLBACK` transaction. Verified: owner `CREATED → CANCELLED`; second call and
+  an already `ACCEPTED` order raise `INVALID_TRANSITION`; unknown id raises
+  `ORDER_NOT_FOUND`; non-owner, suspended client, and restaurant-owner roles raise
+  `ACCESS_DENIED`; anonymous raises `AUTH_REQUIRED`; `SECURITY DEFINER`, pinned
+  `search_path`, `anon` denied, and `authenticated` allowed. Fixtures were rolled back.
+- Not executed: the Kotlin detail reads and the RPC call against a live PostgREST
+  endpoint by an AI session, and the screen on a device/emulator by an AI session.
+- **Owner device verification (2026-11-19):** the project owner installed the debug build
+  on a physical Android phone, exercised the C-11 flow, and reported "everything is
+  working great". **Owner report; not independently reproduced by an AI session.** The
+  owner did not itemize the branches (rejection reason, guest redirect, cancelled-order
+  refresh, deactivated-restaurant fallback), so those specifics remain unconfirmed.
+- `:app:testDebugUnitTest` was not executed; the pre-existing test-process classpath
+  failure still blocks every JVM test (§4).
+
 ## 4. Remaining Work (carry-over)
 
 1. Tick `C-02` through `C-10` in the roadmap's Android Client checklist. The roadmap is
@@ -402,7 +480,7 @@ Project-owner verification:
    items (GPS recentering, dark theme, cart persistence) were not separately reported
    after their fixes.
 2. Diagnose the unit-test runtime classpath failure separately. It blocks every JVM test,
-   including the pre-existing `ExampleUnitTest`, so C-09 and C-10 behaviour have no
+   including the pre-existing `ExampleUnitTest`, so C-09, C-10, and C-11 behaviour have no
    automated test evidence.
 3. Fix the same dark-theme issue that was corrected in C-03 in `HomeScreen.kt`: the
    empty-catalogue and error headings have no explicit color and stay black on dark backgrounds.
@@ -413,36 +491,45 @@ Project-owner verification:
    implemented (the user returns to sign-in instead).
 6. Optional: Home restaurant cards still show initial-letter avatars instead of logos
    (C-02 deviation under ADR-008).
-7. C-11: implement and apply the `cancel_order` RPC before wiring the `Annuler` action
-   (§9.6). The client-facing detail/tracking screen depends on it for cancellation.
+7. C-11 remaining owner actions: confirm whether
+   `20261119130000_create_cancel_order.sql` is applied to the remote Supabase project
+   (the device pass suggests it was reachable, but this was not explicitly stated), and
+   tick `C-11` in the roadmap's Android Client checklist.
+8. C-12 + C-13 (combined): implement the profile and saved-address screens per §9.7. No
+   backend change is expected.
 
-## 5. Out of Scope (C-11)
+## 5. Out of Scope (C-12 + C-13)
 
-- C-12 profile and C-13 addresses.
 - Day 8 completion of C-11: map with restaurant/address/driver position, Realtime
   subscription, driver GPS sharing, and the `update_delivery_status` /
-  `update_driver_location` RPCs. Day 7 covers status, detail, rejection reason, and
-  cancellation only.
-- Restaurant and Delivery order actions (`accept_order`, `reject_order`,
-  `accept_delivery`), order assignment, and driver location.
+  `update_driver_location` RPCs.
+- Restaurant and Delivery order actions and driver location.
 - Payment collection; Cash On Delivery remains the only payment mode.
+- Changing the account e-mail, password, role, or status. E-mail/identity changes stay in
+  Supabase Auth, and `role`/`status` stay protected by the existing trigger and column
+  grant.
+- Address editing and a default-address concept. C-13 covers list, add, and delete only.
+- Cascading or soft-deleting an address referenced by an order; order history must stay
+  intact.
 - Web application changes.
-- Any backend change other than the `cancel_order` RPC and its grants/revokes. No schema
-  change to `orders`/`order_items`, no RLS weakening, no new read policy; report before
-  changing anything else.
+- Database schema, migration, RLS, RPC, or Edge Function changes. Use the existing
+  `users_update_own_or_admin`, `addresses_select`, `addresses_insert_own`, and
+  `addresses_delete_own` policies. Report before changing anything else.
 - Unrelated refactoring or new dependencies without owner approval.
 
 ## 6. Constraints
 
 - Clients use only the public anon key. Never place service-role or private credentials in Android code.
-- RLS is the authorization boundary; client filters are defense in depth only. C-11 may
-  read the caller's own orders/order items through the existing policies, and
-  cancellation must go through the `cancel_order` RPC. Do not expose other users' orders.
+- RLS is the authorization boundary; client filters are defense in depth only. Profile
+  updates and address deletes must stay scoped to `auth.uid()` through the existing
+  policies. Do not expose other users' profiles or addresses.
 - Adding to the cart must stay available without authentication; login is required only to order.
 - Checkout amounts are database-authoritative. Do not reintroduce client-supplied prices,
   fees, or totals in any order path.
 - Follow existing conventions: Gradle Kotlin DSL, version catalog, Compose, MVVM,
   repositories in `:core:auth` (ADR-007), French UI strings, existing brand components.
+- Profile fields: `nom`, `prenom`, and `telephone` are editable; e-mail, role, and status
+  are read-only.
 - Do not read `apps/android/local.properties` or any credential file.
 - Do not commit, stage, revert, or discard unrelated work.
 - Do not claim runtime success without a recorded device check or an explicit owner report.
@@ -541,6 +628,9 @@ basis in §3 and §9.5):
   the flow works; per-state branches were not itemized).
 - [x] No claim that `:app:testDebugUnitTest` passes; the existing classpath failure is
   still open (§4).
+
+C-11 order tracking and the combined C-12 + C-13 profile/address task are acceptance-reviewed
+in §9.6 and §9.7 respectively.
 
 ## 8. Resolved C-04 Decisions and C-05 Questions
 
@@ -800,9 +890,11 @@ Closure (2026-11-19):
 - Remaining owner action: tick `C-10` in the roadmap's Android Client checklist.
 - Next task: C-11, defined in §9.6.
 
-### 9.6 Next task — C-11 client order tracking (`Suivi d'une commande`)
+### 9.6 C-11 client order tracking (`Suivi d'une commande`)
 
-**Status (2026-11-19): not started.**
+**Status (2026-11-19): implemented in source, Android build-verified, local-SQL verified,
+and owner device-verified. The remote migration application was not explicitly
+confirmed.**
 
 Objective:
 Let an authenticated `CLIENT` open one of their orders, see its current status and
@@ -826,10 +918,12 @@ Verified prerequisites:
 - `enforce_order_status_transition` (`20261113233854_enforce_order_status_transitions.sql`)
   already permits `CREATED → CANCELLED`; `update_orders_updated_at` maintains
   `updated_at`.
-- `cancel_order(order_id)` is **not implemented** in `supabase/migrations`; only the
-  contract in `docs/rpc-contracts.md` exists. C-11 must add it.
-- The C-10 `ui/orders/` package, `OrderRepository.listMine()`, and the `Orders` route are
-  the starting point. History rows are currently non-clickable.
+- `cancel_order(order_id)` was **not implemented** before C-11; only the contract in
+  `docs/rpc-contracts.md` existed. It is now implemented in
+  `20261119130000_create_cancel_order.sql` and verified locally; the remote project still
+  needs the migration.
+- The C-10 `ui/orders/` package, `OrderRepository.listMine()`, and the `Orders` route were
+  the starting point. History rows are now clickable.
 
 Scope:
 
@@ -854,33 +948,147 @@ Scope:
 - Guests: the detail route is reachable only from the signed-in history; keep the
   existing sign-in redirect as UX only.
 
+Acceptance criteria (`[x]` = verified by source review, build, the local SQL test, or an
+owner device report; the owner's report was general and did not itemize individual
+branches):
+
+- [x] A client opens one of their orders from `Mes commandes` and sees status, item
+  detail, totals, date, restaurant, and delivery address. *(Owner device report;
+  not independently reproduced by an AI session.)*
+- [ ] A `REJECTED` order displays its `rejection_reason`; a non-rejected order does not.
+  *(Implemented; the owner did not report this branch separately.)*
+- [ ] `Annuler` is visible only while the order is `CREATED`; after a restaurant
+  acceptance (`ACCEPTED` or later) it is absent. *(Implemented with the loaded status;
+  the owner did not report the post-acceptance case separately.)*
+- [x] Cancelling calls `cancel_order`, transitions the order to `CANCELLED`, and the UI
+  reflects the new status; a failed call shows a French error and keeps the order visible.
+  *(Implemented; the owner reported the flow working on device, without itemizing the
+  failure path.)*
+- [x] `cancel_order` derives the caller from `auth.uid()`, rejects non-owners and
+  non-`CREATED` orders, and a concurrent acceptance cannot be overwritten. *(Verified
+  against local Postgres in a rolled-back transaction; the conditional update re-checks
+  `CREATED`.)*
+- [x] RLS remains the authorization boundary; `PUBLIC`/`anon` cannot execute
+  `cancel_order`; no service-role key and no write policy is added. *(Privileges and
+  function flags asserted in the local test.)*
+- [ ] Detail reads work for the caller's own order only; no other order or item is
+  exposed. *(RLS unchanged and an explicit `client_id` filter added; the owner device pass
+  read their own order, but cross-user isolation was not separately probed.)*
+- [ ] A deactivated restaurant does not crash the detail: the order stays visible with
+  fallbacks for the missing restaurant/dish names. *(Fallbacks implemented; the owner did
+  not report this branch separately.)*
+- [x] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check`
+  passes; `:app:testDebugUnitTest` is not claimed as passing.
+- [x] Runtime verification is recorded with its basis. *(Project-owner device report on
+  2026-11-19; not independently reproduced by an AI session.)*
+- [ ] The migration's remote application is explicitly confirmed by the owner. *(Not
+  stated; the device pass implies the RPC was reachable from the configured backend.)*
+- [x] The Day 8 map/Realtime/driver-position completion is explicitly left out.
+
+Decisions applied (confirm or adjust with the owner):
+
+- The `Annuler` confirmation is an `AlertDialog` with a definitive-action warning.
+- A cancelled order stays visible in the history with the `Annulée` badge.
+- Remote migration confirmation and the roadmap `C-11` tick remain owner actions.
+
+### 9.7 Next task — C-12 + C-13 profile and saved addresses (combined)
+
+**Status (2026-11-19): not started.**
+
+Objective:
+Deliver one Client account area that combines the two remaining Day 7 screens: a profile
+where the signed-in `CLIENT` can view and update their personal information, reach address
+management, and sign out; and a "Mes adresses" screen where they can list, add, and delete
+their saved delivery addresses.
+
+Verified prerequisites:
+
+- `public.users` has `nom`, `prenom`, `email` (unique, not null), `telephone` (nullable),
+  `role`, and `status`. `users_update_own_or_admin`
+  (`20261114150000_enforce_active_account_access.sql`) lets an authenticated user update
+  their own row while `protect_user_role_and_status`
+  (`20261113233025_protect_user_role_and_status.sql`) blocks role changes and
+  non-admin status changes. `UPDATE (status)` is revoked from `anon` and `authenticated`.
+- `users_telephone_unique` (`20261118120000_client_signup_phone_guard.sql`) enforces
+  uniqueness on `public.normalize_phone(telephone)` where the phone is not null. A
+  duplicate update must be surfaced as a French error.
+- `addresses_select`, `addresses_insert_own`, `addresses_update_own`, and
+  `addresses_delete_own` (`20261114150000_enforce_active_account_access.sql`) already
+  scope address reads/writes to the owner. No policy change is needed.
+- `orders.address_id` is `NOT NULL REFERENCES public.addresses(id)` with no
+  `ON DELETE` action (`20261113213152_initial_schema.sql`). An address referenced by an
+  order therefore cannot be deleted without violating the foreign key; history must not
+  be cascaded or rewritten.
+- `AddressRepository.listOwned()` and `AddressRepository.insert()` exist, and the C-08
+  `AddressScreen` adds an address through the map. `SupabaseAuthRepository.loadProfile()`
+  currently selects only `nom`, `prenom`, `role`, and `status`; `UserProfile` has no
+  `email` or `telephone`.
+- `SplashViewModel.signOut()` and the shared `SignOutConfirmationDialog` exist. Home
+  currently exposes "Mes commandes" to clients and a direct "Se déconnecter" action.
+
+Scope:
+
+- Backend: **none expected.** Use the existing users/address policies and the protected
+  columns. Do not add a migration, RPC, RLS change, cascade, or soft-delete column. If a
+  missing capability is discovered, report it before changing the backend.
+- Data layer (`:core:auth`):
+  - Extend `UserProfile` with `telephone` (editable) and `email` (read-only) and include
+    them in `loadProfile()`.
+  - Add a repository method to update the caller's `nom`, `prenom`, and `telephone` in
+    `public.users`, filtered by `id = auth.uid()`.
+  - Add an `AddressRepository.delete(addressId)` method filtered by id; RLS remains the
+    authorization boundary.
+  - Surface duplicate-phone, foreign-key (address in use), session, and generic failures
+    as typed results for French UI messages.
+- Profile screen (`app/.../ui/profile/`, new destination):
+  - Show e-mail in read-only form, `nom`/`prenom`/`telephone` as editable fields, and
+    role/status as read-only information if useful.
+  - Validate non-empty names and a plausible phone before saving; show a French error on
+    failure and keep the entered values.
+  - On success, refresh the app session so the Home greeting uses the new name.
+  - Provide a "Mes adresses" entry and a "Se déconnecter" action with the shared
+    confirmation dialog.
+- Addresses screen (`app/.../ui/address/` or `app/.../ui/profile/`, new destination):
+  - List the caller's addresses with label and full address; reload on resume.
+  - Add through the existing C-08 map screen and show the new address on return.
+  - Delete with a confirmation dialog. If the address is referenced by an order, keep the
+    row and explain in French that it cannot be deleted because it is tied to order
+    history. Do not delete or rewrite the order.
+  - Empty state with an "Ajouter une adresse" action. No address editing in this task.
+- Navigation / Home:
+  - Add a "Mon profil" account row for signed-in `CLIENT` users (proposed above
+    "Mes commandes"); keep the existing Home sign-out action.
+  - Add the `Profile` and `MyAddresses` destinations. Guests are redirected to sign-in as
+    UX only; RLS remains the boundary.
+- Keep French strings, brand components, MVVM, and repository conventions.
+
 Acceptance criteria:
 
-- [ ] A client opens one of their orders from `Mes commandes` and sees status, item
-  detail, totals, date, restaurant, and delivery address.
-- [ ] A `REJECTED` order displays its `rejection_reason`; a non-rejected order does not.
-- [ ] `Annuler` is visible only while the order is `CREATED`; after a restaurant
-  acceptance (`ACCEPTED` or later) it is absent.
-- [ ] Cancelling calls `cancel_order`, transitions the order to `CANCELLED`, and the UI
-  reflects the new status; a failed call shows a French error and keeps the order visible.
-- [ ] `cancel_order` derives the caller from `auth.uid()`, rejects non-owners and
-  non-`CREATED` orders, and a concurrent acceptance cannot be overwritten.
-- [ ] RLS remains the authorization boundary; `PUBLIC`/`anon` cannot execute
-  `cancel_order`; no service-role key and no write policy is added.
-- [ ] Detail reads work for the caller's own order only; no other order or item is
-  exposed.
-- [ ] A deactivated restaurant does not crash the detail: the order stays visible with
-  fallbacks for the missing restaurant/dish names.
+- [ ] A signed-in client opens "Mon profil" from Home and sees their name, phone, and
+  read-only e-mail.
+- [ ] Changing `nom`, `prenom`, or `telephone` updates only the caller's `public.users`
+  row through `users_update_own_or_admin`; a re-read shows the new values.
+- [ ] Empty names are rejected before saving with a French message.
+- [ ] A duplicate phone update shows a French error and does not overwrite the existing
+  unique index value.
+- [ ] E-mail, role, and status cannot be changed from the app; no new column grant,
+  trigger bypass, or service-role key is added.
+- [ ] "Mes adresses" lists only the caller's addresses and opens the existing C-08 map to
+  add one; the new address appears on return.
+- [ ] Deleting an unreferenced address asks for confirmation and removes it.
+- [ ] Deleting an address referenced by an order fails safely: the row stays visible, the
+  order history is unchanged, and a French explanation is shown.
+- [ ] Guests cannot reach the profile or address screens; they are redirected to sign-in.
+- [ ] No schema, migration, RLS, RPC, or Edge Function change is made.
 - [ ] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check`
   passes; `:app:testDebugUnitTest` is not claimed as passing.
-- [ ] Runtime verification is recorded with its basis (project-owner device report) and
-  the migration's remote application is reported by the owner.
-- [ ] The Day 8 map/Realtime/driver-position completion is explicitly left out.
+- [ ] Runtime verification is recorded with its basis (project-owner device report).
 
 Open questions for the owner:
 
-- Confirm whether the `Annuler` confirmation should be a dialog (proposed) or an inline
-  action.
-- Confirm that a cancelled order stays visible in history with the `Annulée` badge
-  (proposed).
-- Confirm the migration may be pushed to the remote Supabase project, as with C-09.
+- Confirm the "Mon profil" Home entry point (proposed account row above "Mes commandes")
+  and whether the direct Home sign-out action should stay.
+- Confirm that e-mail is read-only and only `nom`, `prenom`, and `telephone` are editable.
+- Confirm that refusing deletion of an order-linked address is acceptable for the MVP,
+  rather than adding soft deletion or changing the order foreign key.
+- Confirm the combined C-12 + C-13 delivery and its single device-verification pass.

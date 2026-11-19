@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
@@ -53,11 +54,12 @@ import com.ia.tawsilfood.auth.brandHeroContentColor
  * C-10 read-only history of the signed-in client's orders.
  *
  * Each row shows the restaurant, the creation date, the total and the current
- * status. Opening an order (C-11) is intentionally out of scope.
+ * status. Selecting a row opens the C-11 order tracking screen.
  */
 @Composable
 fun OrdersScreen(
     onBack: () -> Unit,
+    onOrderClick: (String) -> Unit,
     viewModel: OrdersViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -114,6 +116,7 @@ fun OrdersScreen(
 
                     is OrdersUiState.Content -> OrdersList(
                         orders = current.orders,
+                        onOrderClick = onOrderClick,
                         onBrowseRestaurants = onBack,
                     )
                 }
@@ -194,6 +197,7 @@ private fun OrdersHeader(
 @Composable
 private fun OrdersList(
     orders: List<OrderSummary>,
+    onOrderClick: (String) -> Unit,
     onBrowseRestaurants: () -> Unit,
 ) {
     if (orders.isEmpty()) {
@@ -207,17 +211,24 @@ private fun OrdersList(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(orders, key = { it.id }) { order ->
-            OrderCard(order)
+            OrderCard(
+                order = order,
+                onClick = { onOrderClick(order.id) },
+            )
         }
     }
 }
 
 @Composable
-private fun OrderCard(order: OrderSummary) {
+private fun OrderCard(
+    order: OrderSummary,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val restaurantName = order.restaurantName?.takeIf { it.isNotBlank() }
 
     Surface(
+        onClick = onClick,
         shape = MaterialTheme.shapes.large,
         color = colors.surface,
         border = BorderStroke(1.dp, colors.outlineVariant),
@@ -265,6 +276,14 @@ private fun OrderCard(order: OrderSummary) {
                     color = colors.onSurface,
                     maxLines = 1,
                 )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .size(20.dp),
+                )
             }
             Spacer(Modifier.height(12.dp))
             StatusBadge(order.status)
@@ -273,7 +292,7 @@ private fun OrderCard(order: OrderSummary) {
 }
 
 @Composable
-private fun StatusBadge(status: String) {
+internal fun StatusBadge(status: String) {
     val colors = MaterialTheme.colorScheme
     val container: Color
     val content: Color
