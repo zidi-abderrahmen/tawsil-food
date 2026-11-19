@@ -177,7 +177,8 @@ The inspected Client source tree includes:
 Verified Client flow as of 18 November 2026 (from `ClientApp.kt`, `MainActivity.kt`, `HomeScreen.kt`, `HomeViewModel.kt`, `RestaurantDetailScreen.kt`, `RestaurantDetailViewModel.kt`, `SplashViewModel`, and `ui/auth/*` usages):
 
 - `ClientApp` uses Jetpack Navigation Compose with `Start` (splash), `Home`, `Detail`,
-  `Cart`, `SignIn`, `Register`, and `EmailVerification` destinations.
+  `Cart`, `Checkout`, `Address`, `Orders`, `SignIn`, `Register`, and
+  `EmailVerification` destinations.
 - `Start` renders `SplashScreen` and moves to `Home` once `SplashViewModel` reaches
   `SplashUiState.Ready`. The branded splash is held for at least 900 ms so a fast
   session check cannot skip it, and session restoration awaits Supabase Auth
@@ -241,6 +242,17 @@ Verified Client flow as of 18 November 2026 (from `ClientApp.kt`, `MainActivity.
   `{menu_item_id, quantity}` lines. The database computes the authoritative totals; the
   local cart (memory and `CartStorage`) is cleared only after the call succeeds. Guests
   still route from Cart to `SignIn`.
+- C-10 adds the read-only `Orders` destination (`app/.../ui/orders/`). A Home account row
+  visible to signed-in clients opens it; guests are redirected to `SignIn` as UX only.
+  `OrderRepository.listMine()` selects the caller's `orders` with an explicit
+  `client_id = auth.uid()` filter and `created_at` descending, relying on
+  `orders_select_authorized` as the authorization boundary, then resolves restaurant
+  names with a second `restaurants` query. Because `restaurants_select_authenticated`
+  hides deactivated restaurants, an order keeps a null name and renders
+  "Restaurant indisponible". The screen has loading, empty, and error/retry states,
+  reloads on resume, and shows French status labels and device-timezone dates
+  (`dd MMM yyyy 'à' HH:mm`) with `%.3f DT` totals. No detail, tracking, or cancellation is
+  part of C-10.
 
 C-02 through C-05 are implemented in source. `:app:assembleDebug` succeeded on
 17 November 2026 for C-02 through C-05 builds. Runtime behavior for C-02 through C-05
