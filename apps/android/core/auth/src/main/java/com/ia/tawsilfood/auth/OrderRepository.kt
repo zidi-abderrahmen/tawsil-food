@@ -6,17 +6,20 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.rpc
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * Creates the client's orders through the `create_orders` RPC and reads their
- * order history.
+ * Creates the client's orders through the `create_orders` RPC, reads their
+ * order history and detail, and cancels a still-pending order through
+ * `cancel_order`.
  *
- * Only the address id and the menu item ids/quantities are sent; prices,
- * delivery fees, commissions and totals are computed by the database.
+ * Only the address id and the menu item ids/quantities are sent to
+ * `create_orders`; prices, delivery fees, commissions and totals are computed
+ * by the database.
  */
 class OrderRepository {
 
@@ -99,7 +102,205 @@ class OrderRepository {
             order.copy(restaurantName = restaurantNames[order.restaurantId])
         }
     }
+
+    /**
+     * Loads one of the caller's orders with its item lines, restaurant name and
+     * delivery address. Returns null when the order does not exist or is not
+     * visible to the caller through `orders_select_authorized`.
+     *
+     * Restaurant and dish names may be missing because RLS hides deactivated
+     * restaurants and their dishes; those parts stay null so the detail is still
+     * shown instead of being dropped.
+     */
+    suspend fun getDetail(orderId: String): OrderDetail? {
+        val client = requireSupabaseClient()
+        val userId = client.auth.currentUserOrNull()?.id
+            ?: error("Une session client est nécessaire pour consulter cette commande.")
+
+        val order = client.from("orders")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "restaurant_id",
+                    "address_id",
+                    "status",
+                    "subtotal",
+                    "delivery_fee",
+                    "total_price",
+                    "created_at",
+                    "rejection_reason",
+                ),
+            ) {
+                filter {
+                    eq("id", orderId)
+                    eq("client_id", userId)
+                }
+            }
+            .decodeSingleOrNull<OrderRow>()
+            ?: return null
+
+        val items = client.from("order_items")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "menu_item_id",
+                    "quantite",
+                    "prix_unitaire",
+                ),
+            ) {
+                filter {
+                    eq("order_id", order.id)
+                }
+                order("id", Order.ASCENDING)
+            }
+            .decodeList<OrderItemRow>()
+
+        val dishNames = if (items.isEmpty()) {
+            emptyMap()
+        } else {
+            client.from("menu_items")
+                .select(columns = Columns.list("id", "nom")) {
+                    filter {
+                        isIn("id", items.map(OrderItemRow::menuItemId).distinct())
+                    }
+                }
+                .decodeList<MenuItemName>()
+                .associate { it.id to it.nom }
+        }
+
+        val restaurantName = client.from("restaurants")
+            .select(columns = Columns.list("id", "nom")) {
+                filter {
+                    eq("id", order.restaurantId)
+                }
+            }
+            .decodeSingleOrNull<RestaurantName>()
+            ?.nom
+
+        val address = client.from("addresses")
+            .select(columns = Columns.list("id", "label", "adresse")) {
+                filter {
+                    eq("id", order.addressId)
+                }
+            }
+            .decodeSingleOrNull<OrderAddressRow>()
+
+        return OrderDetail(
+            id = order.id,
+            restaurantName = restaurantName,
+            status = order.status,
+            subtotal = order.subtotal,
+            deliveryFee = order.deliveryFee,
+            totalPrice = order.totalPrice,
+            createdAt = order.createdAt,
+            rejectionReason = order.rejectionReason,
+            address = address?.let { OrderAddressDetail(it.label, it.adresse) },
+            items = items.map { item ->
+                OrderItemDetail(
+                    id = item.id,
+                    menuItemId = item.menuItemId,
+                    name = dishNames[item.menuItemId],
+                    quantity = item.quantity,
+                    unitPrice = item.unitPrice,
+                )
+            },
+        )
+    }
+
+    /**
+     * Cancels one of the caller's orders through the `cancel_order` RPC.
+     *
+     * The database is the security boundary: it derives the caller from
+     * `auth.uid()` and only accepts a `CREATED -> CANCELLED` transition for the
+     * owner. Failures are surfaced as [OrderCancellationException] so the UI can
+     * explain the reason without exposing raw backend messages.
+     */
+    suspend fun cancelOrder(orderId: String): CancelledOrder {
+        val client = supabaseClient
+            ?: throw OrderCancellationException(OrderCancellationFailure.NOT_CONFIGURED)
+        if (client.auth.currentUserOrNull() == null) {
+            throw OrderCancellationException(OrderCancellationFailure.AUTH_REQUIRED)
+        }
+
+        return try {
+            client.postgrest
+                .rpc(
+                    function = "cancel_order",
+                    parameters = buildJsonObject {
+                        put("p_order_id", orderId)
+                    },
+                )
+                .decodeList<CancelledOrder>()
+                .firstOrNull()
+                ?: throw OrderCancellationException(OrderCancellationFailure.UNKNOWN)
+        } catch (error: OrderCancellationException) {
+            throw error
+        } catch (error: Exception) {
+            throw OrderCancellationException(classifyCancellation(error), error)
+        }
+    }
+
+    private fun classifyCancellation(error: Throwable): OrderCancellationFailure {
+        val details = generateSequence(error) { it.cause }
+            .mapNotNull { it.message }
+            .joinToString(" ")
+
+        return when {
+            "AUTH_REQUIRED" in details -> OrderCancellationFailure.AUTH_REQUIRED
+            "ACCESS_DENIED" in details -> OrderCancellationFailure.ACCESS_DENIED
+            "ORDER_NOT_FOUND" in details -> OrderCancellationFailure.ORDER_NOT_FOUND
+            "INVALID_TRANSITION" in details -> OrderCancellationFailure.INVALID_TRANSITION
+            else -> OrderCancellationFailure.UNKNOWN
+        }
+    }
 }
+
+/** Order columns read for the C-11 detail. */
+@Serializable
+private data class OrderRow(
+    val id: String,
+    @SerialName("restaurant_id")
+    val restaurantId: String,
+    @SerialName("address_id")
+    val addressId: String,
+    val status: String,
+    val subtotal: Double,
+    @SerialName("delivery_fee")
+    val deliveryFee: Double,
+    @SerialName("total_price")
+    val totalPrice: Double,
+    @SerialName("created_at")
+    val createdAt: String,
+    @SerialName("rejection_reason")
+    val rejectionReason: String? = null,
+)
+
+/** One `order_items` row of the C-11 detail. */
+@Serializable
+private data class OrderItemRow(
+    val id: String,
+    @SerialName("menu_item_id")
+    val menuItemId: String,
+    @SerialName("quantite")
+    val quantity: Int,
+    @SerialName("prix_unitaire")
+    val unitPrice: Double,
+)
+
+/** Minimal dish projection used to label order lines. */
+@Serializable
+private data class MenuItemName(
+    val id: String,
+    val nom: String,
+)
+
+/** Minimal address projection used by the detail screen. */
+@Serializable
+private data class OrderAddressRow(
+    val id: String,
+    val label: String,
+    val adresse: String,
+)
 
 /** Minimal restaurant projection used to label history rows. */
 @Serializable
