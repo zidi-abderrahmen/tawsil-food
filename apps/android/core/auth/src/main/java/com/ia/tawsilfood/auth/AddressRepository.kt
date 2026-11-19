@@ -2,6 +2,7 @@ package com.ia.tawsilfood.auth
 
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -30,6 +31,28 @@ class AddressRepository {
             ),
         )
     }
+
+    /**
+     * Lists the signed-in client's saved addresses.
+     *
+     * Authorization is enforced by the `addresses_select` RLS policy, which only
+     * exposes rows owned by the caller (plus admin/delivery cases this query
+     * never reaches).
+     */
+    suspend fun listOwned(): List<Address> =
+        requireSupabaseClient()
+            .from("addresses")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "label",
+                    "adresse",
+                    "latitude",
+                    "longitude",
+                ),
+            )
+            .decodeList<Address>()
+            .sortedBy { it.label.lowercase() }
 }
 
 @Serializable

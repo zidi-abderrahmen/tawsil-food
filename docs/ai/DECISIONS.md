@@ -240,6 +240,37 @@ This document records important technical and architectural decisions that affec
   `core/auth/.../AuthDeepLink.kt`, `core/auth/.../SupabaseAuthRepository.kt`,
   `core/auth/.../AuthFlow.kt`.
 
+### ADR-018 — C-09 checkout is server-authoritative and RPC-only
+
+- **Status:** Confirmed — owner-verified on a physical Android phone (2026-11-19); the
+  owner applied the migration to the remote project (not inspected by an AI session)
+- **Date:** 2026-11-19
+- **Context:** Checkout must create one order per restaurant atomically for a
+  multi-restaurant cart, compute prices/fees/commissions, and keep `orders` and
+  `order_items` free of direct client writes. The client already owns a local cart whose
+  prices are display-only, and C-08 provides saved addresses.
+- **Decision:** All order creation goes through `public.create_orders(p_address_id,
+  p_items)` as a `SECURITY DEFINER` function with `search_path = ''`. The client sends
+  only the address id and `{menu_item_id, quantity}` lines; the database validates an
+  active `CLIENT`, address ownership, item availability, restaurant activity, and
+  configured pricing, then snapshots prices, computes totals, and inserts one `CREATED`
+  order per restaurant plus its items in one transaction. `EXECUTE` is granted only to
+  `authenticated`; no INSERT policy is added. Checkout reads the caller's addresses
+  through `addresses_select` and adds new ones through the C-08 map. The local cart is
+  cleared (memory and `CartStorage`) immediately after the database confirms.
+- **Rationale:** This follows `docs/rpc-contracts.md`, prevents price tampering, avoids
+  partial multi-restaurant orders, and keeps RLS/database authorization as the boundary
+  rather than UI checks. Clearing the cart on confirmation rather than on acknowledgement
+  prevents re-ordering the same cart after process death.
+- **Consequences:** Checkout depends on the migration being applied remotely. Error
+  handling depends on the stable contract error names. There is no idempotency key, so a
+  lost response after commit can lead to duplicate orders on retry; treat this as a
+  known limitation until a verified design exists. Address management remains C-13, and
+  order history (C-10) must stay read-only.
+- **Evidence:** `supabase/migrations/20261119120000_create_orders.sql`,
+  `core/auth/.../OrderRepository.kt`, `core/auth/.../AddressRepository.kt`,
+  `app/.../ui/checkout/`, `app/.../ClientApp.kt`, `docs/rpc-contracts.md`.
+
 ## Proposed or Unverified Decisions
 
 Record proposals here until their implementation and approval are verified.

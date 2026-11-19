@@ -11,6 +11,34 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-11-19 — C-09 checkout implemented and owner-verified
+
+- **Status:** Implemented, build-verified, locally SQL-verified, and owner-verified
+  end-to-end on a physical Android phone. Source is uncommitted.
+- **Changes:** Added `create_orders` (atomic multi-restaurant order creation with
+  database-computed amounts and validated payloads), `Order`/`OrderRepository` in
+  `:core:auth`, `AddressRepository.listOwned()`, the checkout screen/ViewModel (saved
+  address choice, per-restaurant review, COD notice, confirmation), Cart → Checkout
+  navigation, and immediate cart clearing on confirmed success. Guests still go to
+  sign-in.
+- **Files:** `supabase/migrations/20261119120000_create_orders.sql`,
+  `apps/android/core/auth/.../{Order,OrderRepository}.kt`,
+  `apps/android/core/auth/.../AddressRepository.kt`,
+  `apps/android/app/.../ui/checkout/{CheckoutScreen,CheckoutViewModel}.kt`,
+  `apps/android/app/.../ClientApp.kt`.
+- **Verification:** `:app:assembleDebug` and `:app-delivery:assembleDebug` passed with
+  JDK 21 (`jlink`); `git diff --check` passed. The RPC was executed against the local
+  Supabase Postgres inside a `BEGIN … ROLLBACK` transaction: multi-restaurant split,
+  correct totals and commission sums, duplicate-line merging, all documented error
+  codes, and no partial orders. `:app:testDebugUnitTest` remains blocked before
+  assertion execution by the pre-existing classpath failure.
+- **Owner verification:** The project owner pushed the migration to the remote Supabase
+  project and tested checkout on a physical Android phone on 2026-11-19, reporting it
+  working. AI did not inspect the remote project or run the app.
+- **Limitations:** No idempotency key for `create_orders`; address management and order
+  history are still C-13/C-10.
+- **Next:** C-10 `Mes commandes` client order history.
+
 ## 2026-11-18 — C-08 map-stack decision corrected
 
 - **Status:** Decision record; implementation followed in this session.
