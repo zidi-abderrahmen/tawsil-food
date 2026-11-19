@@ -21,6 +21,28 @@ internal fun orderStatusLabel(status: String): String = when (status) {
     else -> status
 }
 
+/** Steps of the normal order lifecycle, in display order. */
+private val orderProgressStatuses = listOf(
+    "CREATED",
+    "ACCEPTED",
+    "AVAILABLE_FOR_DELIVERY",
+    "ASSIGNED",
+    "PICKED_UP",
+    "DELIVERED",
+)
+
+/** Lifecycle steps shown as a progression; empty for refused/cancelled orders. */
+internal fun orderProgressSteps(status: String): List<String> =
+    if (status in orderProgressStatuses) orderProgressStatuses else emptyList()
+
+/** Index of the current step in [orderProgressSteps], or -1. */
+internal fun orderProgressIndex(status: String): Int =
+    orderProgressStatuses.indexOf(status)
+
+/** True when the order follows the normal lifecycle (not refused/cancelled). */
+internal fun isRunningOrder(status: String): Boolean =
+    status in orderProgressStatuses
+
 /**
  * Formats the PostgREST ISO-8601 `created_at` value in the device timezone.
  * Falls back to the raw value if the timestamp cannot be parsed.

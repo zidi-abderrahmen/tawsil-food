@@ -27,6 +27,7 @@ import com.ia.tawsilfood.ui.cart.CartStorage
 import com.ia.tawsilfood.ui.cart.CartScreen
 import com.ia.tawsilfood.ui.checkout.CheckoutScreen
 import com.ia.tawsilfood.ui.home.HomeScreen
+import com.ia.tawsilfood.ui.orders.OrderDetailScreen
 import com.ia.tawsilfood.ui.orders.OrdersScreen
 import com.ia.tawsilfood.ui.restaurant.RestaurantDetailScreen
 import com.ia.tawsilfood.ui.splash.ClientSession
@@ -49,7 +50,12 @@ private object ClientRoute {
     const val RestaurantIdArg = "restaurantId"
     const val Detail = "detail/{$RestaurantIdArg}"
 
+    const val OrderIdArg = "orderId"
+    const val OrderDetail = "orders/{$OrderIdArg}"
+
     fun detail(restaurantId: String): String = "detail/${Uri.encode(restaurantId)}"
+
+    fun orderDetail(orderId: String): String = "orders/${Uri.encode(orderId)}"
 }
 
 @Composable
@@ -230,12 +236,42 @@ fun ClientApp(
 
         composable(ClientRoute.Orders) {
             if (session is ClientSession.Client) {
-                OrdersScreen(onBack = { navController.popBackStack() })
+                OrdersScreen(
+                    onBack = { navController.popBackStack() },
+                    onOrderClick = { orderId ->
+                        navController.navigate(ClientRoute.orderDetail(orderId))
+                    },
+                )
             } else {
                 // The guard is UX only: order reads stay protected by RLS.
                 LaunchedEffect(Unit) {
                     navController.navigate(ClientRoute.SignIn) {
                         popUpTo(ClientRoute.Orders) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
+        }
+
+        composable(
+            route = ClientRoute.OrderDetail,
+            arguments = listOf(
+                navArgument(ClientRoute.OrderIdArg) { type = NavType.StringType },
+            ),
+        ) { entry ->
+            if (session is ClientSession.Client) {
+                OrderDetailScreen(
+                    orderId = entry.arguments
+                        ?.getString(ClientRoute.OrderIdArg)
+                        .orEmpty(),
+                    onBack = { navController.popBackStack() },
+                )
+            } else {
+                // The guard is UX only: the detail and the cancel RPC stay
+                // protected by RLS and `cancel_order` authorization.
+                LaunchedEffect(Unit) {
+                    navController.navigate(ClientRoute.SignIn) {
+                        popUpTo(ClientRoute.OrderDetail) { inclusive = true }
                         launchSingleTop = true
                     }
                 }

@@ -47,3 +47,70 @@ data class OrderSummary(
     @SerialName("created_at")
     val createdAt: String,
 )
+
+/**
+ * One dish line of an order detail.
+ *
+ * [name] is resolved separately from `public.menu_items` because
+ * `menu_items_select_authenticated` hides dishes of deactivated restaurants.
+ * It stays null in that case so the line is still shown with a fallback label.
+ */
+data class OrderItemDetail(
+    val id: String,
+    val menuItemId: String,
+    val name: String?,
+    val quantity: Int,
+    val unitPrice: Double,
+) {
+    val lineTotal: Double
+        get() = quantity * unitPrice
+}
+
+/** Delivery address snapshot of an order, when the caller can still read it. */
+data class OrderAddressDetail(
+    val label: String,
+    val adresse: String,
+)
+
+/**
+ * Full C-11 detail of one client order.
+ *
+ * [restaurantName], [address] and item [OrderItemDetail.name] may be null
+ * because RLS hides deactivated restaurants, their dishes, and deleted
+ * addresses. The detail screen falls back instead of dropping the order.
+ */
+data class OrderDetail(
+    val id: String,
+    val restaurantName: String?,
+    val status: String,
+    val subtotal: Double,
+    val deliveryFee: Double,
+    val totalPrice: Double,
+    val createdAt: String,
+    val rejectionReason: String?,
+    val address: OrderAddressDetail?,
+    val items: List<OrderItemDetail>,
+)
+
+/** Result of the `cancel_order` RPC. */
+@Serializable
+data class CancelledOrder(
+    @SerialName("order_id")
+    val orderId: String,
+    val status: String,
+)
+
+/** Why the `cancel_order` RPC refused the cancellation. */
+enum class OrderCancellationFailure {
+    NOT_CONFIGURED,
+    AUTH_REQUIRED,
+    ACCESS_DENIED,
+    ORDER_NOT_FOUND,
+    INVALID_TRANSITION,
+    UNKNOWN,
+}
+
+class OrderCancellationException(
+    val failure: OrderCancellationFailure,
+    cause: Throwable? = null,
+) : Exception(failure.name, cause)
