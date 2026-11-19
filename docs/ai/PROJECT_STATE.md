@@ -51,57 +51,50 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
 
 ## 4. Current Roadmap Position
 
-- **Recorded milestone:** Day 6 — Android Client public browsing and authentication.
-- **Roadmap date:** Wednesday, 18 November 2026.
-- **Recorded cumulative project completion:** 59%, according to the roadmap.
-- **C-01 (splash/session):** Reported completed by the user. Source exists (`SplashScreen`, `SplashViewModel`, `ClientSession`), but the roadmap's Android Client checklist still shows `C-01` unchecked.
-- **C-02 (home: active restaurants + search):** Implemented, merged, build verified, and reported working by the project owner on a physical Android phone on 2026-11-17. Not independently reproduced by an AI session.
-- **C-03 (restaurant detail + public menu):** Implemented, merged into `main`, build verified,
-  and reported working by the project owner on a physical Android phone on 2026-11-17.
-  Not independently reproduced by an AI session.
-- **C-04 (dish sheet + quantity):** Implemented, debug build verified, and reported working
-  by the project owner on a physical Android phone on 2026-11-17. Not independently
-  reproduced by an AI session.
-- **C-05 (cart):** Implemented, debug build and test-source compilation verified, and
-  reported working with its final cart/Home UI on a physical Android phone on
-  2026-11-17. Not independently reproduced by an AI session.
-- **C-06 (sign-in):** Implemented, debug-build verified, owner-reported working on a
-  physical Android phone, and merged into `main` through PR #25 (`c096727`).
-- **C-07 (registration):** Implemented, debug-build verified, and owner-verified
-  end-to-end on a physical Android phone on 2026-11-18, after the owner applied both
-  C-07 migrations and allowlisted the `tawsilfood://auth/confirm` redirect URL in
-  Supabase Auth. Verified:
-  registration → confirmation e-mail → authenticated Home, duplicate phone/e-mail
-  handling, session restoration, and guest cart preservation. Committed on
-  `feature/client-registration`; `main` was not updated. The owner report is the
-  verification basis; no AI session ran the app or inspected the remote project.
-- **Day 6 overall completion:** C-01 to C-07 are owner-reported working on a physical
-  Android phone.
-- **Next milestone:** Day 7 — order flow. C-08 source implementation is present and
-  build-verified using MapLibre + OpenFreeMap/OpenStreetMap, Android Geocoder, native
-  location support, Material 3 controls, and local cart persistence. The exact next
-  task is project-owner physical-device verification; C-08 is not complete until that
-  pass succeeds. Definition and acceptance criteria are in
-  `docs/ai/CURRENT_TASK.md` §9.3.
+- **Recorded milestone:** Day 7 — order flow, dated Thursday, 19 November 2026.
+  Day 7 is in progress: C-08 is merged and C-09 is complete; C-10 is next.
+- **Recorded cumulative project completion:** 59%, according to the roadmap. It has not
+  been recalculated for C-08 or C-09.
+- **C-01 (splash/session):** Reported completed by the user. Source exists
+  (`SplashScreen`, `SplashViewModel`, `ClientSession`); the roadmap checklist still shows
+  C-01 unchecked.
+- **C-02 to C-07:** Implemented and owner-reported working on a physical Android phone.
+  C-02 was merged via PR #20, C-06 via PR #25, C-07 via PR #26. Runtime evidence is
+  owner-reported, not AI-reproduced. See §6 and `CURRENT_TASK.md` §2–§3.
+- **C-08 (delivery address picker):** Implemented with MapLibre + OpenFreeMap and Android
+  Geocoder, and merged into `main` through PR #27 (`ceaabcf`). The C-09 device pass used
+  the address selection/creation path; C-08's remaining checklist items (GPS recentering,
+  dark-theme readability, cart persistence across process death) were not separately
+  enumerated in that report.
+- **C-09 (order review / checkout):** Implemented, Android build-verified, and
+  SQL-verified against a local rollback transaction. The project owner pushed
+  `20261119120000_create_orders.sql` to the remote Supabase project and verified checkout
+  end-to-end on a physical Android phone on 2026-11-19. **Owner report; the remote
+  project was not inspected by an AI session.** Source remains uncommitted in the
+  working tree.
+- **Next milestone:** C-10 `Mes commandes` (client order history). Definition and
+  acceptance criteria are in `docs/ai/CURRENT_TASK.md` §9.5.
 
-The cumulative percentage must not be interpreted as the completion percentage of Day 6 or as proof that individual features passed testing.
+The cumulative percentage must not be interpreted as the completion percentage of Day 7
+or as proof that individual features passed testing.
 
 Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Code branch:** C-08 handoff changes are being committed on a dedicated address-picker
-  branch branched from the current `main`.
-- **C-03:** Merged implementation.
-- **C-04:** Committed implementation.
-- **C-05:** Implemented and reported working on a physical Android phone.
+- **Branch:** `main`. The working tree contains the uncommitted C-09 implementation
+  (checkout UI/ViewModel, `Order`/`OrderRepository`,
+  `AddressRepository.listOwned`, `ClientApp` navigation) plus the untracked
+  `supabase/migrations/20261119120000_create_orders.sql`.
+- **C-08:** Merged into `main` through PR #27 (`ceaabcf`), including the MapLibre,
+  location, theme, and cart-persistence fixes.
+- **C-07:** Merged into `main` through PR #26. The earlier
+  `feature/client-registration` branch is obsolete for merge purposes.
 - **C-06:** Merged into `main` through PR #25 (`c096727`).
-- **C-07:** Implemented, owner-verified on a physical Android phone, committed on
-  `feature/client-registration`, and pushed. `main` was not updated.
-- **Working tree:** C-08 changes are ready for handoff commit and push. A pre-existing
-  local `apps/android/gradle.properties` change is intentionally excluded.
-- C-02 was committed as `d954b6a feat(client): add public restaurant catalogue with search` and merged through PR #20.
-- Earlier notes about branch `feature/web-enhancement`, HEAD `c644171`, and uncommitted C-02 files are obsolete. The discarded work (ADR-006) was never committed; the current C-02 implementation is the merged one.
+- **C-02:** Merged via PR #20 (`d954b6a`).
+- **Remote Supabase:** The project owner reports pushing/applying the C-09 migration.
+  This was not inspected by an AI session.
+- The AI session that implemented C-09 did not commit, stage, or push anything.
 
 ## 6. Implementation and Verification Status
 
@@ -122,9 +115,15 @@ Distinguish clearly between:
 - Tested successfully.
 - Independently verified.
 
-C-02 through C-07 runtime behaviour rests on project-owner device reports
+C-02 through C-09 runtime behaviour rests on project-owner device reports
 (`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase, and no
 AI session has inspected the remote Supabase project configuration.
+
+C-09 AI verification covers source review, `:app:assembleDebug`,
+`:app-delivery:assembleDebug`, `git diff --check`, and `create_orders` executed against
+the local Supabase Postgres inside a `BEGIN … ROLLBACK` transaction. The RPC response was
+not decoded on a device by an AI session, and `:app:testDebugUnitTest` still fails before
+running assertions.
 
 ## 7. Security Principles
 
@@ -153,18 +152,13 @@ Status: reconciled on 17 November 2026. A first controlled session loaded only t
 
 ### Current AI mission
 
-C-06 and C-07 are complete and owner-verified on a physical Android device. C-07
-registration includes the 2026-11-18 fixes for splash/session restoration, password
-visibility, sign-out confirmation, duplicate phone handling, and the
-`tawsilfood://auth/confirm` e-mail confirmation deep link; it is committed on
-`feature/client-registration` and pushed, without updating `main`.
+C-08 is merged and C-09 checkout is implemented and owner-verified end-to-end on a
+physical Android device (2026-11-19), including a remote `create_orders` migration
+pushed by the owner. The C-09 source remains uncommitted in the working tree.
 
-The current task is C-08 (delivery address picker on a map). Its implementation includes
-MapLibre + OpenFreeMap/OpenStreetMap, Android Geocoder, native current-location support,
-Material 3 address controls, and persistent guest/authenticated cart storage. Android
-debug builds and test-source compilation pass, but physical-device verification is still
-pending. The project owner must test it before C-08 is marked complete. Details are in
-`docs/ai/CURRENT_TASK.md`.
+The next task is C-10 `Mes commandes`: a read-only client order history using the
+existing `orders` RLS policy. Its scope, open questions, and acceptance criteria are in
+`docs/ai/CURRENT_TASK.md` §9.5.
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 
