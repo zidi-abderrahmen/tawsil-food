@@ -20,9 +20,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -58,6 +62,7 @@ fun HomeScreen(
     onRestaurantClick: (Restaurant) -> Unit,
     cartItemCount: Int,
     onCartClick: () -> Unit,
+    onOrdersClick: () -> Unit,
     homeViewModel: HomeViewModel = viewModel(),
 ) {
     val state by homeViewModel.uiState.collectAsState()
@@ -73,6 +78,7 @@ fun HomeScreen(
         onRestaurantClick = onRestaurantClick,
         cartItemCount = cartItemCount,
         onCartClick = onCartClick,
+        onOrdersClick = onOrdersClick,
     )
 
     if (showSignOutDialog) {
@@ -97,6 +103,7 @@ private fun HomeContent(
     onRestaurantClick: (Restaurant) -> Unit,
     cartItemCount: Int,
     onCartClick: () -> Unit,
+    onOrdersClick: () -> Unit,
 ) {
     val heroContent = brandHeroContentColor()
     val query = (state as? HomeUiState.Content)?.query.orEmpty()
@@ -188,6 +195,11 @@ private fun HomeContent(
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 20.dp),
             ) {
+                if (session is ClientSession.Client) {
+                    OrdersShortcut(onClick = onOrdersClick)
+                    Spacer(Modifier.height(12.dp))
+                }
+
                 OutlinedTextField(
                     value = query,
                     onValueChange = onQueryChange,
@@ -384,6 +396,63 @@ private fun CatalogueError(
             shape = MaterialTheme.shapes.medium,
         ) {
             Text("Réessayer")
+        }
+    }
+}
+
+@Composable
+private fun OrdersShortcut(onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
+        color = colors.primaryContainer.copy(alpha = 0.45f),
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.35f)),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = colors.primary,
+                contentColor = colors.onPrimary,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "Mes commandes",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                )
+                Text(
+                    "Retrouvez vos commandes passées",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = colors.onSurfaceVariant,
+            )
         }
     }
 }

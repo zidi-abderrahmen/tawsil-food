@@ -52,9 +52,10 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
 ## 4. Current Roadmap Position
 
 - **Recorded milestone:** Day 7 — order flow, dated Thursday, 19 November 2026.
-  Day 7 is in progress: C-08 is merged and C-09 is complete; C-10 is next.
+  Day 7 is in progress: C-08 and C-09 are merged and complete; C-10 is complete after the
+  project-owner device check; C-11 is next.
 - **Recorded cumulative project completion:** 59%, according to the roadmap. It has not
-  been recalculated for C-08 or C-09.
+  been recalculated for C-08, C-09, or C-10.
 - **C-01 (splash/session):** Reported completed by the user. Source exists
   (`SplashScreen`, `SplashViewModel`, `ClientSession`); the roadmap checklist still shows
   C-01 unchecked.
@@ -70,10 +71,17 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   SQL-verified against a local rollback transaction. The project owner pushed
   `20261119120000_create_orders.sql` to the remote Supabase project and verified checkout
   end-to-end on a physical Android phone on 2026-11-19. **Owner report; the remote
-  project was not inspected by an AI session.** Source remains uncommitted in the
-  working tree.
-- **Next milestone:** C-10 `Mes commandes` (client order history). Definition and
-  acceptance criteria are in `docs/ai/CURRENT_TASK.md` §9.5.
+  project was not inspected by an AI session.** The C-09 source and migration were merged
+  into `main` through PR #28 (`1294dff`).
+- **C-10 (client order history `Mes commandes`):** Implemented in source,
+  Android build-verified, and verified by the project owner on a physical Android phone
+  on 2026-11-19. Read-only through the existing `orders_select_authorized` policy; no
+  backend change. **Owner report; not independently reproduced by an AI session.** Source
+  remains uncommitted in the working tree.
+- **Next milestone:** C-11 order tracking (`Suivi d'une commande`), Day 7 scope: status,
+  detail, rejection reason, and cancellation while `CREATED`. The map/Realtime/driver
+  position completion is Day 8. Definition and acceptance criteria are in
+  `docs/ai/CURRENT_TASK.md` §9.6.
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.
@@ -82,10 +90,10 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Branch:** `main`. The working tree contains the uncommitted C-09 implementation
-  (checkout UI/ViewModel, `Order`/`OrderRepository`,
-  `AddressRepository.listOwned`, `ClientApp` navigation) plus the untracked
-  `supabase/migrations/20261119120000_create_orders.sql`.
+- **Branch:** `main` at `1294dff` (Merge PR #28, C-09). The working tree now contains the
+  uncommitted C-10 implementation: modified `ClientApp.kt`, `HomeScreen.kt`,
+  `Order.kt`, `OrderRepository.kt`, plus the untracked
+  `app/.../ui/orders/` package.
 - **C-08:** Merged into `main` through PR #27 (`ceaabcf`), including the MapLibre,
   location, theme, and cart-persistence fixes.
 - **C-07:** Merged into `main` through PR #26. The earlier
@@ -93,8 +101,9 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 - **C-06:** Merged into `main` through PR #25 (`c096727`).
 - **C-02:** Merged via PR #20 (`d954b6a`).
 - **Remote Supabase:** The project owner reports pushing/applying the C-09 migration.
-  This was not inspected by an AI session.
-- The AI session that implemented C-09 did not commit, stage, or push anything.
+  This was not inspected by an AI session. C-10 required no remote change.
+- The AI session that implemented C-09 did not commit, stage, or push; the project owner
+  later merged it through PR #28. The C-10 session also did not commit, stage, or push.
 
 ## 6. Implementation and Verification Status
 
@@ -115,7 +124,7 @@ Distinguish clearly between:
 - Tested successfully.
 - Independently verified.
 
-C-02 through C-09 runtime behaviour rests on project-owner device reports
+C-02 through C-10 runtime behaviour rests on project-owner device reports
 (`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase, and no
 AI session has inspected the remote Supabase project configuration.
 
@@ -124,6 +133,14 @@ C-09 AI verification covers source review, `:app:assembleDebug`,
 the local Supabase Postgres inside a `BEGIN … ROLLBACK` transaction. The RPC response was
 not decoded on a device by an AI session, and `:app:testDebugUnitTest` still fails before
 running assertions.
+
+C-10 AI verification covers source review, `:app:assembleDebug`,
+`:app-delivery:assembleDebug`, and `git diff --check`. The `listMine()` PostgREST read was
+not executed against a live database by an AI session, the screen was not run on a
+device/emulator, and no automated test covers it because the test process still fails
+before assertions. The project owner then verified the flow on a physical Android phone
+on 2026-11-19 and reported it working; the report did not itemize the empty, error, and
+deactivated-restaurant branches.
 
 ## 7. Security Principles
 
@@ -152,13 +169,17 @@ Status: reconciled on 17 November 2026. A first controlled session loaded only t
 
 ### Current AI mission
 
-C-08 is merged and C-09 checkout is implemented and owner-verified end-to-end on a
-physical Android device (2026-11-19), including a remote `create_orders` migration
-pushed by the owner. The C-09 source remains uncommitted in the working tree.
+C-08, C-09, and C-10 are complete. C-09 checkout is owner-verified end-to-end on a
+physical Android device (2026-11-19), including a remote `create_orders` migration pushed
+by the owner. C-10 `Mes commandes` is implemented, build-verified, and owner-verified on
+device as a read-only history through the existing `orders` RLS policy; its source is
+uncommitted.
 
-The next task is C-10 `Mes commandes`: a read-only client order history using the
-existing `orders` RLS policy. Its scope, open questions, and acceptance criteria are in
-`docs/ai/CURRENT_TASK.md` §9.5.
+The immediate next task is C-11 order tracking (`Suivi d'une commande`), Day 7 scope:
+status and progression, item/total detail, rejection reason, and cancellation while
+`CREATED`. It requires a new `cancel_order` RPC; the map/Realtime/driver-position
+completion is Day 8. Definition, prerequisites, acceptance criteria, and open questions
+are in `docs/ai/CURRENT_TASK.md` §9.6.
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 
