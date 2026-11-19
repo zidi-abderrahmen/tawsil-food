@@ -11,6 +11,48 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-11-19 — C-10 owner device-verified; C-11 defined
+
+- **Status:** C-10 complete after project-owner verification on a physical Android
+  phone; the report was "everything is working great and well". The source remains
+  uncommitted. **Owner report; not reproduced by an AI session.** The owner did not
+  itemize the empty, error, or deactivated-restaurant branches.
+- **Documentation:** Updated `CURRENT_TASK.md` (C-10 closure, C-11 as the active task with
+  prerequisites and acceptance criteria), `PROJECT_STATE.md` (C-10 owner-verified, next
+  milestone), `DECISIONS.md` (ADR-019 status; new ADR-020), and this changelog. The C-09
+  "uncommitted" statements were corrected to show the PR #28 merge.
+- **C-11 definition:** Day 7 scope only — order detail, French status progression, item
+  and total detail, rejection reason, and `Annuler` while `CREATED`. The Day 8 map,
+  Realtime subscription, driver GPS sharing, and Delivery RPCs are excluded. Cancellation
+  requires a new `cancel_order` migration/RPC; none exists yet.
+- **Next:** implement C-11 per `CURRENT_TASK.md` §9.6.
+
+## 2026-11-19 — C-10 client order history implemented
+
+- **Status:** Implemented in source, Android build-verified, and later owner
+  device-verified (see the entry above). Source is uncommitted.
+- **Changes:** Added `OrderSummary` and `OrderRepository.listMine()` (caller's orders only,
+  newest first, restaurant names resolved separately with a null fallback for
+  RLS-hidden restaurants). Added the `ui/orders/` package: ViewModel with
+  loading/content/failure states and reload on resume, screen with restaurant/date/total/
+  French status rows, loading/empty/error/retry states, and presentation helpers. Added
+  the `Orders` route with a guest redirect and a "Mes commandes" account row above the
+  Home search field for signed-in clients. No backend, RLS, schema, RPC, or Edge Function
+  change.
+- **Decisions:** ADR-019 (read-only, two-query projection). Date format is
+  `19 nov. 2026 à 14:05`; the header shows an `N commande(s)` count; no pagination.
+- **Files:** `apps/android/core/auth/.../{Order,OrderRepository}.kt`,
+  `apps/android/app/.../ui/orders/{OrdersScreen,OrdersViewModel,OrderPresentation}.kt`,
+  `apps/android/app/.../ui/home/HomeScreen.kt`, `apps/android/app/.../ClientApp.kt`.
+- **Verification:** `:app:assembleDebug` and `:app-delivery:assembleDebug` succeeded;
+  `git diff --check` passed. The build needed a full JDK with `jlink` because the Gradle
+  daemon criteria auto-detected the VS Code JRE 25, which has no `jlink`.
+  `:app:testDebugUnitTest` was not run; the pre-existing classpath failure still blocks
+  every JVM test. No AI device/emulator run and no live PostgREST read.
+- **Limitations:** No detail/tracking/cancellation (C-11), no pagination, and a client
+  suspended mid-session sees an empty list because RLS stops returning rows.
+- **Next:** C-11 order tracking (`Suivi d'une commande`); see the entry above.
+
 ## 2026-11-19 — C-09 checkout implemented and owner-verified
 
 - **Status:** Implemented, build-verified, locally SQL-verified, and owner-verified
@@ -37,6 +79,9 @@ This file records significant development changes and AI session handoffs.
   working. AI did not inspect the remote project or run the app.
 - **Limitations:** No idempotency key for `create_orders`; address management and order
   history are still C-13/C-10.
+- **Follow-up:** The project owner merged the C-09 source and migration into `main`
+  through PR #28 (`1294dff`). The "uncommitted" note reflects the implementation session
+  only.
 - **Next:** C-10 `Mes commandes` client order history.
 
 ## 2026-11-18 — C-08 map-stack decision corrected

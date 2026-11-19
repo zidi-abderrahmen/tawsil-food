@@ -271,6 +271,59 @@ This document records important technical and architectural decisions that affec
   `core/auth/.../OrderRepository.kt`, `core/auth/.../AddressRepository.kt`,
   `app/.../ui/checkout/`, `app/.../ClientApp.kt`, `docs/rpc-contracts.md`.
 
+### ADR-019 — C-10 order history is a read-only, RLS-filtered projection
+
+- **Status:** Implemented, build-verified, and owner device-verified (2026-11-19)
+- **Date:** 2026-11-19
+- **Context:** C-10 must list the signed-in client's orders with restaurant, date, total,
+  and status. `orders_select_authorized` is the authorization boundary, and
+  `restaurants_select_authenticated` hides deactivated restaurants from clients.
+- **Decision:** `OrderRepository.listMine()` reads `orders` with only the required columns,
+  an explicit `client_id = auth.uid()` filter (defense in depth), and `created_at`
+  descending. Restaurant names are resolved in a second `restaurants` query; an order
+  whose restaurant is not visible keeps a null name and the UI shows
+  "Restaurant indisponible". The list is not paginated for the MVP. The Home entry point
+  is a `Mes commandes` account row shown only to signed-in clients; the route redirects
+  guests to sign-in as UX, not as security.
+- **Rationale:** Two simple projections reuse the repository style already used for
+  addresses/restaurants, avoid embedded-resource decoding, and gracefully handle the RLS
+  visibility gap for inactive restaurants. Keeping `client_id` in the query makes intent
+  explicit even though RLS already enforces it.
+- **Consequences:** The history costs two requests for non-empty lists. A suspended
+  session returns no rows and looks like an empty history. Detail, tracking, cancellation,
+  and pagination remain outside C-10.
+- **Evidence:** `core/auth/.../{Order,OrderRepository}.kt`,
+  `app/.../ui/orders/{OrdersScreen,OrdersViewModel,OrderPresentation}.kt`,
+  `app/.../ClientApp.kt`, `app/.../ui/home/HomeScreen.kt`.
+
+### ADR-020 — C-11 splits Day 7 tracking from Day 8 live map, and cancels only via an RPC
+
+- **Status:** Proposed; C-11 not started
+- **Date:** 2026-11-19
+- **Context:** The roadmap lists C-11 in Day 7 (status, detail, rejection reason,
+  `Annuler` only while `CREATED`) and again in Day 8 (map with restaurant, address, and
+  driver position plus a Realtime subscription). The cancellation contract already exists
+  in `docs/rpc-contracts.md`, but no `cancel_order` function or migration exists in the
+  repository.
+- **Decision:** Implement Day 7 C-11 first: order detail reads and `cancel_order` only.
+  Defer the map, Realtime subscription, driver GPS sharing, and the
+  `update_delivery_status`/`update_driver_location` RPCs to Day 8. Cancellation is a
+  `SECURITY DEFINER` RPC that derives the caller from `auth.uid()`, requires an active
+  `CLIENT` owner, and performs a conditional `CREATED → CANCELLED` update; clients get no
+  direct `UPDATE` policy on `orders`.
+- **Rationale:** Status/detail/cancellation are independently testable and unblock the
+  Client order journey, while the live map depends on Delivery-side RPCs and location
+  sharing that do not exist yet. Keeping cancellation in a checked RPC preserves RLS as
+  the authorization boundary and prevents a client from writing arbitrary order fields.
+- **Consequences:** C-11 requires a new migration and a remote push by the project owner.
+  The detail screen inherits the RLS visibility gap for deactivated restaurants: the
+  restaurant name and dish names may be unavailable, so the UI must fall back rather than
+  drop the order. The live tracking experience remains incomplete until Day 8.
+- **Evidence:** `docs/source/DEVELOPMENT_ROADMAP.md` Day 7/Day 8,
+  `docs/rpc-contracts.md` `cancel_order`,
+  `supabase/migrations/20261113233854_enforce_order_status_transitions.sql`,
+  `docs/ai/CURRENT_TASK.md` §9.6.
+
 ## Proposed or Unverified Decisions
 
 Record proposals here until their implementation and approval are verified.

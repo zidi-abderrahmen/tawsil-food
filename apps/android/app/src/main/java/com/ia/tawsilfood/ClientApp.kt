@@ -27,6 +27,7 @@ import com.ia.tawsilfood.ui.cart.CartStorage
 import com.ia.tawsilfood.ui.cart.CartScreen
 import com.ia.tawsilfood.ui.checkout.CheckoutScreen
 import com.ia.tawsilfood.ui.home.HomeScreen
+import com.ia.tawsilfood.ui.orders.OrdersScreen
 import com.ia.tawsilfood.ui.restaurant.RestaurantDetailScreen
 import com.ia.tawsilfood.ui.splash.ClientSession
 import com.ia.tawsilfood.ui.splash.SplashScreen
@@ -40,6 +41,7 @@ private object ClientRoute {
     const val Cart = "cart"
     const val Address = "address"
     const val Checkout = "checkout"
+    const val Orders = "orders"
     const val SignIn = "signin"
     const val Register = "register"
     const val EmailVerification = "email-verification"
@@ -148,6 +150,13 @@ fun ClientApp(
                 },
                 cartItemCount = cart.itemCount,
                 onCartClick = { navController.navigate(ClientRoute.Cart) },
+                onOrdersClick = {
+                    if (session is ClientSession.Client) {
+                        navController.navigate(ClientRoute.Orders)
+                    } else {
+                        navController.navigate(ClientRoute.SignIn)
+                    }
+                },
                 onRestaurantClick = { restaurant ->
                     navController.navigate(ClientRoute.detail(restaurant.id))
                 },
@@ -217,6 +226,20 @@ fun ClientApp(
                 onBack = { navController.popBackStack() },
                 onSaved = { navController.popBackStack() },
             )
+        }
+
+        composable(ClientRoute.Orders) {
+            if (session is ClientSession.Client) {
+                OrdersScreen(onBack = { navController.popBackStack() })
+            } else {
+                // The guard is UX only: order reads stay protected by RLS.
+                LaunchedEffect(Unit) {
+                    navController.navigate(ClientRoute.SignIn) {
+                        popUpTo(ClientRoute.Orders) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
         }
 
         composable(ClientRoute.SignIn) {
