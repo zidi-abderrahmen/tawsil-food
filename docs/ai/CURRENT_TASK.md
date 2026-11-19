@@ -2,23 +2,29 @@
 
 ## 1. Current Task
 
-**C-08 — Android Client delivery address picker on a map.**
+**Next task: C-10 — Android Client order history (`Mes commandes`).**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 7: `C-08 Choix de l’adresse sur la carte`.
-- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen C-08: map with a draggable marker,
-  address from reverse geocoding, label input, latitude and longitude stored.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 7: `C-10 Mes commandes`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screen C-10: order history with restaurant,
+  date, total, and status.
 
-Status: **Implemented; physical-device verification pending.** The approved
-implementation uses MapLibre with OpenFreeMap/OpenStreetMap map data and Android
-`Geocoder`; it requires no Google Maps SDK, Google Cloud billing, or API key. Task
-definition, prerequisites, and acceptance criteria are in §9.3.
+Status: **Not started.** Task definition, verified prerequisites, and acceptance
+criteria are in §9.5.
 
-**Previous task (C-07) is complete** — implemented, debug-build verified, and verified
-end-to-end by the project owner on a physical Android phone on 2026-11-18
-(registration, duplicate phone/e-mail, confirmation e-mail deep link, session
-restoration, guest cart preserved). Committed on `feature/client-registration` and
-pushed; `main` was not updated. See §2.4, §3, and §9.1–§9.2.
+**Previous task (C-09) is complete.** Checkout was implemented, build-verified,
+SQL-verified against a local rollback transaction, and verified end-to-end by the project
+owner on a physical Android phone on 2026-11-19, after the owner pushed
+`20261119120000_create_orders.sql` to the remote Supabase project. C-09 source is in the
+working tree and was not committed by the AI session. See §2.5, §3, and §9.4.
+
+**C-08** is implemented and merged into `main` through PR #27 (`ceaabcf`). The C-09
+device pass exercised the address selection/creation path; C-08-specific items (GPS
+recentering, dark-theme readability, cart persistence across process death) were not
+separately reported in that pass.
+
+**Earlier tasks:** C-01 to C-07 are owner-reported working on a physical Android phone.
+C-07 closure details remain in §2.4, §3, and §9.1–§9.2.
 
 ## 2. Implementation State
 
@@ -155,6 +161,58 @@ Backend (applied by the project owner before the device test):
   `public.is_phone_registered(text)` granted to `anon`/`authenticated`.
   The migration fails with an explicit message if duplicate phones already exist.
 
+### 2.5 C-09 checkout delivered (2026-11-19)
+
+Backend:
+
+- `supabase/migrations/20261119120000_create_orders.sql` —
+  `public.create_orders(p_address_id uuid, p_items jsonb)`, `SECURITY DEFINER` with
+  `SET search_path = ''`. Requires an authenticated active `CLIENT`, an address owned by
+  the caller, a non-empty array of `{menu_item_id, quantity}`, positive integer
+  quantities, available dishes, active restaurants, and configured
+  `commission_rate`/`delivery_fee`.
+- Creates one `CREATED` order per restaurant plus its `order_items` in a single
+  transaction. Duplicate dish lines are summed. `prix_unitaire` is snapshotted,
+  `commission_amount` is computed per line, and `subtotal`, `delivery_fee`,
+  `total_price`, and `platform_profit` are derived by the database; no monetary value is
+  accepted from the client.
+- Stable errors: `AUTH_REQUIRED`, `ACCESS_DENIED`, `ADDRESS_NOT_OWNED`,
+  `INVALID_ARGUMENT`, `MENU_ITEM_UNAVAILABLE`, `RESTAURANT_INACTIVE`,
+  `PRICING_NOT_CONFIGURED`. `EXECUTE` is granted to `authenticated` only.
+- No RLS policy was added or weakened. `orders`/`order_items` remain write-restricted to
+  authorized functions.
+
+Android data layer (`:core:auth`):
+
+- `Order.kt` — `OrderLine`, `CreatedOrder`.
+- `OrderRepository.kt` — calls `create_orders` with only the address id and
+  `(menu_item_id, quantity)` lines.
+- `AddressRepository.listOwned()` — selects the caller's addresses through the existing
+  `addresses_select` RLS policy and sorts them by label.
+
+Android UI/navigation:
+
+- `app/.../ui/checkout/CheckoutViewModel.kt` and `CheckoutScreen.kt` — saved-address
+  chooser, "Ajouter une adresse" entry to the C-08 map, per-restaurant lines with
+  subtotal and delivery fee, total to pay, "Paiement à la livraison", confirm action,
+  French loading/error states, and a confirmation screen with the number of created
+  orders and the database total.
+- `app/.../ClientApp.kt` — new `Checkout` destination. Authenticated Cart "Commander"
+  opens checkout; guests keep the sign-in redirect and the cart. The cart (memory and
+  `CartStorage`) is cleared immediately when the database confirms, so a process death
+  on the confirmation screen cannot reorder the same cart. Confirmation returns Home.
+- Backend refusals keep the cart and show a French message, except cart-clearing on
+  success.
+
+Known limitations:
+
+- `create_orders` has no idempotency key: if the response is lost after the transaction
+  commits, a retry can create a second set of orders.
+- Checkout lists saved addresses and adds new ones; address listing/deletion management
+  remains C-13.
+- The cart summary uses local prices for review; only the database totals are
+  authoritative.
+
 ## 3. Verification Performed
 
 ### C-03 closure (2026-11-17)
@@ -233,34 +291,76 @@ Backend (applied by the project owner before the device test):
   `tawsilfood://auth/confirm` is allowlisted in the remote Auth URL configuration.
 - Git: committed on `feature/client-registration` and pushed. `main` was not updated.
 
+### C-09 implementation and closure (2026-11-19)
+
+AI checks:
+
+- `JAVA_HOME=/usr/lib/jvm/jdk-21.0.10-oracle-x64 ./gradlew :app:assembleDebug` →
+  **BUILD SUCCESSFUL**.
+- `:app-delivery:assembleDebug` → **BUILD SUCCESSFUL**.
+- `git diff --check` → **PASS**.
+- `create_orders` was executed against the local Supabase Postgres inside a
+  `BEGIN … ROLLBACK` transaction; no row or function was persisted. Verified:
+  - a two-restaurant cart produced two `CREATED` orders with matching
+    `subtotal`/`delivery_fee`/`total_price`/`platform_profit`, and the
+    `order_items.commission_amount` sum equalled `platform_profit`;
+  - duplicate lines for one dish were merged into a single item row;
+  - `AUTH_REQUIRED`, `ADDRESS_NOT_OWNED`, `INVALID_ARGUMENT` (empty array and fractional
+    quantity), `MENU_ITEM_UNAVAILABLE`, `RESTAURANT_INACTIVE`, and
+    `PRICING_NOT_CONFIGURED` were raised as expected;
+  - failed attempts in a mixed cart created no orders (atomicity).
+- `:app:testDebugUnitTest` was not executed. The pre-existing test-process classpath
+  failure still blocks every JVM test (§4).
+- No AI-run device/emulator check, no AI decoding of the RPC response on-device, and no
+  inspection of the remote Supabase project.
+
+Project-owner verification:
+
+- The owner pushed `20261119120000_create_orders.sql` to the remote Supabase project and
+  tested C-09 end-to-end on a physical Android phone on 2026-11-19, reporting the flow
+  working.
+- **Owner report; not independently reproduced.** The remote migration state and the
+  HTTP/decoding path are therefore owner-verified, not AI-verified.
+
 ## 4. Remaining Work (carry-over)
 
-1. Tick `C-02` through `C-07` in the roadmap's Android Client checklist. The roadmap is
-   left untouched by AI sessions; this is a project-owner action.
+1. Tick `C-02` through `C-09` in the roadmap's Android Client checklist. The roadmap is
+   left untouched by AI sessions; this is a project-owner action. C-08-specific checklist
+   items (GPS recentering, dark theme, cart persistence) were not separately reported
+   after their fixes.
 2. Diagnose the unit-test runtime classpath failure separately. It blocks every JVM test,
-   including the pre-existing `ExampleUnitTest`.
+   including the pre-existing `ExampleUnitTest`, so C-09 behaviour has no automated test
+   evidence.
 3. Fix the same dark-theme issue that was corrected in C-03 in `HomeScreen.kt`: the
    empty-catalogue and error headings have no explicit color and stay black on dark backgrounds.
-4. Optional: resend-confirmation-email UI for the awaiting-confirmation state; not
+4. C-09 limitation: `create_orders` has no idempotency key. A lost HTTP response after
+   commit can lead to duplicated orders if the user retries. Fix belongs to a future
+   hardening task with a verified design.
+5. Optional: resend-confirmation-email UI for the awaiting-confirmation state; not
    implemented (the user returns to sign-in instead).
-5. Optional: Home restaurant cards still show initial-letter avatars instead of logos
+6. Optional: Home restaurant cards still show initial-letter avatars instead of logos
    (C-02 deviation under ADR-008).
 
-## 5. Out of Scope
+## 5. Out of Scope (C-10)
 
-- C-09 to C-13.
-- Backend order creation (`create_orders`, `cancel_order`) and checkout/payment details.
-- Adding Google Maps, Google Cloud billing, or a paid geocoding provider.
-- Database schema, migration, RLS policy, or Edge Function changes unless a verified defect
-  blocks a correct implementation; report before changing them.
+- C-11 to C-13.
+- Order tracking/detail, cancellation, `cancel_order`, and restaurant/delivery order
+  actions.
+- Payment collection; Cash On Delivery remains the only payment mode.
+- Address management (C-13) and profile (C-12).
+- Database schema, migration, RLS policy, RPC, or Edge Function changes. C-10 must read
+  through the existing `orders_select_authorized` policy; report before changing anything.
 - Web and Delivery application changes.
 - Unrelated refactoring or new dependencies without owner approval.
 
 ## 6. Constraints
 
 - Clients use only the public anon key. Never place service-role or private credentials in Android code.
-- RLS is the authorization boundary; client filters are defense in depth only.
+- RLS is the authorization boundary; client filters are defense in depth only. C-10 is
+  read-only and must not add write policies or expose other users' orders.
 - Adding to the cart must stay available without authentication; login is required only to order.
+- Checkout amounts are database-authoritative. Do not reintroduce client-supplied prices,
+  fees, or totals in any order path.
 - Follow existing conventions: Gradle Kotlin DSL, version catalog, Compose, MVVM,
   repositories in `:core:auth` (ADR-007), French UI strings, existing brand components.
 - Do not read `apps/android/local.properties` or any credential file.
@@ -322,6 +422,27 @@ owner-verified on a physical Android phone):
 - [x] End-to-end device verification of registration + e-mail confirmation
   (project-owner report, 2026-11-18).
 
+For C-09 checkout (`[x]` = implemented and verified; basis in §3 and §9.4):
+
+- [x] An authenticated client can open checkout from the Cart, choose or add a delivery
+  address, review per-restaurant lines and fees, see the total to pay and the
+  "à la livraison" mention, and confirm (owner device report).
+- [x] Confirmation creates one `CREATED` order per restaurant with database-computed
+  prices, fees, commissions, and totals (local SQL execution; owner report that the
+  checkout flow works).
+- [x] Created orders belong to the caller; `create_orders` and the existing RLS policies
+  remain the authorization boundary, with no service-role use (code review + local SQL).
+- [x] The cart is cleared only after the database confirms the orders (source).
+- [x] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check`
+  passes.
+- [x] Runtime verified on a physical Android phone (project-owner report, 2026-11-19);
+  the owner also pushed the migration to the remote project.
+- [ ] Not explicitly exercised on-device or by an AI session: the French UI messages for
+  each backend refusal, the immediate cart-clearing/process-death behaviour, and the
+  on-device decoding of the RPC response.
+- [ ] No automated test covers checkout: `:app:testDebugUnitTest` remains broken (§4).
+- [ ] No idempotency guard exists for a retried `create_orders` callback (§4).
+
 ## 8. Resolved C-04 Decisions and C-05 Questions
 
 1. Cart is in memory for the current app session; no DataStore persistence was added.
@@ -332,7 +453,7 @@ owner-verified on a physical Android phone):
 6. C-06 sign-in must preserve the existing app-scoped cart and return to the caller flow.
 7. C-07 registration follows C-06.
 
-## 9. C-07 Closure and Next Task
+## 9. Closure History and Next Task
 
 ### 9.1 Owner actions completed (2026-11-18)
 
@@ -378,7 +499,10 @@ All items were reported working on a physical Android phone:
 Not exercised at all by an AI session: any device/emulator run, the remote Supabase
 configuration, and expired/invalid-link handling on-device.
 
-### 9.3 Next task — C-08 delivery address picker on a map
+### 9.3 C-08 delivery address picker on a map (previous task)
+
+Historical task definition. C-08 was implemented and merged through PR #27
+(`ceaabcf`); the C-09 device pass used the address selection/creation path. See §9.4.
 
 Objective:
 Let an authenticated `CLIENT` pick a delivery address on a map, reverse-geocode it, add
@@ -467,14 +591,82 @@ Implementation status (2026-11-18):
   requests are debounced.
 - Manual address entry remains available when Geocoder fails; selected coordinates are
   retained independently of the resolved address.
-- Physical-device verification is still pending. Do not mark C-08 complete until the
-  project owner tests the flow on an Android phone.
+- Physical-device verification was still pending at that point. It was later partially
+  covered by the C-09 device pass (address selection/creation); C-08-specific items below
+  were not separately reported.
 
 Owner device verification (2026-11-18):
 
 - Confirmed the MapLibre initialization crash was fixed and the map became visible.
 - Found current-location, theme consistency, and cart persistence gaps; those fixes are
-  implemented in source but require another physical-device verification pass.
+  implemented in source but required another physical-device verification pass, which was
+  not separately enumerated in the later C-09 report.
 
-Out of scope: C-09 checkout/review, `create_orders`, C-10 to C-13, and Web/Delivery
-changes.
+Out of scope (for C-08): C-09 checkout/review, `create_orders`, C-10 to C-13, and
+Web/Delivery changes.
+
+### 9.4 C-09 closure
+
+**C-09 status: complete.** Implemented in source, Android build-verified, RPC verified
+against the local database in a rolled-back transaction, and verified end-to-end by the
+project owner on a physical Android phone on 2026-11-19 after applying
+`20261119120000_create_orders.sql` to the remote Supabase project.
+
+- Not verified by AI: the remote migration content/state, on-device JSON decoding of the
+  RPC result, the checkout UI on a device, and the error paths on a device.
+- Not committed: the C-09 source and migration remain in the working tree. The AI session
+  did not commit, stage, or push.
+- Known limitation: no idempotency key for `create_orders` (§4 item 4).
+
+### 9.5 Next task — C-10 client order history (`Mes commandes`)
+
+Objective:
+Let an authenticated `CLIENT` see the orders they created, read-only, with restaurant,
+date, total, and status.
+
+Verified prerequisites:
+
+- `orders_select_authorized` (redefined in
+  `20261114150000_enforce_active_account_access.sql`) lets an authenticated, active user
+  select orders where `client_id = auth.uid()`. This policy is the authorization boundary.
+- `public.orders` provides `id`, `restaurant_id`, `status`, `subtotal`, `delivery_fee`,
+  `total_price`, `created_at`, and `updated_at`.
+- `public.restaurants` exposes names to authenticated clients only for `is_active = true`
+  through `restaurants_select_public`. An order whose restaurant was later deactivated
+  may therefore resolve without a name; the screen must handle that gracefully rather
+  than drop the order.
+- `OrderRepository` and `Order` exist in `:core:auth` (C-09).
+
+Scope:
+
+- Add an order-summary model (order id, restaurant id and name, status, total, created
+  date) and an `OrderRepository` read method that selects only the caller's orders,
+  newest first.
+- Add `app/.../ui/orders/OrdersScreen.kt` and `OrdersViewModel.kt`: list rows with
+  restaurant, French-formatted date, `%.3f DT` total, and French status label; loading,
+  empty, error/retry states; refresh when the screen resumes.
+- Add a `Mes commandes` entry point for authenticated clients (Home header or account
+  area); guests are redirected to sign-in. Do not implement C-11 detail, tracking, or
+  cancellation.
+- Read-only: no RLS, schema, RPC, or Edge Function changes.
+
+Acceptance criteria:
+
+- [ ] An authenticated client opens `Mes commandes` and sees only their own orders,
+  newest first.
+- [ ] Each row shows the restaurant, the order date, the total, and the status in French.
+- [ ] Loading, empty, and error/retry states are present; a missing restaurant name is
+  handled without crashing.
+- [ ] Guests cannot reach the history; they are sent to sign-in.
+- [ ] RLS remains the authorization boundary; no service-role key and no new write policy.
+- [ ] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check`
+  passes.
+- [ ] Runtime verification is recorded with its basis (project-owner device report).
+- [ ] `:app:testDebugUnitTest` is not claimed as passing while the existing classpath
+  failure remains.
+
+Open questions for the next session:
+
+- Exact date format (French locale, e.g. `19/11/2026 14:05`).
+- Whether to display the order count or pagination; the MVP history is expected to be
+  small, so local sorting of a single query is sufficient unless the owner says otherwise.

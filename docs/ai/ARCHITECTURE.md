@@ -234,6 +234,13 @@ Verified Client flow as of 18 November 2026 (from `ClientApp.kt`, `MainActivity.
 - `TawsilFoodApplication` initializes MapLibre once in `Application.onCreate()` before
   any Client `MapView` is constructed; the Client manifest registers this application
   class.
+- C-09 adds a `Checkout` destination between the Cart and order creation. It lists the
+  caller's saved addresses (existing `addresses_select` policy), offers the C-08 map to
+  add one, shows per-restaurant lines/fees and the total with "Paiement à la livraison",
+  then calls the `create_orders` RPC with only `address_id` and
+  `{menu_item_id, quantity}` lines. The database computes the authoritative totals; the
+  local cart (memory and `CartStorage`) is cleared only after the call succeeds. Guests
+  still route from Cart to `SignIn`.
 
 C-02 through C-05 are implemented in source. `:app:assembleDebug` succeeded on
 17 November 2026 for C-02 through C-05 builds. Runtime behavior for C-02 through C-05
@@ -250,7 +257,7 @@ This is only a source-tree and flow observation. It does not establish build suc
 
 ### 5.1 Database migrations
 
-At the time of inspection, `supabase/migrations/` contains 23 SQL migration files.
+At the time of inspection, `supabase/migrations/` contains 24 SQL migration files.
 
 Their names indicate database work for:
 - Initial schema.
@@ -280,6 +287,17 @@ C-07 backend pieces (source only; remote application unconfirmed):
   `anon`/`authenticated`. The RPC is a UX pre-check; the unique index is the
   enforcement boundary and also covers concurrent signups. The migration aborts if
   existing profiles already share a phone number.
+
+C-09 backend (source only; remote application is owner-reported, not inspected):
+
+- `20261119120000_create_orders.sql` — `SECURITY DEFINER` RPC
+  `public.create_orders(p_address_id uuid, p_items jsonb)` with `search_path = ''`.
+  Requires an active `CLIENT`, an address owned by the caller, positive integer
+  quantities, available dishes, active restaurants, and configured pricing. Inserts one
+  `CREATED` order per restaurant plus `order_items` in one transaction; prices,
+  commissions, subtotal, delivery fee, total, and platform profit come from database
+  records. `EXECUTE` is granted only to `authenticated`; no insert policy is added to
+  `orders` or `order_items`.
 
 ### 5.2 Supabase configuration
 
