@@ -298,7 +298,9 @@ This document records important technical and architectural decisions that affec
 
 ### ADR-020 — C-11 splits Day 7 tracking from Day 8 live map, and cancels only via an RPC
 
-- **Status:** Proposed; C-11 not started
+- **Status:** Implemented in source and build-verified; `cancel_order` verified against
+  local Postgres in a rolled-back transaction; owner device-verified on 2026-11-19.
+  Explicit remote-migration confirmation pending.
 - **Date:** 2026-11-19
 - **Context:** The roadmap lists C-11 in Day 7 (status, detail, rejection reason,
   `Annuler` only while `CREATED`) and again in Day 8 (map with restaurant, address, and
@@ -322,11 +324,57 @@ This document records important technical and architectural decisions that affec
 - **Evidence:** `docs/source/DEVELOPMENT_ROADMAP.md` Day 7/Day 8,
   `docs/rpc-contracts.md` `cancel_order`,
   `supabase/migrations/20261113233854_enforce_order_status_transitions.sql`,
-  `docs/ai/CURRENT_TASK.md` §9.6.
+  `supabase/migrations/20261119130000_create_cancel_order.sql`,
+  `docs/ai/CURRENT_TASK.md` §2.7 and §9.6.
 
 ## Proposed or Unverified Decisions
 
 Record proposals here until their implementation and approval are verified.
+
+### ADR-021 — C-12 + C-13 ship together with a narrow self-service profile boundary
+
+- **Status:** Proposed; next task not started
+- **Date:** 2026-11-19
+- **Context:** The roadmap leaves `C-12 Profil` and `C-13 Mes adresses` as the last two
+  Client Day 7 screens. `public.users` stores `nom`, `prenom`, `email`, `telephone`,
+  `role`, and `status`; `users_update_own_or_admin` allows an owner update, while
+  `protect_user_role_and_status` and the column grant keep role/status immutable. E-mail
+  and password are owned by Supabase Auth.
+- **Decision:** Deliver C-12 and C-13 as one Client account area. Only `nom`, `prenom`,
+  and `telephone` are editable; e-mail is displayed read-only, and role/status remain
+  immutable server-side. Use the existing users/address policies with no new migration.
+  The profile links to "Mes adresses" and sign-out, and Home gains a "Mon profil" entry
+  for signed-in clients.
+- **Rationale:** One account area avoids two overlapping entry points and keeps
+  authentication identity (e-mail/password) out of a screen that only updates profile
+  data. Reusing the existing RLS policy preserves the authorization boundary.
+- **Consequences:** A duplicate phone update must map the unique-index failure to a French
+  message, and the app session must refresh after a successful save so Home shows the new
+  name. E-mail/password changes remain out of scope.
+- **Evidence:** `docs/source/CAHIER_DES_CHARGES.md` C-12/C-13,
+  `supabase/migrations/20261114150000_enforce_active_account_access.sql`,
+  `supabase/migrations/20261113233025_protect_user_role_and_status.sql`,
+  `supabase/migrations/20261118120000_client_signup_phone_guard.sql`,
+  `docs/ai/CURRENT_TASK.md` §9.7.
+
+### ADR-022 — Address deletion never cascades into order history
+
+- **Status:** Proposed; next task not started
+- **Date:** 2026-11-19
+- **Context:** `addresses_delete_own` lets a client delete their own address, but
+  `orders.address_id` is a `NOT NULL` foreign key with no `ON DELETE` action. An address
+  used by a past order is part of that order's delivery record.
+- **Decision:** Delete addresses with a direct RLS-scoped `DELETE`. If an order references
+  the address, let the foreign key reject the delete, keep the row visible, and show a
+  French explanation that the address is tied to order history. Do not add a cascade,
+  soft-delete column, or schema migration for this task.
+- **Rationale:** Preserving the address referenced by an order protects history and avoids
+  a destructive schema change for a convenience feature. RLS remains the delete boundary.
+- **Consequences:** A client cannot remove an address that was used by any order. If
+  archival becomes a requirement, a separate reviewed migration would be needed.
+- **Evidence:** `supabase/migrations/20261113213152_initial_schema.sql` (orders/addresses
+  foreign key), `supabase/migrations/20261114150000_enforce_active_account_access.sql`
+  (`addresses_delete_own`), `docs/ai/CURRENT_TASK.md` §9.7.
 
 ### ADR-017 — C-08 address picker uses MapLibre, OpenFreeMap, and Android Geocoder
 

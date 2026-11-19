@@ -253,6 +253,17 @@ Verified Client flow as of 18 November 2026 (from `ClientApp.kt`, `MainActivity.
   reloads on resume, and shows French status labels and device-timezone dates
   (`dd MMM yyyy 'à' HH:mm`) with `%.3f DT` totals. No detail, tracking, or cancellation is
   part of C-10.
+- C-11 adds the `orders/{orderId}` destination. History rows open
+  `OrderDetailScreen`, which reads the caller's order, `order_items`, dish names,
+  restaurant name, and delivery address through `OrderRepository.getDetail()`. The
+  existing `orders_select_authorized`/`order_items_select_authorized` policies remain the
+  authorization boundary; an explicit `client_id` filter is defense in depth. Missing
+  restaurant/dish/address rows render fallbacks, so a deactivated restaurant does not drop
+  the order. The screen shows a French status progression, the rejection reason when
+  `REJECTED`, item/total detail, and `Annuler` only while `CREATED`. Cancellation calls
+  the `cancel_order` RPC (never a client `UPDATE`), with a confirmation dialog and a
+  detail/history refresh afterwards. The Day 8 map, Realtime subscription, driver
+  position, and Delivery RPCs are not implemented.
 
 C-02 through C-05 are implemented in source. `:app:assembleDebug` succeeded on
 17 November 2026 for C-02 through C-05 builds. Runtime behavior for C-02 through C-05
@@ -310,6 +321,16 @@ C-09 backend (source only; remote application is owner-reported, not inspected):
   commissions, subtotal, delivery fee, total, and platform profit come from database
   records. `EXECUTE` is granted only to `authenticated`; no insert policy is added to
   `orders` or `order_items`.
+
+C-11 backend (source only; remote application pending):
+
+- `20261119130000_create_cancel_order.sql` — `SECURITY DEFINER` RPC
+  `public.cancel_order(p_order_id uuid)` with `search_path = ''`. Derives the caller from
+  `auth.uid()`, requires an active `CLIENT` owner, and applies a conditional
+  `CREATED → CANCELLED` update so a concurrent restaurant acceptance is not overwritten.
+  Raises `AUTH_REQUIRED`, `ACCESS_DENIED`, `ORDER_NOT_FOUND`, or `INVALID_TRANSITION`.
+  `EXECUTE` is revoked from `PUBLIC`/`anon` and granted only to `authenticated`; no update
+  policy is added to `orders`.
 
 ### 5.2 Supabase configuration
 

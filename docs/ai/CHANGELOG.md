@@ -11,6 +11,63 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-11-19 — C-11 owner device-verified
+
+- **Owner report:** The project owner installed the debug build on a physical Android
+  phone, exercised the C-11 order-tracking flow, and reported it working. **Not
+  independently reproduced by an AI session**, and the owner did not itemize the
+  rejection-reason, guest-redirect, post-acceptance, or deactivated-restaurant branches.
+- **Still pending:** explicit confirmation that
+  `20261119130000_create_cancel_order.sql` is applied to the remote Supabase project, and
+  the roadmap `C-11` tick.
+- **Source:** no change in this entry. Documentation updated in `CURRENT_TASK.md`,
+  `PROJECT_STATE.md`, and `DECISIONS.md` (ADR-020 status).
+
+## 2026-11-19 — C-11 handoff; C-12 + C-13 combined
+
+- **Documentation only.** `CURRENT_TASK.md` records C-11 as implemented, build-verified,
+  and local-SQL verified, but not device-verified and not applied remotely at that time.
+  A new §9.7 defines the next task as the combined C-12 profile + C-13 saved-addresses
+  delivery. *(Superseded: the owner device-verified C-11 afterwards; see the entry above.)*
+- **Next task scope:** edit `nom`/`prenom`/`telephone` only (e-mail, role, and status
+  read-only), sign out through the existing flow, and manage saved addresses with
+  list/add/delete. E-mail and password changes stay outside the app. Existing
+  users/address RLS policies are reused; no backend change is planned. Deleting an address
+  referenced by an order is refused rather than cascaded.
+- **Decisions:** ADR-021 (combined account area and narrow profile boundary) and ADR-022
+  (non-cascading address deletion).
+- **Source:** no source change in this handoff entry.
+
+## 2026-11-19 — C-11 client order tracking implemented
+
+- **Status:** Implemented in source, Android build-verified, and `cancel_order` verified
+  against local Postgres in a rolled-back transaction. Not device-verified, and the
+  migration is not applied to the remote project. Source is uncommitted.
+- **Backend:** Added `supabase/migrations/20261119130000_create_cancel_order.sql` —
+  `SECURITY DEFINER` `public.cancel_order(p_order_id uuid)` with `search_path = ''`.
+  Requires an active `CLIENT` owner and a conditional `CREATED → CANCELLED` update, so a
+  concurrent acceptance is never overwritten. `PUBLIC`/`anon` cannot execute it; no write
+  policy was added.
+- **Data layer:** Added `OrderDetail`, `OrderItemDetail`, `OrderAddressDetail`,
+  `CancelledOrder`, and typed cancellation failures. `OrderRepository.getDetail()` reads
+  the caller's order, items, restaurant, and address with null fallbacks for RLS-hidden
+  rows; `cancelOrder()` calls the RPC and classifies its errors.
+- **UI:** History rows now open `orders/{orderId}`. The detail screen shows a French
+  status progression, rejection reason, restaurant/date, address, item lines, and
+  subtotal/delivery fee/total, with loading/not-found/error states. `Annuler` appears only
+  while `CREATED` and uses a confirmation dialog; success refreshes the detail and the
+  history.
+- **Verified:** `:app:assembleDebug`, `:app-delivery:assembleDebug`, `git diff --check`.
+  Local SQL: owner cancellation, invalid transitions, missing order, non-owner,
+  suspended/wrong-role, anonymous, function flags, and grants. Rolled back.
+- **Not verified:** Kotlin/PostgREST detail reads, the RPC call, on-device UI, the remote
+  migration, and automated tests (`:app:testDebugUnitTest` still fails).
+- **Handoff:** Updated `CURRENT_TASK.md` (§2.7, §3, §9.6, new §9.7), `PROJECT_STATE.md`,
+  `ARCHITECTURE.md`, `DECISIONS.md` (ADR-020; new ADR-021/ADR-022), and this changelog.
+  The next implementation task combines C-12 profile and C-13 saved addresses.
+- **Next:** owner applies the migration and device-verifies C-11. Then implement the
+  combined C-12 + C-13 task; Day 8 map/Realtime/driver position remains a later task.
+
 ## 2026-11-19 — C-10 owner device-verified; C-11 defined
 
 - **Status:** C-10 complete after project-owner verification on a physical Android

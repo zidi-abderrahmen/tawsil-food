@@ -52,10 +52,11 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
 ## 4. Current Roadmap Position
 
 - **Recorded milestone:** Day 7 — order flow, dated Thursday, 19 November 2026.
-  Day 7 is in progress: C-08 and C-09 are merged and complete; C-10 is complete after the
-  project-owner device check; C-11 is next.
+  Day 7 is in progress: C-08, C-09, and C-10 are merged and complete. C-11 is implemented
+  and owner device-verified; only explicit remote-migration confirmation and the roadmap
+  tick remain.
 - **Recorded cumulative project completion:** 59%, according to the roadmap. It has not
-  been recalculated for C-08, C-09, or C-10.
+  been recalculated for C-08 through C-11.
 - **C-01 (splash/session):** Reported completed by the user. Source exists
   (`SplashScreen`, `SplashViewModel`, `ClientSession`); the roadmap checklist still shows
   C-01 unchecked.
@@ -76,12 +77,26 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
 - **C-10 (client order history `Mes commandes`):** Implemented in source,
   Android build-verified, and verified by the project owner on a physical Android phone
   on 2026-11-19. Read-only through the existing `orders_select_authorized` policy; no
-  backend change. **Owner report; not independently reproduced by an AI session.** Source
-  remains uncommitted in the working tree.
-- **Next milestone:** C-11 order tracking (`Suivi d'une commande`), Day 7 scope: status,
-  detail, rejection reason, and cancellation while `CREATED`. The map/Realtime/driver
-  position completion is Day 8. Definition and acceptance criteria are in
-  `docs/ai/CURRENT_TASK.md` §9.6.
+  backend change. **Owner report; not independently reproduced by an AI session.** Merged
+  into `main` through PR #29 (`b660d0b`).
+- **C-11 (client order tracking `Suivi d'une commande`, Day 7):** Implemented in source
+  and Android build-verified. The new `cancel_order` RPC was executed against the local
+  Supabase Postgres in a rolled-back transaction (owner cancellation, invalid
+  transitions, missing order, non-owner/inactive/wrong-role, anonymous, function flags,
+  and grants). The project owner then verified the C-11 flow on a physical Android phone
+  on 2026-11-19 and reported it working. **Owner report; not independently reproduced by
+  an AI session.** The owner did not itemize branches, and the remote migration
+  application was not explicitly confirmed.
+- **Next milestone:** C-11 closure: confirm whether
+  `20261119130000_create_cancel_order.sql` is applied to the remote Supabase project and
+  tick `C-11` in the roadmap checklist. The map/Realtime/driver position completion is
+  Day 8.
+- **Next implementation task:** C-12 + C-13 combined — Client profile and saved
+  addresses. Profile shows and updates `nom`/`prenom`/`telephone` (e-mail read-only),
+  links to address management and sign-out. "Mes adresses" lists, adds through the C-08
+  map, and deletes the caller's addresses; an order-linked address cannot be deleted
+  because `orders.address_id` references it. No backend change is expected. Definition
+  and acceptance criteria are in `docs/ai/CURRENT_TASK.md` §9.7.
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.
@@ -90,10 +105,11 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Branch:** `main` at `1294dff` (Merge PR #28, C-09). The working tree now contains the
-  uncommitted C-10 implementation: modified `ClientApp.kt`, `HomeScreen.kt`,
-  `Order.kt`, `OrderRepository.kt`, plus the untracked
-  `app/.../ui/orders/` package.
+- **Branch:** `main` at `b660d0b` (Merge PR #29, C-10). The working tree now contains the
+  uncommitted C-11 implementation: modified `ClientApp.kt`, `Order.kt`,
+  `OrderRepository.kt`, `OrdersScreen.kt`, `OrderPresentation.kt`, plus the new
+  `OrderDetailScreen.kt`, `OrderDetailViewModel.kt`, and
+  `supabase/migrations/20261119130000_create_cancel_order.sql`.
 - **C-08:** Merged into `main` through PR #27 (`ceaabcf`), including the MapLibre,
   location, theme, and cart-persistence fixes.
 - **C-07:** Merged into `main` through PR #26. The earlier
@@ -101,9 +117,11 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 - **C-06:** Merged into `main` through PR #25 (`c096727`).
 - **C-02:** Merged via PR #20 (`d954b6a`).
 - **Remote Supabase:** The project owner reports pushing/applying the C-09 migration.
-  This was not inspected by an AI session. C-10 required no remote change.
+  This was not inspected by an AI session. C-10 required no remote change. The C-11
+  `cancel_order` migration is local only and still needs the owner to apply it.
 - The AI session that implemented C-09 did not commit, stage, or push; the project owner
-  later merged it through PR #28. The C-10 session also did not commit, stage, or push.
+  later merged it through PR #28. The C-10 session also did not commit, stage, or push;
+  the owner merged it through PR #29. The C-11 session did not commit, stage, or push.
 
 ## 6. Implementation and Verification Status
 
@@ -124,7 +142,7 @@ Distinguish clearly between:
 - Tested successfully.
 - Independently verified.
 
-C-02 through C-10 runtime behaviour rests on project-owner device reports
+C-02 through C-11 runtime behaviour rests on project-owner device reports
 (`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase, and no
 AI session has inspected the remote Supabase project configuration.
 
@@ -141,6 +159,16 @@ device/emulator, and no automated test covers it because the test process still 
 before assertions. The project owner then verified the flow on a physical Android phone
 on 2026-11-19 and reported it working; the report did not itemize the empty, error, and
 deactivated-restaurant branches.
+
+C-11 AI verification covers source review, `:app:assembleDebug`,
+`:app-delivery:assembleDebug`, `git diff --check`, and `cancel_order` executed against the
+local Supabase Postgres inside a `BEGIN … ROLLBACK` transaction (authorization,
+transitions, errors, function flags, and grants). The Kotlin detail reads, the RPC call,
+and the screen were not executed against a live PostgREST endpoint or a device by an AI
+session. The project owner then verified the C-11 flow on a physical Android phone on
+2026-11-19 and reported it working; the report did not itemize the rejection, guest, and
+deactivated-restaurant branches. The remote migration application was not explicitly
+confirmed by the owner, and `:app:testDebugUnitTest` still fails before assertions.
 
 ## 7. Security Principles
 
@@ -169,17 +197,26 @@ Status: reconciled on 17 November 2026. A first controlled session loaded only t
 
 ### Current AI mission
 
-C-08, C-09, and C-10 are complete. C-09 checkout is owner-verified end-to-end on a
-physical Android device (2026-11-19), including a remote `create_orders` migration pushed
-by the owner. C-10 `Mes commandes` is implemented, build-verified, and owner-verified on
-device as a read-only history through the existing `orders` RLS policy; its source is
-uncommitted.
+C-08, C-09, and C-10 are complete and merged. C-09 checkout is owner-verified end-to-end
+on a physical Android device (2026-11-19), including a remote `create_orders` migration
+pushed by the owner. C-10 `Mes commandes` is owner-verified on device as a read-only
+history through the existing `orders` RLS policy.
 
-The immediate next task is C-11 order tracking (`Suivi d'une commande`), Day 7 scope:
-status and progression, item/total detail, rejection reason, and cancellation while
-`CREATED`. It requires a new `cancel_order` RPC; the map/Realtime/driver-position
-completion is Day 8. Definition, prerequisites, acceptance criteria, and open questions
-are in `docs/ai/CURRENT_TASK.md` §9.6.
+C-11 order tracking (`Suivi d'une commande`), Day 7 scope, is implemented in source and
+build-verified: status progression, item/total detail, rejection reason, delivery
+address, and cancellation while `CREATED` through the new `cancel_order` RPC. The RPC was
+verified against local Postgres in a rolled-back transaction, and the project owner
+reported the flow working on a physical Android phone. **Owner report; not independently
+reproduced.** The remote migration application was not explicitly confirmed, and the
+owner did not itemize the rejection/guest/deactivated-restaurant branches. The
+map/Realtime/driver-position completion is Day 8. Verification status and acceptance
+criteria are in `docs/ai/CURRENT_TASK.md` §3 and §9.6.
+
+The next implementation task combines C-12 and C-13: **Client profile + saved addresses**
+in one delivery. It uses the existing `users_update_own_or_admin` and address-owner
+policies; no backend change is expected. Address deletion must stay non-cascading so order
+history is never rewritten. Definition and acceptance criteria are in
+`docs/ai/CURRENT_TASK.md` §9.7. C-11 owner verification remains a carry-over action.
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 
