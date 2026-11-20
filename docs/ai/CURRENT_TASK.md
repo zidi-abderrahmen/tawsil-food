@@ -2,17 +2,19 @@
 
 ## 1. Current Task
 
-**Task: L-07 — Android Delivery my deliveries (`Mes livraisons`).**
+**Task: L-08 — Android Delivery active delivery (`Livraison en cours`).**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-07`.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-08`.
 - `docs/source/CAHIER_DES_CHARGES.md` §15.2.
 
 Status: **Not started / Planning.**
 
-**L-06 is complete and owner device-verified.** Implemented in source, build-verified, and
-verified on a physical Android phone by the project owner on 2026-11-20. Available-order detail
-and the `accept_delivery` RPC migration were added. Details are in §2.14 and §9.13.
+**L-07 is complete and owner device-verified.** Implemented in source, build-verified, and
+verified on a physical Android phone by the project owner on 2026-11-20. A "Mes livraisons"
+list of assigned orders was added through existing RLS. Details are in §2.15 and §9.14.
+
+**L-06 is complete and owner device-verified.** Details are in §2.14 and §9.13.
 
 **L-05 is complete and owner device-verified.** Details are in §2.13 and §9.12.
 
@@ -487,6 +489,21 @@ Known limitations:
 - `apps/android/app-delivery/.../DeliveryApp.kt`: new `order_detail/{orderId}` route; home
   reloads after acceptance.
 - No RLS policy change; the new RPC is the only backend change.
+
+### 2.15 L-07 Delivery my deliveries (`Mes livraisons`) delivered in source (2026-11-20)
+
+- `apps/android/core/auth/.../Order.kt`: added `AssignedOrder`.
+- `apps/android/core/auth/.../OrderRepository.kt`: added `listAssignedToDelivery()` selecting
+  `delivery_id = auth.uid()` orders newest first and resolving restaurant names; RLS
+  (`orders_select_authorized`, `restaurants_select_authenticated`) remains the boundary.
+- `apps/android/app-delivery/.../ui/orders/MyDeliveriesViewModel.kt` (new): loading/content/
+  error state with retry.
+- `apps/android/app-delivery/.../ui/orders/MyDeliveriesScreen.kt` (new): assigned-order cards
+  (restaurant, French date, French status label, total), loading, empty, and error/retry states.
+- `apps/android/app-delivery/.../ui/home/DeliveryHomeScreen.kt`: added a "Mes livraisons" top
+  bar action.
+- `apps/android/app-delivery/.../DeliveryApp.kt`: added `my_deliveries` route.
+- No schema, RLS, RPC, or Edge Function change.
 
 ## 3. Verification Performed
 
@@ -1487,9 +1504,9 @@ Acceptance criteria:
 - [ ] No schema, RLS, RPC, or Edge Function change without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
 
-### 9.14 Next task — L-07: Android Delivery my deliveries (`Mes livraisons`)
+### 9.14 L-07 Android Delivery my deliveries (`Mes livraisons`)
 
-**Status: Not started / Planning.**
+**Status: Implemented in source, build-verified, and owner device-verified (2026-11-20).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-07`.
@@ -1510,5 +1527,34 @@ Acceptance criteria:
 - [ ] A signed-in delivery partner can open "Mes livraisons" and see only their assigned orders.
 - [ ] Each row shows restaurant, French status, date, and total.
 - [ ] Loading, empty, and error/retry states are present.
+- [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
+- [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
+
+### 9.15 Next task — L-08: Android Delivery active delivery (`Livraison en cours`)
+
+**Status: Not started / Planning.**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-08`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2.
+
+Objective:
+Complete the active delivery flow for a `DELIVERY` partner: map, restaurant, client address,
+authorized client information, and the "Commande récupérée" and "Commande livrée" actions.
+
+Scope:
+- Add an active-delivery screen for an assigned order (`ASSIGNED` or `PICKED_UP`).
+- Show the restaurant, delivery address, and authorized client information.
+- Add "Commande récupérée" (`ASSIGNED → PICKED_UP`) and "Commande livrée" (`PICKED_UP →
+  DELIVERED`) actions through a verified RPC path (`update_delivery_status`).
+- Handle loading, error/retry, and already-delivered states.
+- Keep French strings and existing brand components.
+
+Acceptance criteria:
+- [ ] A delivery partner can open an assigned order and see restaurant, address, and authorized
+  client information.
+- [ ] "Commande récupérée" transitions `ASSIGNED → PICKED_UP`.
+- [ ] "Commande livrée" transitions `PICKED_UP → DELIVERED`.
+- [ ] Status transitions are enforced by the database, not only the UI.
 - [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.

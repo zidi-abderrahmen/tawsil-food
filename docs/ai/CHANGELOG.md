@@ -633,3 +633,20 @@ This file records significant development changes and AI session handoffs.
   `git diff --check` passed. Owner device-verified detail and acceptance on a physical Android
   phone on 2026-11-20.
 - **Remaining:** L-07 Mes livraisons not implemented; `:app:testDebugUnitTest` still broken.
+
+## 2026-11-20 — L-07 Android Delivery my deliveries (`Mes livraisons`)
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on a physical
+  Android phone.
+- **Implemented:**
+  - Added `AssignedOrder` and `OrderRepository.listAssignedToDelivery()` (RLS-scoped).
+  - Added `MyDeliveriesViewModel` and `MyDeliveriesScreen` with loading, empty, and error/retry
+    states.
+  - Added a "Mes livraisons" action to the delivery home and a `my_deliveries` route.
+- **Files:** `apps/android/core/auth/.../{Order,OrderRepository}.kt`,
+  `apps/android/app-delivery/.../ui/orders/{MyDeliveriesViewModel,MyDeliveriesScreen}.kt`,
+  `apps/android/app-delivery/.../ui/home/DeliveryHomeScreen.kt`,
+  `apps/android/app-delivery/.../DeliveryApp.kt`.
+- **Verification:** `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded;
+  `git diff --check` passed. Owner device-verified on a physical Android phone on 2026-11-20.
+- **Remaining:** L-08 active delivery not implemented; `:app:testDebugUnitTest` still broken.

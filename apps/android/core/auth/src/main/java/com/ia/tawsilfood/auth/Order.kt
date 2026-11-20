@@ -92,6 +92,20 @@ data class OrderDetail(
     val items: List<OrderItemDetail>,
 )
 
+/** One order assigned to the signed-in delivery partner (L-07). */
+@Serializable
+data class AssignedOrder(
+    val id: String,
+    @SerialName("restaurant_id")
+    val restaurantId: String,
+    val restaurantName: String? = null,
+    val status: String,
+    @SerialName("total_price")
+    val totalPrice: Double,
+    @SerialName("created_at")
+    val createdAt: String,
+)
+
 /** Full detail of one available order for a delivery partner (L-06). */
 data class AvailableOrderDetail(
     val id: String,

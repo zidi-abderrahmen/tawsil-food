@@ -258,6 +258,59 @@ class OrderRepository {
     }
 
     /**
+     * Lists the orders assigned to the signed-in delivery partner, newest first.
+     *
+     * Authorization is enforced by `orders_select_authorized`, which exposes
+     * `delivery_id = auth.uid()` to active delivery users. The explicit
+     * `delivery_id` filter is defense in depth. Restaurant names are resolved in
+     * a second query; deactivated restaurants keep a null name.
+     */
+    suspend fun listAssignedToDelivery(): List<AssignedOrder> {
+        val client = requireSupabaseClient()
+        val userId = client.auth.currentUserOrNull()?.id
+            ?: error("Une session livreur est nécessaire pour consulter vos livraisons.")
+
+        val orders = client.from("orders")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "restaurant_id",
+                    "status",
+                    "total_price",
+                    "created_at",
+                ),
+            ) {
+                filter {
+                    eq("delivery_id", userId)
+                }
+                order("created_at", Order.DESCENDING)
+            }
+            .decodeList<AssignedOrderRow>()
+
+        if (orders.isEmpty()) return emptyList()
+
+        val restaurantNames = client.from("restaurants")
+            .select(columns = Columns.list("id", "nom")) {
+                filter {
+                    isIn("id", orders.map(AssignedOrderRow::restaurantId).distinct())
+                }
+            }
+            .decodeList<RestaurantName>()
+            .associate { it.id to it.nom }
+
+        return orders.map { order ->
+            AssignedOrder(
+                id = order.id,
+                restaurantId = order.restaurantId,
+                restaurantName = restaurantNames[order.restaurantId],
+                status = order.status,
+                totalPrice = order.totalPrice,
+                createdAt = order.createdAt,
+            )
+        }
+    }
+
+    /**
      * Loads one available order with its item lines, restaurant name and
      * delivery address, without a client filter. Authorization is enforced by
      * `orders_select_authorized`, which exposes available orders to active
@@ -500,6 +553,19 @@ private data class OrderAddressRow(
 private data class RestaurantName(
     val id: String,
     val nom: String,
+)
+
+/** One `orders` row of the L-07 assigned-orders list. */
+@Serializable
+private data class AssignedOrderRow(
+    val id: String,
+    @SerialName("restaurant_id")
+    val restaurantId: String,
+    val status: String,
+    @SerialName("total_price")
+    val totalPrice: Double,
+    @SerialName("created_at")
+    val createdAt: String,
 )
 
 /** One `orders` row of the L-05 available-orders list. */
