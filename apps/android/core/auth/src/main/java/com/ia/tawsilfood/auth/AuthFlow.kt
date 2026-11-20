@@ -64,6 +64,7 @@ fun AuthFlow(
     onAuthenticated: ((UserProfile) -> Unit)? = null,
     onPending: ((UserProfile) -> Unit)? = null,
     onSuspended: ((UserProfile) -> Unit)? = null,
+    onBanned: (() -> Unit)? = null,
     onRegister: (() -> Unit)? = null,
 ) {
     val repository = remember { SupabaseAuthRepository() }
@@ -89,9 +90,16 @@ fun AuthFlow(
                 }
                 accountState ?: AuthScreenState.SignedOut()
             } catch (error: Exception) {
-                AuthScreenState.SignedOut(
-                    authErrorMessage(error, "Impossible de vérifier la session."),
-                )
+                if (isAuthBanned(error)) {
+                    onBanned?.invoke()
+                    AuthScreenState.SignedOut(
+                        "Votre compte est suspendu. Contactez un administrateur.",
+                    )
+                } else {
+                    AuthScreenState.SignedOut(
+                        authErrorMessage(error, "Impossible de vérifier la session."),
+                    )
+                }
             }
         }
     }
@@ -137,7 +145,15 @@ fun AuthFlow(
                 accountState
             } catch (error: Exception) {
                 android.util.Log.e("AuthFlow", "Sign-in failed", error)
-                AuthScreenState.SignedOut(authErrorMessage(error, "La connexion a échoué."))
+                if (isAuthBanned(error)) {
+                    password = ""
+                    onBanned?.invoke()
+                    AuthScreenState.SignedOut(
+                        "Votre compte est suspendu. Contactez un administrateur.",
+                    )
+                } else {
+                    AuthScreenState.SignedOut(authErrorMessage(error, "La connexion a échoué."))
+                }
             }
         }
     }
