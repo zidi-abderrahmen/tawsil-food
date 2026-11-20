@@ -62,6 +62,8 @@ fun AuthFlow(
     expectedRole: String,
     onBack: (() -> Unit)? = null,
     onAuthenticated: ((UserProfile) -> Unit)? = null,
+    onPending: ((UserProfile) -> Unit)? = null,
+    onSuspended: ((UserProfile) -> Unit)? = null,
     onRegister: (() -> Unit)? = null,
 ) {
     val repository = remember { SupabaseAuthRepository() }
@@ -76,8 +78,16 @@ fun AuthFlow(
             AuthScreenState.ConfigurationMissing
         } else {
             try {
-                repository.restoreProfile()?.toAccountState(expectedRole)
-                    ?: AuthScreenState.SignedOut()
+                val accountState = repository.restoreProfile()?.toAccountState(expectedRole)
+                if (accountState != null) {
+                    when (accountState.decision) {
+                        AuthAccessDecision.ALLOWED -> onAuthenticated?.invoke(accountState.profile)
+                        AuthAccessDecision.PENDING -> onPending?.invoke(accountState.profile)
+                        AuthAccessDecision.SUSPENDED -> onSuspended?.invoke(accountState.profile)
+                        else -> Unit
+                    }
+                }
+                accountState ?: AuthScreenState.SignedOut()
             } catch (error: Exception) {
                 AuthScreenState.SignedOut(
                     authErrorMessage(error, "Impossible de vérifier la session."),
@@ -118,11 +128,15 @@ fun AuthFlow(
                 val profile = repository.signIn(normalizedEmail, password)
                 password = ""
                 val accountState = profile.toAccountState(expectedRole)
-                if (accountState.decision == AuthAccessDecision.ALLOWED) {
-                    onAuthenticated?.invoke(profile)
+                when (accountState.decision) {
+                    AuthAccessDecision.ALLOWED -> onAuthenticated?.invoke(profile)
+                    AuthAccessDecision.PENDING -> onPending?.invoke(profile)
+                    AuthAccessDecision.SUSPENDED -> onSuspended?.invoke(profile)
+                    else -> Unit
                 }
                 accountState
             } catch (error: Exception) {
+                android.util.Log.e("AuthFlow", "Sign-in failed", error)
                 AuthScreenState.SignedOut(authErrorMessage(error, "La connexion a échoué."))
             }
         }

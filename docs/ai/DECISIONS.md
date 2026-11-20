@@ -457,3 +457,16 @@ Use this format:
 - **Rationale:** Why was it selected?
 - **Consequences:** What must future development respect?
 - **Evidence:** Relevant source files, documentation, or tests.
+
+### ADR-012 — AuthFlow extended with optional pending/suspended callbacks for Delivery
+
+- **Status:** Confirmed
+- **Date:** 2026-11-20
+- **Decision:** The shared `AuthFlow` gains optional `onPending` and `onSuspended` callbacks
+  invoked for the corresponding `AuthAccessDecision`. Existing callers (Client) leave them null
+  and retain the denial-message behavior.
+- **Rationale:** Delivery partners may legitimately be PENDING/SUSPENDED and must be routed to
+  holding screens on sign-in, whereas the client flow treats those states as access denial.
+  Adding optional callbacks avoids duplicating AuthFlow or weakening the client behavior.
+- **Consequences:** AuthFlow remains the single shared entry point; new Delivery flows reuse it
+  without role-specific forks.

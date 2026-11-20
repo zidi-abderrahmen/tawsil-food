@@ -540,3 +540,19 @@ This file records significant development changes and AI session handoffs.
 - **Files:** Relevant paths.
 - **Verification:** Commands, tests, or checks actually performed.
 - **Remaining work:** Known incomplete items or blockers.
+
+## 2026-11-20 — L-02 Android Delivery sign-in (`Connexion`)
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on a physical
+  Android phone.
+- **Implemented:**
+  - Extended shared `AuthFlow` with optional `onPending`/`onSuspended` callbacks.
+  - Wired `DeliveryRoute.Login` to `AuthFlow` with `expectedRole = "DELIVERY"`, routing
+    ACTIVE → Home, PENDING → PendingApproval, SUSPENDED → Suspended.
+  - Added a `DeliveryRoute.Registration` placeholder route for the registration link.
+- **Files:** `apps/android/core/auth/.../AuthFlow.kt`,
+  `apps/android/app-delivery/.../DeliveryApp.kt`.
+- **Verification:** `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded;
+  `git diff --check` passed. Owner device-tested PENDING, ACTIVE, and SUSPENDED flows on a
+  physical Android phone on 2026-11-20.
+- **Remaining:** L-03 registration not implemented; `:app:testDebugUnitTest` still broken.
