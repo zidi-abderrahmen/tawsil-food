@@ -470,3 +470,16 @@ Use this format:
   Adding optional callbacks avoids duplicating AuthFlow or weakening the client behavior.
 - **Consequences:** AuthFlow remains the single shared entry point; new Delivery flows reuse it
   without role-specific forks.
+
+### ADR-013 — Delivery signup creates a PENDING delivery profile
+
+- **Status:** Confirmed
+- **Date:** 2026-11-20
+- **Decision:** Delivery registration sends `signup_role = DELIVERY` in Supabase Auth metadata,
+  and the shared signup trigger creates a `DELIVERY` profile with `status = PENDING`.
+- **Rationale:** Delivery partners must be validated by an admin before they can operate, unlike
+  clients who are created `ACTIVE`. The shared `RegistrationFlow` therefore routes PENDING
+  deliveries to the pending holding screen.
+- **Consequences:** The shared `signUp` accepts an optional `signupRole` (default `CLIENT`); the
+  client flow is unchanged. Delivery accounts require admin approval before reaching the active
+  delivery home.
