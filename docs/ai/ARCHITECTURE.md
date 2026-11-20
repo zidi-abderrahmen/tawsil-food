@@ -174,10 +174,10 @@ The inspected Client source tree includes:
 - `ui/splash/SplashViewModel.kt`
 - UI theme files
 
-Verified Client flow as of 18 November 2026 (from `ClientApp.kt`, `MainActivity.kt`, `HomeScreen.kt`, `HomeViewModel.kt`, `RestaurantDetailScreen.kt`, `RestaurantDetailViewModel.kt`, `SplashViewModel`, and `ui/auth/*` usages):
+Verified Client flow as of 20 November 2026 (from `ClientApp.kt`, `MainActivity.kt`, `HomeScreen.kt`, `HomeViewModel.kt`, `RestaurantDetailScreen.kt`, `RestaurantDetailViewModel.kt`, `ProfileScreen.kt`, `ProfileViewModel.kt`, `SplashViewModel`, and `ui/auth/*` usages):
 
 - `ClientApp` uses Jetpack Navigation Compose with `Start` (splash), `Home`, `Detail`,
-  `Cart`, `Checkout`, `Address`, `Orders`, `SignIn`, `Register`, and
+  `Cart`, `Checkout`, `Address`, `Orders`, `Profile`, `SignIn`, `Register`, and
   `EmailVerification` destinations.
 - `Start` renders `SplashScreen` and moves to `Home` once `SplashViewModel` reaches
   `SplashUiState.Ready`. The branded splash is held for at least 900 ms so a fast
@@ -264,6 +264,16 @@ Verified Client flow as of 18 November 2026 (from `ClientApp.kt`, `MainActivity.
   the `cancel_order` RPC (never a client `UPDATE`), with a confirmation dialog and a
   detail/history refresh afterwards. The Day 8 map, Realtime subscription, driver
   position, and Delivery RPCs are not implemented.
+- C-12 + C-13 add the `Profile` destination (`app/.../ui/profile/`), reached from a
+  "Mon profil" Home account row. One screen holds the editable `nom`/`prenom`/`telephone`
+  fields, a read-only e-mail, the caller's address list (add via the existing C-08
+  `Address` screen, delete with confirmation), and sign-out through the shared dialog.
+  `SupabaseAuthRepository.updateProfile()` writes only those three columns and
+  `AddressRepository.delete()` adds an explicit `user_id` filter plus `select("id")`;
+  the existing users/address policies and grants remain the authorization boundary, and
+  an order-linked address is refused by its foreign key instead of cascading. Address
+  reads reload on resume so an address added on the map appears on return. Guest access
+  redirects to `SignIn` as UX only. E-mail, password, role, and status stay immutable.
 
 C-02 through C-05 are implemented in source. `:app:assembleDebug` succeeded on
 17 November 2026 for C-02 through C-05 builds. Runtime behavior for C-02 through C-05

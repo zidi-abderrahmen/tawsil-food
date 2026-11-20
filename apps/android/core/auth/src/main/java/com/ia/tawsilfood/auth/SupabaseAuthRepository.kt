@@ -4,6 +4,7 @@ import android.net.Uri
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.parseSessionFromUrl
 import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
@@ -129,10 +130,81 @@ class SupabaseAuthRepository {
         requireClient().auth.signOut()
     }
 
+    /**
+     * C-12: updates the caller's editable profile columns.
+     *
+     * Only `nom`, `prenom` and `telephone` are sent. `users_update_own_or_admin`
+     * scopes the update to the caller, the column grants reject any other
+     * writable field, and the e-mail stays owned by Supabase Auth. The unique
+     * normalized-phone index is the duplicate boundary; a 23505 violation is
+     * surfaced as [ProfileUpdateFailure.DUPLICATE_PHONE].
+     */
+    suspend fun updateProfile(
+        nom: String,
+        prenom: String,
+        telephone: String,
+    ): UserProfile {
+        val client = supabaseClient
+            ?: throw ProfileUpdateException(ProfileUpdateFailure.NOT_CONFIGURED)
+        val userId = client.auth.currentUserOrNull()?.id
+            ?: throw ProfileUpdateException(ProfileUpdateFailure.AUTH_REQUIRED)
+        val normalizedPhone = normalizePhone(telephone).ifBlank { null }
+
+        val profiles = try {
+            client.from("users").update(
+                update = {
+                    set("nom", nom.trim())
+                    set("prenom", prenom.trim())
+                    if (normalizedPhone == null) {
+                        setToNull("telephone")
+                    } else {
+                        set("telephone", normalizedPhone)
+                    }
+                },
+            ) {
+                select(Columns.list("nom", "prenom", "email", "telephone", "role", "status"))
+                filter {
+                    eq("id", userId)
+                }
+            }.decodeList<UserProfile>()
+        } catch (error: Exception) {
+            throw ProfileUpdateException(classifyProfileUpdate(error), error)
+        }
+
+        return profiles.singleOrNull()
+            ?: throw ProfileUpdateException(ProfileUpdateFailure.NOT_FOUND)
+    }
+
+    private fun classifyProfileUpdate(error: Throwable): ProfileUpdateFailure {
+        val restError = generateSequence(error) { it.cause }
+            .filterIsInstance<PostgrestRestException>()
+            .firstOrNull()
+        val details = generateSequence(error) { it.cause }
+            .mapNotNull { it.message }
+            .joinToString(" ")
+
+        return when {
+            restError?.code == "23505" -> ProfileUpdateFailure.DUPLICATE_PHONE
+            "duplicate key" in details -> ProfileUpdateFailure.DUPLICATE_PHONE
+            "AUTH_REQUIRED" in details || "JWT" in details ->
+                ProfileUpdateFailure.AUTH_REQUIRED
+            else -> ProfileUpdateFailure.UNKNOWN
+        }
+    }
+
     private suspend fun loadProfile(userId: String): UserProfile {
         val profiles = requireClient()
             .from("users")
-            .select(columns = Columns.list("nom", "prenom", "role", "status")) {
+            .select(
+                columns = Columns.list(
+                    "nom",
+                    "prenom",
+                    "email",
+                    "telephone",
+                    "role",
+                    "status",
+                ),
+            ) {
                 filter {
                     eq("id", userId)
                 }

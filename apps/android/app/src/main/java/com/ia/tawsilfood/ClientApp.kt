@@ -29,6 +29,7 @@ import com.ia.tawsilfood.ui.checkout.CheckoutScreen
 import com.ia.tawsilfood.ui.home.HomeScreen
 import com.ia.tawsilfood.ui.orders.OrderDetailScreen
 import com.ia.tawsilfood.ui.orders.OrdersScreen
+import com.ia.tawsilfood.ui.profile.ProfileScreen
 import com.ia.tawsilfood.ui.restaurant.RestaurantDetailScreen
 import com.ia.tawsilfood.ui.splash.ClientSession
 import com.ia.tawsilfood.ui.splash.SplashScreen
@@ -43,6 +44,7 @@ private object ClientRoute {
     const val Address = "address"
     const val Checkout = "checkout"
     const val Orders = "orders"
+    const val Profile = "profile"
     const val SignIn = "signin"
     const val Register = "register"
     const val EmailVerification = "email-verification"
@@ -163,6 +165,13 @@ fun ClientApp(
                         navController.navigate(ClientRoute.SignIn)
                     }
                 },
+                onProfileClick = {
+                    if (session is ClientSession.Client) {
+                        navController.navigate(ClientRoute.Profile)
+                    } else {
+                        navController.navigate(ClientRoute.SignIn)
+                    }
+                },
                 onRestaurantClick = { restaurant ->
                     navController.navigate(ClientRoute.detail(restaurant.id))
                 },
@@ -272,6 +281,37 @@ fun ClientApp(
                 LaunchedEffect(Unit) {
                     navController.navigate(ClientRoute.SignIn) {
                         popUpTo(ClientRoute.OrderDetail) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                }
+            }
+        }
+
+        composable(ClientRoute.Profile) {
+            val current = session
+            if (current is ClientSession.Client) {
+                ProfileScreen(
+                    profile = current.profile,
+                    onBack = { navController.popBackStack() },
+                    onProfileUpdated = { updated ->
+                        session = ClientSession.Client(updated)
+                    },
+                    onAddAddress = { navController.navigate(ClientRoute.Address) },
+                    onSignOut = {
+                        session = ClientSession.Guest
+                        splashViewModel.signOut()
+                        navController.navigate(ClientRoute.Home) {
+                            popUpTo(ClientRoute.Home) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            } else {
+                // The guard is UX only: profile and address writes stay
+                // protected by the users/address RLS policies.
+                LaunchedEffect(Unit) {
+                    navController.navigate(ClientRoute.SignIn) {
+                        popUpTo(ClientRoute.Profile) { inclusive = true }
                         launchSingleTop = true
                     }
                 }
