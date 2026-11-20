@@ -377,6 +377,33 @@ This document records important technical and architectural decisions that affec
   (`addresses_delete_own`), `apps/android/core/auth/src/main/java/com/ia/tawsilfood/auth/AddressRepository.kt`,
   `docs/ai/CURRENT_TASK.md` §2.8, §3, and §9.7.
 
+### ADR-023 — Android Delivery app navigation and status-based splash routing (L-01)
+
+- **Status:** Confirmed and verified on physical device by project owner (2026-11-20).
+- **Date:** 2026-11-20
+- **Context:** Day 8 requires building the Delivery application (`:app-delivery`), starting
+  with `L-01 Écran de démarrage`. Unlike the Client app, delivery partners have no guest
+  browsing mode; they must be strictly authenticated and routed according to their `DELIVERY`
+  account status (`ACTIVE`, `PENDING`, `SUSPENDED`).
+- **Decision:** Establish Jetpack Navigation Compose in `app-delivery` with a `DeliveryApp`
+  navigation host. `L-01 DeliverySplashScreen` queries `restoreProfile()` and uses
+  `determineAuthAccess(profile, "DELIVERY")`:
+  - No session routes to `Login` (L-02).
+  - Role `DELIVERY` + status `ACTIVE` routes to delivery home (L-05).
+  - Role `DELIVERY` + status `PENDING` routes to waiting screen (L-04).
+  - Role `DELIVERY` + status `SUSPENDED` routes to suspension screen (L-04).
+  - Non-DELIVERY role or unrecognized status is blocked with an explanation and sign-out action.
+  The splash holds presentation for a minimum of 900 ms to ensure visual continuity.
+- **Rationale:** Ensures delivery order endpoints and actions cannot be accessed by
+  unauthenticated, wrong-role, or non-active accounts even at the UI level, reinforcing
+  backend RLS security.
+- **Consequences:** Subsequent Day 8 screens (`L-02` through `L-05`) connect directly into
+  this navigation graph at their respective routes.
+- **Evidence:** `docs/source/DEVELOPMENT_ROADMAP.md` Day 8,
+  `docs/source/CAHIER_DES_CHARGES.md` §15.2,
+  `apps/android/app-delivery/src/main/java/com/ia/tawsilfood/delivery/`,
+  `docs/ai/CURRENT_TASK.md` §2.9 and §9.8.
+
 ## Proposed or Unverified Decisions
 
 Record proposals here until their implementation and approval are verified.

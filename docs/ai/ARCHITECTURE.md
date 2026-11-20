@@ -279,10 +279,12 @@ C-02 through C-05 are implemented in source. `:app:assembleDebug` succeeded on
 17 November 2026 for C-02 through C-05 builds. Runtime behavior for C-02 through C-05
 was reported by the project owner on a physical device, not reproduced by an AI session.
 
-The inspected Delivery source tree includes:
+The inspected Delivery source tree (`:app-delivery`) includes:
 
 - `MainActivity.kt`
-- UI theme files
+- `DeliveryApp.kt` (Jetpack Navigation Compose host with `Splash`, `Login`, `PendingApproval`, `Suspended`, and `Home` routes)
+- `ui/splash/DeliverySplashScreen.kt` and `ui/splash/DeliverySplashViewModel.kt` (L-01 start screen, 900 ms hold, session restoration, and role/status evaluation)
+- UI theme files (`Color.kt`, `Theme.kt`, `Type.kt`)
 
 This is only a source-tree and flow observation. It does not establish build success, runtime behavior, or the complete implementation status of either app. Inspect the relevant source files before describing detailed screens, navigation, repositories, or business functionality.
 
