@@ -258,6 +258,149 @@ class OrderRepository {
     }
 
     /**
+     * Loads one available order with its item lines, restaurant name and
+     * delivery address, without a client filter. Authorization is enforced by
+     * `orders_select_authorized`, which exposes available orders to active
+     * delivery users. Returns null when the order is not visible.
+     *
+     * The delivery address is only readable once the order is assigned to the
+     * caller (`addresses_select`); before assignment it stays null.
+     */
+    suspend fun getAvailableDetail(orderId: String): AvailableOrderDetail? {
+        val client = requireSupabaseClient()
+
+        val order = client.from("orders")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "restaurant_id",
+                    "address_id",
+                    "status",
+                    "subtotal",
+                    "delivery_fee",
+                    "total_price",
+                    "created_at",
+                ),
+            ) {
+                filter {
+                    eq("id", orderId)
+                }
+            }
+            .decodeSingleOrNull<OrderRow>()
+            ?: return null
+
+        val items = client.from("order_items")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "menu_item_id",
+                    "quantite",
+                    "prix_unitaire",
+                ),
+            ) {
+                filter {
+                    eq("order_id", order.id)
+                }
+                order("id", Order.ASCENDING)
+            }
+            .decodeList<OrderItemRow>()
+
+        val dishNames = if (items.isEmpty()) {
+            emptyMap()
+        } else {
+            client.from("menu_items")
+                .select(columns = Columns.list("id", "nom")) {
+                    filter {
+                        isIn("id", items.map(OrderItemRow::menuItemId).distinct())
+                    }
+                }
+                .decodeList<MenuItemName>()
+                .associate { it.id to it.nom }
+        }
+
+        val restaurantName = client.from("restaurants")
+            .select(columns = Columns.list("id", "nom")) {
+                filter {
+                    eq("id", order.restaurantId)
+                }
+            }
+            .decodeSingleOrNull<RestaurantName>()
+            ?.nom
+
+        val address = client.from("addresses")
+            .select(columns = Columns.list("id", "label", "adresse")) {
+                filter {
+                    eq("id", order.addressId)
+                }
+            }
+            .decodeSingleOrNull<OrderAddressRow>()
+
+        return AvailableOrderDetail(
+            id = order.id,
+            restaurantName = restaurantName,
+            status = order.status,
+            subtotal = order.subtotal,
+            deliveryFee = order.deliveryFee,
+            totalPrice = order.totalPrice,
+            createdAt = order.createdAt,
+            address = address?.let { OrderAddressDetail(it.label, it.adresse) },
+            items = items.map { item ->
+                OrderItemDetail(
+                    id = item.id,
+                    menuItemId = item.menuItemId,
+                    name = dishNames[item.menuItemId],
+                    quantity = item.quantity,
+                    unitPrice = item.unitPrice,
+                )
+            },
+        )
+    }
+
+    /**
+     * Accepts an available order for the signed-in delivery partner through the
+     * `accept_delivery` RPC. Failures are surfaced as [DeliveryOrderException].
+     */
+    suspend fun acceptDelivery(orderId: String): AcceptedDelivery {
+        val client = supabaseClient
+            ?: throw DeliveryOrderException(DeliveryOrderFailure.NOT_CONFIGURED)
+        if (client.auth.currentUserOrNull() == null) {
+            throw DeliveryOrderException(DeliveryOrderFailure.AUTH_REQUIRED)
+        }
+
+        return try {
+            client.postgrest
+                .rpc(
+                    function = "accept_delivery",
+                    parameters = buildJsonObject {
+                        put("p_order_id", orderId)
+                    },
+                )
+                .decodeList<AcceptedDelivery>()
+                .firstOrNull()
+                ?: throw DeliveryOrderException(DeliveryOrderFailure.UNKNOWN)
+        } catch (error: DeliveryOrderException) {
+            throw error
+        } catch (error: Exception) {
+            throw DeliveryOrderException(classifyDeliveryOrder(error), error)
+        }
+    }
+
+    private fun classifyDeliveryOrder(error: Throwable): DeliveryOrderFailure {
+        val details = generateSequence(error) { it.cause }
+            .mapNotNull { it.message }
+            .joinToString(" ")
+
+        return when {
+            "AUTH_REQUIRED" in details -> DeliveryOrderFailure.AUTH_REQUIRED
+            "ACCESS_DENIED" in details -> DeliveryOrderFailure.ACCESS_DENIED
+            "ORDER_NOT_FOUND" in details -> DeliveryOrderFailure.ORDER_NOT_FOUND
+            "ORDER_ALREADY_TAKEN" in details -> DeliveryOrderFailure.ORDER_ALREADY_TAKEN
+            "INVALID_TRANSITION" in details -> DeliveryOrderFailure.INVALID_TRANSITION
+            else -> DeliveryOrderFailure.UNKNOWN
+        }
+    }
+
+    /**
      * Cancels one of the caller's orders through the `cancel_order` RPC.
      *
      * The database is the security boundary: it derives the caller from

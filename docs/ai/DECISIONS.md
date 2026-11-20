@@ -510,3 +510,17 @@ Use this format:
   flows.
 - **Consequences:** Order acceptance (L-06) and status transitions require a verified backend
   path and must be reported before changing the backend.
+
+### ADR-016 — Delivery order acceptance via a SECURITY DEFINER RPC
+
+- **Status:** Confirmed
+- **Date:** 2026-11-20
+- **Decision:** Delivery partners accept an available order through the new `accept_delivery`
+  RPC (`SECURITY DEFINER`, `search_path = ''`) rather than a client `UPDATE`. It atomically
+  transitions `AVAILABLE_FOR_DELIVERY → ASSIGNED` and sets `delivery_id = auth.uid()` only when
+  the order is still available and unassigned.
+- **Rationale:** RLS alone cannot guarantee a single winner among concurrent drivers; the
+  conditional update enforces exactly one successful acceptance. Client-side updates are not an
+  authorization boundary.
+- **Consequences:** `EXECUTE` is granted to `authenticated` only; no write policy was added.
+  Order status progression (L-08) still requires a verified RPC path.

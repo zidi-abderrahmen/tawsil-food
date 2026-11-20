@@ -2,17 +2,19 @@
 
 ## 1. Current Task
 
-**Task: L-06 — Android Delivery available-order detail (`Détail d'une commande disponible`).**
+**Task: L-07 — Android Delivery my deliveries (`Mes livraisons`).**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-06`.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-07`.
 - `docs/source/CAHIER_DES_CHARGES.md` §15.2.
 
 Status: **Not started / Planning.**
 
-**L-05 is complete and owner device-verified.** Implemented in source, build-verified, and
-verified on a physical Android phone by the project owner on 2026-11-20. `DeliveryHomeScreen`
-lists `AVAILABLE_FOR_DELIVERY` orders through existing RLS. Details are in §2.13 and §9.12.
+**L-06 is complete and owner device-verified.** Implemented in source, build-verified, and
+verified on a physical Android phone by the project owner on 2026-11-20. Available-order detail
+and the `accept_delivery` RPC migration were added. Details are in §2.14 and §9.13.
+
+**L-05 is complete and owner device-verified.** Details are in §2.13 and §9.12.
 
 **L-04 is complete and owner device-verified.** Details are in §2.12 and §9.11.
 
@@ -463,6 +465,28 @@ Known limitations:
 - `apps/android/app-delivery/.../DeliveryApp.kt`: `Home` route renders `DeliveryHomeScreen`;
   sign-out returns to Login.
 - No schema, RLS, RPC, or Edge Function change.
+
+### 2.14 L-06 Delivery available-order detail (`Détail d'une commande disponible`) delivered in source (2026-11-20)
+
+- `supabase/migrations/20261120130000_create_accept_delivery.sql` (new): `SECURITY DEFINER`
+  `accept_delivery(p_order_id uuid)` with `search_path = ''`. Requires an active `DELIVERY`
+  (`private.is_active_delivery()`), an existing `AVAILABLE_FOR_DELIVERY` order with
+  `delivery_id IS NULL`, and performs a conditional update to `ASSIGNED` with
+  `delivery_id = auth.uid()`. Errors: `AUTH_REQUIRED`, `ACCESS_DENIED`, `ORDER_NOT_FOUND`,
+  `INVALID_TRANSITION`, `ORDER_ALREADY_TAKEN`. `EXECUTE` granted to `authenticated` only.
+- `apps/android/core/auth/.../Order.kt`: added `AvailableOrderDetail`, `AcceptedDelivery`,
+  `DeliveryOrderFailure`, and `DeliveryOrderException`.
+- `apps/android/core/auth/.../OrderRepository.kt`: added `getAvailableDetail()` (no client
+  filter; RLS boundary) and `acceptDelivery()` with typed failures.
+- `apps/android/app-delivery/.../ui/orders/DeliveryOrderDetailViewModel.kt` (new): loading/
+  content/not-found/error states, accept action, and French error mapping.
+- `apps/android/app-delivery/.../ui/orders/DeliveryOrderDetailScreen.kt` (new): restaurant,
+  date, status, delivery address (when readable), item lines, subtotal/delivery fee/total, and
+  "Accepter".
+- `apps/android/app-delivery/.../ui/home/DeliveryHomeScreen.kt`: order cards open the detail.
+- `apps/android/app-delivery/.../DeliveryApp.kt`: new `order_detail/{orderId}` route; home
+  reloads after acceptance.
+- No RLS policy change; the new RPC is the only backend change.
 
 ## 3. Verification Performed
 
@@ -1432,9 +1456,9 @@ Acceptance criteria:
 - [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
 
-### 9.13 Next task — L-06: Android Delivery available-order detail (`Détail d'une commande disponible`)
+### 9.13 L-06 Android Delivery available-order detail (`Détail d'une commande disponible`)
 
-**Status: Not started / Planning.**
+**Status: Implemented in source, build-verified, and owner device-verified (2026-11-20).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-06`.
@@ -1461,4 +1485,30 @@ Acceptance criteria:
 - [ ] Loading, empty, and error/retry states are present.
 - [ ] "Accepter" is present only when a verified backend path exists; otherwise it is reported.
 - [ ] No schema, RLS, RPC, or Edge Function change without reporting.
+- [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
+
+### 9.14 Next task — L-07: Android Delivery my deliveries (`Mes livraisons`)
+
+**Status: Not started / Planning.**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-07`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2.
+
+Objective:
+Show the signed-in delivery partner's assigned orders (`delivery_id = auth.uid()`), including
+status and progression toward `PICKED_UP`/`DELIVERED`.
+
+Scope:
+- Add a "Mes livraisons" destination reachable from the delivery home.
+- Read the caller's assigned orders through existing RLS (`orders_select_authorized` exposes
+  `delivery_id = auth.uid()`).
+- Show restaurant, French status, date, and total; loading, empty, and error/retry states.
+- Keep French strings and existing brand components.
+
+Acceptance criteria:
+- [ ] A signed-in delivery partner can open "Mes livraisons" and see only their assigned orders.
+- [ ] Each row shows restaurant, French status, date, and total.
+- [ ] Loading, empty, and error/retry states are present.
+- [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.

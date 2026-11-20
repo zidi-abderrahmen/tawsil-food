@@ -118,7 +118,13 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   `orders_select_authorized` RLS, with loading, empty, and error/retry states, plus sign-out.
   Read-only; no schema, RLS, RPC, or Edge Function change. **Owner report; not independently
   reproduced by an AI session.**
-- **Next milestone:** L-06 Détail d'une commande disponible."
+- **L-06 (Delivery available-order detail, Day 8):** Implemented in source, build-verified, and
+  owner device-verified on a physical Android phone on 2026-11-20. Available-order cards open a
+  detail screen (restaurant, address when readable, items, totals) with an "Accepter" action
+  backed by the new `accept_delivery` RPC migration
+  `20261120130000_create_accept_delivery.sql` (atomic `AVAILABLE_FOR_DELIVERY → ASSIGNED`,
+  delivery_id = auth.uid()). **Owner report; not independently reproduced by an AI session.**
+- **Next milestone:** L-07 Mes livraisons."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.
