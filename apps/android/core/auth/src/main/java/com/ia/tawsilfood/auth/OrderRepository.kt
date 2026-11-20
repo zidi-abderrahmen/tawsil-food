@@ -104,6 +104,56 @@ class OrderRepository {
     }
 
     /**
+     * Lists the orders currently available for a delivery partner to accept,
+     * newest first.
+     *
+     * Authorization is enforced by `orders_select_authorized`, which exposes
+     * `AVAILABLE_FOR_DELIVERY` orders to active delivery users. The explicit
+     * status filter is defense in depth. Restaurant names are resolved in a
+     * second query; deactivated restaurants keep a null name.
+     */
+    suspend fun listAvailableForDelivery(): List<AvailableOrder> {
+        val client = requireSupabaseClient()
+
+        val orders = client.from("orders")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "restaurant_id",
+                    "total_price",
+                    "created_at",
+                ),
+            ) {
+                filter {
+                    eq("status", "AVAILABLE_FOR_DELIVERY")
+                }
+                order("created_at", Order.DESCENDING)
+            }
+            .decodeList<AvailableOrderRow>()
+
+        if (orders.isEmpty()) return emptyList()
+
+        val restaurantNames = client.from("restaurants")
+            .select(columns = Columns.list("id", "nom")) {
+                filter {
+                    isIn("id", orders.map(AvailableOrderRow::restaurantId).distinct())
+                }
+            }
+            .decodeList<RestaurantName>()
+            .associate { it.id to it.nom }
+
+        return orders.map { order ->
+            AvailableOrder(
+                id = order.id,
+                restaurantId = order.restaurantId,
+                restaurantName = restaurantNames[order.restaurantId],
+                totalPrice = order.totalPrice,
+                createdAt = order.createdAt,
+            )
+        }
+    }
+
+    /**
      * Loads one of the caller's orders with its item lines, restaurant name and
      * delivery address. Returns null when the order does not exist or is not
      * visible to the caller through `orders_select_authorized`.
@@ -307,4 +357,16 @@ private data class OrderAddressRow(
 private data class RestaurantName(
     val id: String,
     val nom: String,
+)
+
+/** One `orders` row of the L-05 available-orders list. */
+@Serializable
+private data class AvailableOrderRow(
+    val id: String,
+    @SerialName("restaurant_id")
+    val restaurantId: String,
+    @SerialName("total_price")
+    val totalPrice: Double,
+    @SerialName("created_at")
+    val createdAt: String,
 )

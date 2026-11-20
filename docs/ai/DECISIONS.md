@@ -496,3 +496,17 @@ Use this format:
   "connection failed" errors and can never reach the suspended holding screen.
 - **Consequences:** The suspended screen is reachable with a null profile; sign-out remains
   available. No RLS or schema change.
+
+### ADR-015 — Delivery available orders read through existing RLS
+
+- **Status:** Confirmed
+- **Date:** 2026-11-20
+- **Decision:** The delivery home lists `AVAILABLE_FOR_DELIVERY` orders using the existing
+  `orders_select_authorized` policy (which exposes available orders to active delivery users) and
+  resolves restaurant names through `restaurants_select_authenticated`. No new policy, RPC, or
+  write path was added.
+- **Rationale:** RLS is the security boundary; delivery order reads are already authorized for
+  available orders. Keeping L-05 read-only avoids weakening policies or adding untested write
+  flows.
+- **Consequences:** Order acceptance (L-06) and status transitions require a verified backend
+  path and must be reported before changing the backend.
