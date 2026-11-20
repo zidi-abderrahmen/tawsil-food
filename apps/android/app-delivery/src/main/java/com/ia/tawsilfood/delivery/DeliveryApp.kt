@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.ia.tawsilfood.auth.AuthFlow
 import com.ia.tawsilfood.auth.UserProfile
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashScreen
@@ -32,6 +33,7 @@ import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashViewModel
 object DeliveryRoute {
     const val Splash = "splash"
     const val Login = "login"
+    const val Registration = "registration"
     const val PendingApproval = "pending_approval"
     const val Suspended = "suspended"
     const val Home = "home"
@@ -87,12 +89,41 @@ fun DeliveryApp(
             )
         }
 
-        // Minimal destination placeholders for L-01 redirection:
         // L-02 (Connexion)
         composable(DeliveryRoute.Login) {
+            AuthFlow(
+                appName = "TawsilFood Livreur",
+                expectedRole = "DELIVERY",
+                onAuthenticated = { profile: UserProfile ->
+                    currentProfile = profile
+                    navController.navigate(DeliveryRoute.Home) {
+                        popUpTo(DeliveryRoute.Login) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onPending = { profile: UserProfile ->
+                    currentProfile = profile
+                    navController.navigate(DeliveryRoute.PendingApproval) {
+                        popUpTo(DeliveryRoute.Login) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onSuspended = { profile: UserProfile ->
+                    currentProfile = profile
+                    navController.navigate(DeliveryRoute.Suspended) {
+                        popUpTo(DeliveryRoute.Login) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onRegister = { navController.navigate(DeliveryRoute.Registration) },
+            )
+        }
+
+        // L-03 (Inscription) placeholder
+        composable(DeliveryRoute.Registration) {
             DeliveryPlaceholderScreen(
-                title = "Connexion Livreur",
-                subtitle = "Écran de connexion (L-02) — En attente d'implémentation",
+                title = "Inscription Livreur",
+                subtitle = "Écran d'inscription (L-03) — En attente d'implémentation",
             )
         }
 

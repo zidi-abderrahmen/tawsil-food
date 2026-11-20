@@ -2,19 +2,21 @@
 
 ## 1. Current Task
 
-**Task: L-02 — Android Delivery sign-in (`Connexion`).**
+**Task: L-03 — Android Delivery registration (`Inscription`).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026):
-  `L-02 Connexion`.
+  `L-03 Inscription`.
 - `docs/source/CAHIER_DES_CHARGES.md` §15.2: "E-mail et mot de passe ; lien vers l'inscription."
-- Existing shared `:core:auth` authentication and session infrastructure as baseline.
+- Shared `:core:auth` `RegistrationFlow` as baseline.
 
-Status: **Not started / Planning.** Definition, implementation notes, and acceptance criteria are in §9.9.
+Status: **Not started / Planning.**
 
-**L-01 is complete and owner device-verified.** Implemented in source, build-verified,
-and verified on a physical Android phone by the project owner on 2026-11-20 ("tested on
-Android Phone and it's working great"). Details are in §2.9, §3, and §9.8.
+**L-02 is complete and owner device-verified.** Implemented in source, build-verified,
+and verified on a physical Android phone by the project owner on 2026-11-20 (PENDING,
+ACTIVE, and SUSPENDED flows). Details are in §2.10, §3, and §9.9.
+
+**L-01 is complete and owner device-verified.** Details are in §2.9, §3, and §9.8.
 
 **Day 7 tasks (C-12 + C-13) are complete.** The combined profile and saved addresses
 screen was implemented in source, Android build-verified, verified against local Supabase
@@ -399,6 +401,16 @@ Known limitations:
     can navigate without implementing out-of-scope logic.
 - `apps/android/app-delivery/.../MainActivity.kt`:
   - Renders `TawsilFoodTheme { DeliveryApp() }`.
+
+### 2.10 L-02 Delivery sign-in (`Connexion`) delivered in source (2026-11-20)
+
+- `apps/android/core/auth/.../AuthFlow.kt`: added optional `onPending` and `onSuspended`
+  callbacks (backward-compatible); invoked for the corresponding `AuthAccessDecision` in both
+  the restore-profile and submit-credentials paths.
+- `apps/android/app-delivery/.../DeliveryApp.kt`: `DeliveryRoute.Login` now renders `AuthFlow`
+  with `expectedRole = "DELIVERY"`, routing ACTIVE → Home, PENDING → PendingApproval,
+  SUSPENDED → Suspended, and a registration link to a new `DeliveryRoute.Registration`
+  placeholder.
 
 ## 3. Verification Performed
 
@@ -1254,9 +1266,9 @@ Acceptance criteria for L-01:
 - [x] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
 - [x] Runtime verification is recorded on a physical device/emulator. *(Verified on a physical Android phone by the project owner, 2026-11-20.)*
 
-### 9.9 Next task — L-02: Android Delivery sign-in (`Connexion`)
+### 9.9 L-02 Android Delivery sign-in (`Connexion`)
 
-**Status: Not started / Planning.**
+**Status: Implemented in source, build-verified, and owner device-verified (2026-11-20).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-02 Connexion`.
@@ -1284,4 +1296,34 @@ Acceptance criteria:
 - [ ] Link to registration is present and navigates to the registration route (L-03).
 - [ ] Show/hide password toggle functions properly.
 - [ ] Network and credential errors are presented in clear French without crashing.
+- [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
+
+### 9.10 Next task — L-03: Android Delivery registration (`Inscription`)
+
+**Status: Not started / Planning.**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-03 Inscription`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2.
+
+Objective:
+Implement delivery partner registration using the shared `RegistrationFlow` configured for
+`expectedRole = "DELIVERY"`, with the same status gating as sign-in, and a return path to
+sign-in.
+
+Scope:
+- Wire `DeliveryRoute.Registration` to render `RegistrationFlow` with `expectedRole = "DELIVERY"`.
+- Support successful registration callback (`onRegistered`) checking account status:
+  ACTIVE → Home, PENDING → PendingApproval, SUSPENDED → Suspended.
+- Clear, validated form fields (email, password, confirmation, names, phone) with password
+  visibility toggle.
+- Clear French error messaging for invalid input, duplicate phone/e-mail, or network issues.
+
+Acceptance criteria:
+- [ ] Valid delivery partner registration creates an account through the shared flow.
+- [ ] Successful registration evaluates `status` and directs accordingly.
+- [ ] Attempting to register with a non-DELIVERY outcome is blocked with a French message.
+- [ ] Link back to sign-in is present and navigates to the login route.
+- [ ] Show/hide password toggle functions properly.
+- [ ] Network and validation errors are presented in clear French without crashing.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.

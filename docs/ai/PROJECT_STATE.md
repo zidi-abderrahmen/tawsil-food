@@ -93,8 +93,14 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   Android Phone and it's working great"). Navigation Compose and MVVM established for
   `:app-delivery`; session restoration and role/status checks determine redirection to `Login`
   (L-02), holding screens (L-04), or active home (L-05), with minimum branded splash duration.
-- **Next milestone:** L-02 Connexion. Only the roadmap ticks for `C-01` through `C-13`
-  and `L-01` remain carry-over owner actions. Details are in `docs/ai/CURRENT_TASK.md`.
+- **L-02 (Delivery sign-in `Connexion`, Day 8):** Implemented in source and build-verified.
+  `DeliveryRoute.Login` now renders the shared `AuthFlow` with `expectedRole = "DELIVERY"`,
+  routing ACTIVE → Home, PENDING → PendingApproval, SUSPENDED → Suspended. AuthFlow was
+  extended with optional `onPending`/`onSuspended` callbacks (backward-compatible). A
+  registration placeholder route (L-03) was added. Owner device-tested on a physical Android
+  phone (PENDING and ACTIVE and SUSPENDED flows) on 2026-11-20. **Owner report; not
+  independently reproduced by an AI session.**
+- **Next milestone:** L-03 Inscription."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.
