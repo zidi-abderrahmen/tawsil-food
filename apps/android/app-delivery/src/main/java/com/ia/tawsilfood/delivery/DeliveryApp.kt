@@ -23,7 +23,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.ia.tawsilfood.auth.AuthFlow
+import com.ia.tawsilfood.auth.RegistrationFlow
 import com.ia.tawsilfood.auth.UserProfile
+import com.ia.tawsilfood.auth.determineAuthAccess
+import com.ia.tawsilfood.auth.AuthAccessDecision
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashUiState
@@ -32,6 +36,7 @@ import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashViewModel
 object DeliveryRoute {
     const val Splash = "splash"
     const val Login = "login"
+    const val Registration = "registration"
     const val PendingApproval = "pending_approval"
     const val Suspended = "suspended"
     const val Home = "home"
@@ -87,12 +92,55 @@ fun DeliveryApp(
             )
         }
 
-        // Minimal destination placeholders for L-01 redirection:
         // L-02 (Connexion)
         composable(DeliveryRoute.Login) {
-            DeliveryPlaceholderScreen(
-                title = "Connexion Livreur",
-                subtitle = "Écran de connexion (L-02) — En attente d'implémentation",
+            AuthFlow(
+                appName = "TawsilFood Livreur",
+                expectedRole = "DELIVERY",
+                onAuthenticated = { profile: UserProfile ->
+                    currentProfile = profile
+                    navController.navigate(DeliveryRoute.Home) {
+                        popUpTo(DeliveryRoute.Login) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onPending = { profile: UserProfile ->
+                    currentProfile = profile
+                    navController.navigate(DeliveryRoute.PendingApproval) {
+                        popUpTo(DeliveryRoute.Login) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onSuspended = { profile: UserProfile ->
+                    currentProfile = profile
+                    navController.navigate(DeliveryRoute.Suspended) {
+                        popUpTo(DeliveryRoute.Login) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onRegister = { navController.navigate(DeliveryRoute.Registration) },
+            )
+        }
+
+        // L-03 (Inscription)
+        composable(DeliveryRoute.Registration) {
+            RegistrationFlow(
+                appName = "TawsilFood Livreur",
+                expectedRole = "DELIVERY",
+                onBack = { navController.popBackStack() },
+                onRegistered = { profile: UserProfile ->
+                    currentProfile = profile
+                    val destination = when (determineAuthAccess(profile, "DELIVERY")) {
+                        AuthAccessDecision.ALLOWED -> DeliveryRoute.Home
+                        AuthAccessDecision.PENDING -> DeliveryRoute.PendingApproval
+                        AuthAccessDecision.SUSPENDED -> DeliveryRoute.Suspended
+                        else -> DeliveryRoute.Login
+                    }
+                    navController.navigate(destination) {
+                        popUpTo(DeliveryRoute.Registration) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
             )
         }
 
