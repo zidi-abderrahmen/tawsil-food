@@ -11,6 +11,41 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-11-20 — C-12 + C-13 verified on device; Day 7 complete; migrations remotely pushed
+
+- **Status:** Verified on a physical Android phone by the project owner; Day 7 complete.
+- **Implemented:** Unified Client account screen (`ui/profile/ProfileScreen.kt` + `ProfileViewModel.kt`)
+  combining editable `nom`/`prenom`/`telephone`, read-only `email`, integrated "Mes adresses"
+  section (add via C-08 map, delete with confirmation dialog), and sign-out via shared dialog.
+  Home header/account area updated with "Mon profil" entry.
+- **Data layer (`:core:auth`):** `UserProfile` carries `email` and `telephone`;
+  `SupabaseAuthRepository.updateProfile()` updates editable columns with duplicate-phone (23505)
+  mapping. `AddressRepository.delete()` deletes by `id` and `user_id` with foreign-key constraint
+  (23503) mapping to preserve order history.
+- **Backend:** No new migrations. Existing `users_update_own_or_admin`, column grants,
+  normalized-phone unique index, `protect_user_role_and_status`, and `addresses_delete_own`
+  remain the security boundary. Project owner confirmed all migrations are remotely pushed.
+- **Verification:**
+  - AI: `:app:assembleDebug` and `:app-delivery:assembleDebug` succeeded; `git diff --check` passed;
+    policy and constraint behaviors verified in local Supabase rolled-back transaction.
+  - Owner: Reviewed code and verified full runtime behavior on a physical Android phone ("everything
+    is working great, the migrations are remotely pushed").
+- **Files modified/created:**
+  - Modified: `apps/android/app/src/main/java/com/ia/tawsilfood/ClientApp.kt`,
+    `apps/android/app/src/main/java/com/ia/tawsilfood/ui/home/HomeScreen.kt`,
+    `apps/android/core/auth/src/main/java/com/ia/tawsilfood/auth/Address.kt`,
+    `apps/android/core/auth/src/main/java/com/ia/tawsilfood/auth/AddressRepository.kt`,
+    `apps/android/core/auth/src/main/java/com/ia/tawsilfood/auth/AuthAccess.kt`,
+    `apps/android/core/auth/src/main/java/com/ia/tawsilfood/auth/SupabaseAuthRepository.kt`.
+  - Created: `apps/android/app/src/main/java/com/ia/tawsilfood/ui/profile/ProfileScreen.kt`,
+    `apps/android/app/src/main/java/com/ia/tawsilfood/ui/profile/ProfileViewModel.kt`.
+  - Docs: `docs/ai/PROJECT_STATE.md`, `docs/ai/CURRENT_TASK.md`, `docs/ai/ARCHITECTURE.md`,
+    `docs/ai/DECISIONS.md`, `docs/ai/CHANGELOG.md`.
+- **Remaining / Carry-over:**
+  - Pre-existing unit test JVM classpath failure (`:app:testDebugUnitTest`).
+  - Owner action: tick completed tasks (C-01 to C-13) in roadmap.
+- **Next Task:** Day 8 — Android Delivery application foundation (`:app-delivery`): L-01 to L-04.
+
 ## 2026-11-19 — C-11 owner device-verified
 
 - **Owner report:** The project owner installed the debug build on a physical Android

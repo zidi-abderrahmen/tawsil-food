@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -41,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +65,7 @@ fun HomeScreen(
     cartItemCount: Int,
     onCartClick: () -> Unit,
     onOrdersClick: () -> Unit,
+    onProfileClick: () -> Unit,
     homeViewModel: HomeViewModel = viewModel(),
 ) {
     val state by homeViewModel.uiState.collectAsState()
@@ -79,6 +82,7 @@ fun HomeScreen(
         cartItemCount = cartItemCount,
         onCartClick = onCartClick,
         onOrdersClick = onOrdersClick,
+        onProfileClick = onProfileClick,
     )
 
     if (showSignOutDialog) {
@@ -104,6 +108,7 @@ private fun HomeContent(
     cartItemCount: Int,
     onCartClick: () -> Unit,
     onOrdersClick: () -> Unit,
+    onProfileClick: () -> Unit,
 ) {
     val heroContent = brandHeroContentColor()
     val query = (state as? HomeUiState.Content)?.query.orEmpty()
@@ -196,7 +201,19 @@ private fun HomeContent(
                     .padding(horizontal = 20.dp, vertical = 20.dp),
             ) {
                 if (session is ClientSession.Client) {
-                    OrdersShortcut(onClick = onOrdersClick)
+                    AccountShortcut(
+                        icon = Icons.Outlined.Person,
+                        title = "Mon profil",
+                        subtitle = "Gérez vos informations et adresses",
+                        onClick = onProfileClick,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    AccountShortcut(
+                        icon = Icons.AutoMirrored.Outlined.ReceiptLong,
+                        title = "Mes commandes",
+                        subtitle = "Retrouvez vos commandes passées",
+                        onClick = onOrdersClick,
+                    )
                     Spacer(Modifier.height(12.dp))
                 }
 
@@ -401,7 +418,12 @@ private fun CatalogueError(
 }
 
 @Composable
-private fun OrdersShortcut(onClick: () -> Unit) {
+private fun AccountShortcut(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
@@ -425,7 +447,7 @@ private fun OrdersShortcut(onClick: () -> Unit) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ReceiptLong,
+                        imageVector = icon,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )
@@ -434,13 +456,13 @@ private fun OrdersShortcut(onClick: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    "Mes commandes",
+                    title,
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.onSurface,
                     maxLines = 1,
                 )
                 Text(
-                    "Retrouvez vos commandes passées",
+                    subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSurfaceVariant,
                     maxLines = 1,
