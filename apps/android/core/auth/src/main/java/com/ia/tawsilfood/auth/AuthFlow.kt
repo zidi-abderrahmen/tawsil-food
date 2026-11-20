@@ -366,6 +366,7 @@ fun RegistrationFlow(
                     lastName = lastName,
                     firstName = firstName,
                     phone = normalizedPhone,
+                    signupRole = expectedRole,
                 )
                 if (profile == null) {
                     awaitingEmailConfirmation = true
