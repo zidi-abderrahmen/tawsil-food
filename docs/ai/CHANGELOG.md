@@ -612,3 +612,24 @@ This file records significant development changes and AI session handoffs.
   `git diff --check` passed. Owner verified the list against the database and device on
   2026-11-20.
 - **Remaining:** L-06 order detail not implemented; `:app:testDebugUnitTest` still broken.
+
+## 2026-11-20 — L-06 Android Delivery available-order detail and acceptance
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on a physical
+  Android phone.
+- **Implemented:**
+  - Added `accept_delivery` migration (atomic `AVAILABLE_FOR_DELIVERY → ASSIGNED`).
+  - Added `AvailableOrderDetail`, `AcceptedDelivery`, and typed delivery failures.
+  - Added `OrderRepository.getAvailableDetail()` and `acceptDelivery()`.
+  - Added `DeliveryOrderDetailViewModel` and `DeliveryOrderDetailScreen`; home cards open the
+    detail with an "Accepter" action.
+  - Added `order_detail/{orderId}` navigation and home refresh after acceptance.
+- **Files:** `supabase/migrations/20261120130000_create_accept_delivery.sql`,
+  `apps/android/core/auth/.../{Order,OrderRepository}.kt`,
+  `apps/android/app-delivery/.../ui/orders/{DeliveryOrderDetailViewModel,DeliveryOrderDetailScreen}.kt`,
+  `apps/android/app-delivery/.../ui/home/DeliveryHomeScreen.kt`,
+  `apps/android/app-delivery/.../DeliveryApp.kt`.
+- **Verification:** `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded;
+  `git diff --check` passed. Owner device-verified detail and acceptance on a physical Android
+  phone on 2026-11-20.
+- **Remaining:** L-07 Mes livraisons not implemented; `:app:testDebugUnitTest` still broken.
