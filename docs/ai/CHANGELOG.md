@@ -594,3 +594,21 @@ This file records significant development changes and AI session handoffs.
   `git diff --check` passed. Owner device-verified PENDING, SUSPENDED, sign-out, and banned-account
   flows on a physical Android phone on 2026-11-20.
 - **Remaining:** L-05 delivery home not implemented; `:app:testDebugUnitTest` still broken.
+
+## 2026-11-20 — L-05 Android Delivery available orders (`Commandes disponibles`)
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on a physical
+  Android phone.
+- **Implemented:**
+  - Added `AvailableOrder` and `OrderRepository.listAvailableForDelivery()` reading
+    `AVAILABLE_FOR_DELIVERY` orders through existing RLS.
+  - Added `DeliveryHomeViewModel` and `DeliveryHomeScreen` with loading, empty, and error/retry
+    states and sign-out.
+  - Wired the `Home` route to the new screen.
+- **Files:** `apps/android/core/auth/.../{Order,OrderRepository}.kt`,
+  `apps/android/app-delivery/.../ui/home/{DeliveryHomeViewModel,DeliveryHomeScreen}.kt`,
+  `apps/android/app-delivery/.../DeliveryApp.kt`.
+- **Verification:** `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded;
+  `git diff --check` passed. Owner verified the list against the database and device on
+  2026-11-20.
+- **Remaining:** L-06 order detail not implemented; `:app:testDebugUnitTest` still broken.

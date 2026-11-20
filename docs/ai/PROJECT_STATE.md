@@ -112,7 +112,13 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   banned at Supabase Auth, so `isAuthBanned()` detection routes banned sign-ins and splash
   verifications to the suspended screen. **Owner report; not independently reproduced by an AI
   session.**
-- **Next milestone:** L-05 Commandes disponibles / espace livreur actif."
+- **L-05 (Delivery available orders, Day 8):** Implemented in source, build-verified, and owner
+  device-verified on a physical Android phone on 2026-11-20. `DeliveryHomeScreen` lists
+  `AVAILABLE_FOR_DELIVERY` orders (restaurant, date, total) via the existing
+  `orders_select_authorized` RLS, with loading, empty, and error/retry states, plus sign-out.
+  Read-only; no schema, RLS, RPC, or Edge Function change. **Owner report; not independently
+  reproduced by an AI session.**
+- **Next milestone:** L-06 Détail d'une commande disponible."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.
