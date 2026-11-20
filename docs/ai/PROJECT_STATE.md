@@ -100,7 +100,13 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   registration placeholder route (L-03) was added. Owner device-tested on a physical Android
   phone (PENDING and ACTIVE and SUSPENDED flows) on 2026-11-20. **Owner report; not
   independently reproduced by an AI session.**
-- **Next milestone:** L-03 Inscription."
+- **L-03 (Delivery registration `Inscription`, Day 8):** Implemented in source, build-verified,
+  and owner device-verified on a physical Android phone on 2026-11-20. `DeliveryRoute.Registration`
+  now renders the shared `RegistrationFlow` with `expectedRole = "DELIVERY"` and routes by
+  status. Shared `signUp` gained an optional `signupRole` (default `CLIENT`); the new migration
+  `20261120120000_delivery_signup_profile.sql` makes the auth trigger create a `DELIVERY`/`PENDING`
+  profile for delivery signups. **Owner report; not independently reproduced by an AI session.**
+- **Next milestone:** L-04 Compte en attente de validation / suspendu."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.
