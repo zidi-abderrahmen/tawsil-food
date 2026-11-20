@@ -483,3 +483,16 @@ Use this format:
 - **Consequences:** The shared `signUp` accepts an optional `signupRole` (default `CLIENT`); the
   client flow is unchanged. Delivery accounts require admin approval before reaching the active
   delivery home.
+
+### ADR-014 — Suspended delivery accounts are detected via Supabase Auth ban
+
+- **Status:** Confirmed
+- **Date:** 2026-11-20
+- **Decision:** A `SUSPENDED` account is banned at Supabase Auth (`set-user-status`), so it cannot
+  sign in or restore a session. The Delivery app detects `user_banned` (`isAuthBanned`) in both
+  sign-in and splash verification and routes to the suspended screen, signing out any stale
+  local session.
+- **Rationale:** Without this, banned accounts surface as generic "verification failed" or
+  "connection failed" errors and can never reach the suspended holding screen.
+- **Consequences:** The suspended screen is reachable with a null profile; sign-out remains
+  available. No RLS or schema change.
