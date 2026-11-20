@@ -124,7 +124,13 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   backed by the new `accept_delivery` RPC migration
   `20261120130000_create_accept_delivery.sql` (atomic `AVAILABLE_FOR_DELIVERY → ASSIGNED`,
   delivery_id = auth.uid()). **Owner report; not independently reproduced by an AI session.**
-- **Next milestone:** L-07 Mes livraisons."
+- **L-07 (Delivery my deliveries, Day 8):** Implemented in source, build-verified, and owner
+  device-verified on a physical Android phone on 2026-11-20. A "Mes livraisons" action opens a
+  list of the caller's assigned orders (`delivery_id = auth.uid()`) with restaurant, French
+  status, date, and total, plus loading, empty, and error/retry states. Read-only through
+  existing RLS; no backend change. **Owner report; not independently reproduced by an AI
+  session.**
+- **Next milestone:** L-08 Livraison en cours."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.
