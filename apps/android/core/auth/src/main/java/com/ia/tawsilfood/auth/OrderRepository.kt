@@ -438,6 +438,158 @@ class OrderRepository {
         }
     }
 
+    /**
+     * Loads the active-delivery detail of an assigned order: restaurant, delivery
+     * address with coordinates, and authorized client information. Returns null
+     * when the order is not visible through RLS.
+     */
+    suspend fun getActiveDeliveryDetail(orderId: String): ActiveDeliveryDetail? {
+        val client = requireSupabaseClient()
+
+        val order = client.from("orders")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "restaurant_id",
+                    "address_id",
+                    "client_id",
+                    "status",
+                    "total_price",
+                ),
+            ) {
+                filter {
+                    eq("id", orderId)
+                }
+            }
+            .decodeSingleOrNull<ActiveOrderRow>()
+            ?: return null
+
+        val restaurantName = client.from("restaurants")
+            .select(columns = Columns.list("id", "nom")) {
+                filter {
+                    eq("id", order.restaurantId)
+                }
+            }
+            .decodeSingleOrNull<RestaurantName>()
+            ?.nom
+
+        val address = client.from("addresses")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "label",
+                    "adresse",
+                    "latitude",
+                    "longitude",
+                ),
+            ) {
+                filter {
+                    eq("id", order.addressId)
+                }
+            }
+            .decodeSingleOrNull<DeliveryAddressRow>()
+
+        val customer = client.from("driver_customer_details")
+            .select(
+                columns = Columns.list(
+                    "id",
+                    "nom",
+                    "prenom",
+                    "telephone",
+                ),
+            ) {
+                filter {
+                    eq("id", order.clientId)
+                }
+            }
+            .decodeSingleOrNull<DeliveryClientRow>()
+
+        return ActiveDeliveryDetail(
+            id = order.id,
+            restaurantName = restaurantName,
+            status = order.status,
+            totalPrice = order.totalPrice,
+            address = address?.let {
+                DeliveryAddressDetail(
+                    label = it.label,
+                    adresse = it.adresse,
+                    latitude = it.latitude,
+                    longitude = it.longitude,
+                )
+            },
+            client = customer?.let {
+                DeliveryClientDetail(
+                    nom = it.nom,
+                    prenom = it.prenom,
+                    telephone = it.telephone,
+                )
+            },
+        )
+    }
+
+    /** Transitions an assigned order through `update_delivery_status`. */
+    suspend fun updateDeliveryStatus(orderId: String, newStatus: String): DeliveryStatusUpdate {
+        return callDeliveryAction("update_delivery_status") {
+            put("p_order_id", orderId)
+            put("p_new_status", newStatus)
+        }
+    }
+
+    /** Shares the driver's current location through `update_driver_location`. */
+    suspend fun updateDriverLocation(
+        orderId: String,
+        latitude: Double,
+        longitude: Double,
+    ): DriverLocationUpdate {
+        return callDeliveryAction("update_driver_location") {
+            put("p_order_id", orderId)
+            put("p_latitude", latitude)
+            put("p_longitude", longitude)
+        }
+    }
+
+    private suspend inline fun <reified T : Any> callDeliveryAction(
+        function: String,
+        parameters: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit,
+    ): T {
+        val client = supabaseClient
+            ?: throw DeliveryActionException(DeliveryActionFailure.NOT_CONFIGURED)
+        if (client.auth.currentUserOrNull() == null) {
+            throw DeliveryActionException(DeliveryActionFailure.AUTH_REQUIRED)
+        }
+
+        return try {
+            client.postgrest
+                .rpc(
+                    function = function,
+                    parameters = buildJsonObject(parameters),
+                )
+                .decodeList<T>()
+                .firstOrNull()
+                ?: throw DeliveryActionException(DeliveryActionFailure.UNKNOWN)
+        } catch (error: DeliveryActionException) {
+            throw error
+        } catch (error: Exception) {
+            throw DeliveryActionException(classifyDeliveryAction(error), error)
+        }
+    }
+
+    private fun classifyDeliveryAction(error: Throwable): DeliveryActionFailure {
+        val details = generateSequence(error) { it.cause }
+            .mapNotNull { it.message }
+            .joinToString(" ")
+
+        return when {
+            "AUTH_REQUIRED" in details -> DeliveryActionFailure.AUTH_REQUIRED
+            "ACCESS_DENIED" in details -> DeliveryActionFailure.ACCESS_DENIED
+            "ORDER_NOT_FOUND" in details -> DeliveryActionFailure.ORDER_NOT_FOUND
+            "INVALID_TRANSITION" in details -> DeliveryActionFailure.INVALID_TRANSITION
+            "INVALID_ARGUMENT" in details -> DeliveryActionFailure.INVALID_ARGUMENT
+            "INVALID_STATUS" in details -> DeliveryActionFailure.INVALID_STATUS
+            else -> DeliveryActionFailure.UNKNOWN
+        }
+    }
+
     private fun classifyDeliveryOrder(error: Throwable): DeliveryOrderFailure {
         val details = generateSequence(error) { it.cause }
             .mapNotNull { it.message }
@@ -553,6 +705,40 @@ private data class OrderAddressRow(
 private data class RestaurantName(
     val id: String,
     val nom: String,
+)
+
+/** One `orders` row of the L-08 active-delivery detail. */
+@Serializable
+private data class ActiveOrderRow(
+    val id: String,
+    @SerialName("restaurant_id")
+    val restaurantId: String,
+    @SerialName("address_id")
+    val addressId: String,
+    @SerialName("client_id")
+    val clientId: String,
+    val status: String,
+    @SerialName("total_price")
+    val totalPrice: Double,
+)
+
+/** One `addresses` row of the L-08 active-delivery detail. */
+@Serializable
+private data class DeliveryAddressRow(
+    val id: String,
+    val label: String,
+    val adresse: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+)
+
+/** One `driver_customer_details` row of the L-08 active-delivery detail. */
+@Serializable
+private data class DeliveryClientRow(
+    val id: String,
+    val nom: String,
+    val prenom: String,
+    val telephone: String? = null,
 )
 
 /** One `orders` row of the L-07 assigned-orders list. */
