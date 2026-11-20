@@ -6,9 +6,26 @@ import kotlinx.serialization.Serializable
 data class UserProfile(
     val nom: String,
     val prenom: String,
+    val email: String = "",
+    val telephone: String? = null,
     val role: String,
     val status: String,
 )
+
+/** Why a C-12 profile update could not be saved. */
+enum class ProfileUpdateFailure {
+    NOT_CONFIGURED,
+    AUTH_REQUIRED,
+    DUPLICATE_PHONE,
+    NOT_FOUND,
+    UNKNOWN,
+}
+
+/** Typed C-12 failure so the UI can show a French message without raw errors. */
+class ProfileUpdateException(
+    val failure: ProfileUpdateFailure,
+    cause: Throwable? = null,
+) : Exception(failure.name, cause)
 
 enum class AuthAccessDecision {
     ALLOWED,

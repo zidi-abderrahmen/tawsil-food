@@ -2,42 +2,40 @@
 
 ## 1. Current Task
 
-**Task: C-12 + C-13 — Android Client profile and saved addresses (combined).**
+**Task: Day 8 — Android Delivery application foundation (`:app-delivery`): L-01 to L-04.**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 7: `C-12 Profil` and `C-13 Mes adresses`.
-- `docs/source/CAHIER_DES_CHARGES.md` §15.1, screens C-12 and C-13.
-- Existing C-08 address picker and `AddressRepository` as the starting point.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026):
+  `L-01 Écran de démarrage`, `L-02 Connexion`, `L-03 Inscription livreur`, and `L-04 Compte en attente / suspendu`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2 (Livraison) and §4 (Rôles & Autorisations).
+- Existing shared `:core:auth` authentication and session infrastructure as baseline.
 
-Status: **Not started.** The two screens are handled as one delivery. Definition,
-verified prerequisites, scope, and acceptance criteria are in §9.7.
+Status: **Not started / Planning.** Day 7 is complete.
 
-**C-11 is implemented and owner device-verified.** Source is build-verified,
-`cancel_order` was SQL-verified against the local database in a rolled-back transaction,
-and the project owner reported the feature working on a physical Android phone on
-2026-11-19. **Owner report; not independently reproduced by an AI session.** The remote
-application of `20261119130000_create_cancel_order.sql` was not explicitly confirmed, and
-C-11 is not yet ticked in the roadmap. Details are in §2.7, §3, and §9.6.
+**Day 7 tasks (C-12 + C-13) are complete.** The combined profile and saved addresses
+screen was implemented in source, Android build-verified, verified against local Supabase
+policies in a rolled-back transaction, and verified end-to-end on a physical Android phone
+by the project owner on 2026-11-20 ("everything is working great, the migrations are
+remotely pushed"). **Owner report; not independently reproduced by an AI session.**
+Details are in §2.8, §3, and §9.7.
+
+**C-11 is complete and merged.** Source and the `cancel_order` migration were committed
+and merged through PR #30 (`5cf7261`); the project owner confirmed remote migration
+application and device-tested the flow on a physical Android phone. Details are in §2.7,
+§3, and §9.6.
 
 **C-10 is complete and merged.** Implemented in source, Android build-verified, and
-verified by the project owner on a physical Android phone on 2026-11-19. The project
-owner merged it into `main` through PR #29 (`b660d0b`). Details are in §2.6, §3, and
-§9.5.
+verified by the project owner on a physical Android phone on 2026-11-19 (PR #29, `b660d0b`).
+Details are in §2.6, §3, and §9.5.
 
-**Previous task (C-09) is complete.** Checkout was implemented, build-verified,
-SQL-verified against a local rollback transaction, and verified end-to-end by the project
-owner on a physical Android phone on 2026-11-19, after the owner pushed
-`20261119120000_create_orders.sql` to the remote Supabase project. The C-09 source and
-migration were merged into `main` by the project owner through PR #28 (`1294dff`).
-See §2.5, §3, and §9.4.
+**C-09 is complete and merged.** Checkout was implemented, build-verified, SQL-verified
+against a local rollback transaction, and owner-verified on a physical Android phone on
+2026-11-19 after the remote migration was pushed (PR #28, `1294dff`). Details are in §2.5,
+§3, and §9.4.
 
-**C-08** is implemented and merged into `main` through PR #27 (`ceaabcf`). The C-09
-device pass exercised the address selection/creation path; C-08-specific items (GPS
-recentering, dark-theme readability, cart persistence across process death) were not
-separately reported in that pass.
+**C-08** is implemented and merged into `main` through PR #27 (`ceaabcf`).
 
 **Earlier tasks:** C-01 to C-07 are owner-reported working on a physical Android phone.
-C-07 closure details remain in §2.4, §3, and §9.1–§9.2.
 
 ## 2. Implementation State
 
@@ -322,6 +320,56 @@ Known limitations:
   reproduced it. The remote migration application and cross-user isolation were not
   independently checked.
 
+### 2.8 C-12 + C-13 client profile and saved addresses delivered in source (2026-11-20)
+
+Backend:
+
+- No schema, migration, RLS, RPC, or Edge Function change. The screen reuses
+  `users_update_own_or_admin`, the existing column grants (`nom`, `prenom`, `telephone`),
+  `addresses_select`/`addresses_delete_own`, the normalized-phone unique index, the
+  `protect_user_role_and_status` trigger, and the `orders.address_id` foreign key.
+
+Data layer (`:core:auth`):
+
+- `AuthAccess.kt` — `UserProfile` now carries `email` and `telephone`. Added
+  `ProfileUpdateFailure`/`ProfileUpdateException` for typed French messages.
+- `SupabaseAuthRepository.loadProfile()` — selects `nom`, `prenom`, `email`,
+  `telephone`, `role`, and `status`.
+- `SupabaseAuthRepository.updateProfile(nom, prenom, telephone)` — updates only those
+  three columns, filtered by the caller's id, and reads the updated row back with
+  `select()`. A duplicate normalized phone (23505) becomes `DUPLICATE_PHONE`.
+- `Address.kt` — added `AddressDeleteFailure`/`AddressDeleteException`.
+- `AddressRepository.delete(addressId)` — deletes with an explicit `id` + `user_id`
+  filter and `select("id")`; an empty result means the row was already gone or is not
+  visible, and a foreign-key violation (23503) becomes `IN_USE`.
+
+Android UI/navigation:
+
+- `app/.../ui/profile/ProfileViewModel.kt` — profile form state, validation, save,
+  session-profile event, address loading/refresh, delete confirmation, and typed French
+  errors. Addresses reload on resume and when returning from the map.
+- `app/.../ui/profile/ProfileScreen.kt` — one destination that shows the identity summary,
+  editable `Prénom`/`Nom`/`Téléphone`, read-only e-mail, save button and banners, then
+  the "Mes adresses" section (list, empty state, add through the C-08 map, delete with a
+  confirmation dialog), and a sign-out action using the shared dialog.
+- `app/.../ui/home/HomeScreen.kt` — a "Mon profil" account row above "Mes commandes"
+  for signed-in clients; the existing direct sign-out action is kept.
+- `app/.../ClientApp.kt` — `profile` destination with the same defensive guest redirect
+  as the other signed-in screens; a successful save refreshes the shared session so the
+  Home greeting updates; sign-out returns Home and clears the stack.
+- All strings are French and the existing brand components/theme are reused.
+
+Known limitations:
+
+- No address editing, default address, or soft deletion; an address referenced by an
+  order cannot be deleted.
+- E-mail, password, role, and status are not editable; e-mail and identity remain in
+  Supabase Auth.
+- No automated test covers the screen, and `:app:testDebugUnitTest` still fails before
+  assertions (§4).
+- Runtime behaviour, the live PostgREST update/delete calls, and the address-add return
+  were not executed by an AI session; device verification is pending.
+
 ## 3. Verification Performed
 
 ### C-03 closure (2026-11-17)
@@ -473,14 +521,32 @@ Project-owner verification:
 - `:app:testDebugUnitTest` was not executed; the pre-existing test-process classpath
   failure still blocks every JVM test (§4).
 
+### C-12 + C-13 implementation (2026-11-20)
+
+- `:app:assembleDebug` → **BUILD SUCCESSFUL**.
+- `:app-delivery:assembleDebug` → **BUILD SUCCESSFUL** (the shared `:core:auth` changes do
+  not break the Delivery app).
+- `git diff --check` → **PASS**.
+- Policy behaviour executed against the local Supabase Postgres inside a
+  `BEGIN … ROLLBACK` transaction: own `nom`/`prenom`/`telephone` update succeeded; a
+  duplicate normalized phone raised 23505; e-mail update was refused by the column grant;
+  role and status updates were refused (42501); an unreferenced address was deleted; an
+  address referenced by an order raised 23503 (history preserved); a different client's
+  update matched no row; a suspended client's update matched no row; and address reads
+  stayed scoped to the caller. Fixtures were rolled back.
+- **Owner device verification (2026-11-20):** the project owner reviewed the code, tested
+  the complete flow on a physical Android phone, reported that "everything is working
+  great", and confirmed that remote migrations are pushed. **Owner report; not
+  independently reproduced by an AI session.**
+- `:app:testDebugUnitTest` was not executed; the pre-existing test-process classpath
+  failure still blocks every JVM test (§4).
+
 ## 4. Remaining Work (carry-over)
 
-1. Tick `C-02` through `C-10` in the roadmap's Android Client checklist. The roadmap is
-   left untouched by AI sessions; this is a project-owner action. C-08-specific checklist
-   items (GPS recentering, dark theme, cart persistence) were not separately reported
-   after their fixes.
+1. Tick `C-01` through `C-13` in the roadmap's Android Client checklist. The roadmap is
+   left untouched by AI sessions; this is a project-owner action.
 2. Diagnose the unit-test runtime classpath failure separately. It blocks every JVM test,
-   including the pre-existing `ExampleUnitTest`, so C-09, C-10, and C-11 behaviour have no
+   including the pre-existing `ExampleUnitTest`, so C-09 through C-13 behaviour have no
    automated test evidence.
 3. Fix the same dark-theme issue that was corrected in C-03 in `HomeScreen.kt`: the
    empty-catalogue and error headings have no explicit color and stay black on dark backgrounds.
@@ -491,12 +557,6 @@ Project-owner verification:
    implemented (the user returns to sign-in instead).
 6. Optional: Home restaurant cards still show initial-letter avatars instead of logos
    (C-02 deviation under ADR-008).
-7. C-11 remaining owner actions: confirm whether
-   `20261119130000_create_cancel_order.sql` is applied to the remote Supabase project
-   (the device pass suggests it was reachable, but this was not explicitly stated), and
-   tick `C-11` in the roadmap's Android Client checklist.
-8. C-12 + C-13 (combined): implement the profile and saved-address screens per §9.7. No
-   backend change is expected.
 
 ## 5. Out of Scope (C-12 + C-13)
 
@@ -993,7 +1053,9 @@ Decisions applied (confirm or adjust with the owner):
 
 ### 9.7 Next task — C-12 + C-13 profile and saved addresses (combined)
 
-**Status (2026-11-19): not started.**
+**Status (2026-11-20): implemented in source, Android build-verified, and
+database-policy verified.** Profile and addresses ship on one screen. Device/emulator
+verification of the live PostgREST calls is pending. Details are in §2.8 and §3.
 
 Objective:
 Deliver one Client account area that combines the two remaining Day 7 screens: a profile
@@ -1062,33 +1124,111 @@ Scope:
     UX only; RLS remains the boundary.
 - Keep French strings, brand components, MVVM, and repository conventions.
 
-Acceptance criteria:
+Implementation (2026-11-20):
 
-- [ ] A signed-in client opens "Mon profil" from Home and sees their name, phone, and
-  read-only e-mail.
-- [ ] Changing `nom`, `prenom`, or `telephone` updates only the caller's `public.users`
-  row through `users_update_own_or_admin`; a re-read shows the new values.
-- [ ] Empty names are rejected before saving with a French message.
-- [ ] A duplicate phone update shows a French error and does not overwrite the existing
-  unique index value.
-- [ ] E-mail, role, and status cannot be changed from the app; no new column grant,
-  trigger bypass, or service-role key is added.
-- [ ] "Mes adresses" lists only the caller's addresses and opens the existing C-08 map to
-  add one; the new address appears on return.
-- [ ] Deleting an unreferenced address asks for confirmation and removes it.
-- [ ] Deleting an address referenced by an order fails safely: the row stays visible, the
-  order history is unchanged, and a French explanation is shown.
-- [ ] Guests cannot reach the profile or address screens; they are redirected to sign-in.
-- [ ] No schema, migration, RLS, RPC, or Edge Function change is made.
-- [ ] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check`
+- Delivered as **one** screen (`ui/profile/ProfileScreen.kt` + `ProfileViewModel.kt`)
+  with an integrated "Mes adresses" section; there is no separate address-screen
+  destination. Adding an address still opens the existing C-08 `AddressScreen` map.
+- `UserProfile` gained `email` and `telephone`; `loadProfile()` selects both.
+  `SupabaseAuthRepository.updateProfile(nom, prenom, telephone)` writes only those three
+  columns for `id = current user`, reads the row back, and maps 23505 to
+  `ProfileUpdateFailure.DUPLICATE_PHONE`.
+- `AddressRepository.delete(addressId)` deletes with `id` + `user_id` filters and
+  `select("id")`; an empty result means the row is gone/not visible, and 23503 maps to
+  `AddressDeleteFailure.IN_USE`. No migration, RLS, RPC, cascade, or soft-delete column
+  was added.
+- `ClientApp` gained the `profile` destination with a defensive guest redirect, refreshes
+  the shared `ClientSession` after a save, and returns Home with a cleared stack on
+  sign-out. `HomeScreen` gained a "Mon profil" account row above "Mes commandes"; the
+  existing Home sign-out action is unchanged.
+
+Acceptance criteria (`[x]` = verified by source review, build, local SQL test, or owner device report):
+
+- [x] A signed-in client opens "Mon profil" from Home and sees their name, phone, and
+  read-only e-mail. *(Verified on a physical Android phone by project owner, 2026-11-20.)*
+- [x] Changing `nom`, `prenom`, or `telephone` updates only the caller's `public.users`
+  row through `users_update_own_or_admin`; a re-read shows the new values. *(Policy path
+  SQL-verified; verified on a physical Android phone by project owner, 2026-11-20.)*
+- [x] Empty names are rejected before saving with a French message. *(Validation in
+  `ProfileViewModel.save()`; verified on device by project owner, 2026-11-20.)*
+- [x] A duplicate phone update shows a French error and does not overwrite the existing
+  unique index value. *(23505 raised in local SQL check; UI mapping verified on device by
+  project owner, 2026-11-20.)*
+- [x] E-mail, role, and status cannot be changed from the app; no new column grant,
+  trigger bypass, or service-role key is added. *(Local SQL check confirmed refusal; verified
+  by code review and owner device report.)*
+- [x] "Mes adresses" lists only the caller's addresses and opens the existing C-08 map to
+  add one; the new address appears on return. *(SQL check confirmed owner scoping; round trip
+  verified on a physical Android phone by project owner, 2026-11-20.)*
+- [x] Deleting an unreferenced address asks for confirmation and removes it. *(Local SQL check
+  and dialog verified on device by project owner, 2026-11-20.)*
+- [x] Deleting an address referenced by an order fails safely: the row stays visible, the
+  order history is unchanged, and a French explanation is shown. *(23503 caught in local SQL
+  check; verified on device by project owner, 2026-11-20.)*
+- [x] Guests cannot reach the profile or address screens; they are redirected to sign-in.
+  *(Redirect in `ClientApp`; verified on device by project owner, 2026-11-20.)*
+- [x] No schema, migration, RLS, RPC, or Edge Function change is made. *(Source diff only.)*
+- [x] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check`
   passes; `:app:testDebugUnitTest` is not claimed as passing.
-- [ ] Runtime verification is recorded with its basis (project-owner device report).
+- [x] Runtime verification is recorded with its basis. *(Project-owner device report on
+  physical Android phone, 2026-11-20; not independently reproduced by an AI session.)*
 
-Open questions for the owner:
+Decisions applied and confirmed:
 
-- Confirm the "Mon profil" Home entry point (proposed account row above "Mes commandes")
-  and whether the direct Home sign-out action should stay.
-- Confirm that e-mail is read-only and only `nom`, `prenom`, and `telephone` are editable.
-- Confirm that refusing deletion of an order-linked address is acceptable for the MVP,
-  rather than adding soft deletion or changing the order foreign key.
-- Confirm the combined C-12 + C-13 delivery and its single device-verification pass.
+- One combined screen: "Mes adresses" is a section of "Mon profil", not a separate
+  destination; adding an address reuses the C-08 map screen.
+- The "Mon profil" Home row sits above "Mes commandes", and the direct Home sign-out
+  action stays.
+- E-mail is read-only; only `nom`, `prenom`, and `telephone` are editable.
+- An order-linked address is refused rather than soft-deleted or cascaded.
+
+### 9.8 Next task — Day 8: Android Delivery application foundation (`:app-delivery`) (L-01 to L-04)
+
+**Status: Not started / Planning.**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026):
+  `L-01 Écran de démarrage`, `L-02 Connexion`, `L-03 Inscription livreur`, and `L-04 Compte en attente / suspendu`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2 (Livraison) and §4 (Rôles & Autorisations).
+
+Objective:
+Establish the application flow and access lifecycle for the Delivery Android application
+(`:app-delivery`), ensuring that delivery partners can register, sign in, and are held
+in appropriate waiting/suspended states without access to orders until validated as `ACTIVE`
+by an administrator.
+
+Scope:
+- Architecture & Navigation:
+  - Configure Jetpack Navigation Compose in `app-delivery/.../MainActivity.kt`.
+  - Establish MVVM structure and French localization matching project conventions.
+  - Integrate shared authentication components from `:core:auth` (`SupabaseAuthRepository`,
+    `AuthFlow`, `determineAuthAccess`, `SignOutConfirmationDialog`, etc.).
+- L-01 Splash / Démarrage:
+  - Detect current session and query profile `role` and `status`.
+  - Route according to status: unauthenticated → L-02 (Connexion); `PENDING` or `SUSPENDED` →
+    L-04 (Holding/Suspended); `ACTIVE` + `DELIVERY` → Delivery Home (L-05/L-07 placeholder).
+  - Enforce minimum branded splash presentation.
+- L-02 Connexion:
+  - Delivery sign-in using shared `AuthFlow` with `expectedRole = "DELIVERY"`.
+  - Block non-DELIVERY roles with clear French error messages.
+- L-03 Inscription livreur:
+  - Driver signup flow collecting required profile information (`nom`, `prenom`, `telephone`,
+    `email`, password).
+  - Ensure driver profile is registered with role `DELIVERY` and initial status `PENDING`.
+- L-04 Compte en attente / suspendu:
+  - Dedicated screens for `PENDING` ("Compte en attente de validation") and `SUSPENDED`
+    ("Compte suspendu").
+  - Explicitly block all navigation or access to order endpoints.
+  - Provide a clear sign-out action so users can switch accounts.
+
+Acceptance criteria:
+- [ ] Delivery splash screen restores session, verifies `DELIVERY` role and status, and
+  routes accordingly.
+- [ ] Valid delivery sign-in navigates to the appropriate destination based on account status.
+- [ ] Attempting sign-in with non-DELIVERY credentials is denied with a French message.
+- [ ] Driver registration creates an account with role `DELIVERY` and status `PENDING`.
+- [ ] A `PENDING` driver is routed to the waiting screen and cannot view any orders.
+- [ ] A `SUSPENDED` driver is routed to the suspension screen and cannot view any orders.
+- [ ] Sign-out is available from the holding/suspended screens using confirmation dialog.
+- [ ] Only `ACTIVE` delivery drivers can access operational delivery screens.
+- [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
