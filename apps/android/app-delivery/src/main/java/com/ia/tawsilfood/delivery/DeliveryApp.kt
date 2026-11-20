@@ -28,6 +28,9 @@ import com.ia.tawsilfood.auth.RegistrationFlow
 import com.ia.tawsilfood.auth.UserProfile
 import com.ia.tawsilfood.auth.determineAuthAccess
 import com.ia.tawsilfood.auth.AuthAccessDecision
+import com.ia.tawsilfood.delivery.ui.holding.DeliveryAccountViewModel
+import com.ia.tawsilfood.delivery.ui.holding.PendingApprovalScreen
+import com.ia.tawsilfood.delivery.ui.holding.SuspendedScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashUiState
@@ -118,6 +121,13 @@ fun DeliveryApp(
                         launchSingleTop = true
                     }
                 },
+                onBanned = {
+                    currentProfile = null
+                    navController.navigate(DeliveryRoute.Suspended) {
+                        popUpTo(DeliveryRoute.Login) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
                 onRegister = { navController.navigate(DeliveryRoute.Registration) },
             )
         }
@@ -146,19 +156,35 @@ fun DeliveryApp(
 
         // L-04 (Compte en attente de validation)
         composable(DeliveryRoute.PendingApproval) {
-            DeliveryPlaceholderScreen(
-                title = "Compte en attente de validation",
-                subtitle = "Votre compte livreur est en attente de validation par un administrateur (L-04).",
-                user = currentProfile,
+            val accountViewModel: DeliveryAccountViewModel = viewModel()
+            PendingApprovalScreen(
+                profile = currentProfile,
+                onSignOut = {
+                    accountViewModel.signOut {
+                        currentProfile = null
+                        navController.navigate(DeliveryRoute.Login) {
+                            popUpTo(DeliveryRoute.PendingApproval) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                },
             )
         }
 
         // L-04 (Compte suspendu)
         composable(DeliveryRoute.Suspended) {
-            DeliveryPlaceholderScreen(
-                title = "Compte suspendu",
-                subtitle = "Votre compte livreur a été suspendu par un administrateur (L-04).",
-                user = currentProfile,
+            val accountViewModel: DeliveryAccountViewModel = viewModel()
+            SuspendedScreen(
+                profile = currentProfile,
+                onSignOut = {
+                    accountViewModel.signOut {
+                        currentProfile = null
+                        navController.navigate(DeliveryRoute.Login) {
+                            popUpTo(DeliveryRoute.Suspended) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                },
             )
         }
 

@@ -574,3 +574,23 @@ This file records significant development changes and AI session handoffs.
   `git diff --check` passed. Owner device-verified registration and PENDING routing on a
   physical Android phone on 2026-11-20.
 - **Remaining:** L-04 holding screens not implemented; `:app:testDebugUnitTest` still broken.
+
+## 2026-11-20 — L-04 Android Delivery holding screens and banned-account handling
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on a physical
+  Android phone.
+- **Implemented:**
+  - Added `PendingApprovalScreen` and `SuspendedScreen` with account identity/status and sign-out.
+  - Added `DeliveryAccountViewModel` for sign-out.
+  - Wired `PendingApproval`/`Suspended` routes to the new screens.
+  - Added `isAuthBanned()` and `onBanned` handling so banned (suspended) accounts reach the
+    suspended screen from both sign-in and splash verification.
+  - `DeliverySplashDestination.Suspended` now accepts a nullable profile.
+- **Files:** `apps/android/app-delivery/.../ui/holding/{DeliveryAccountViewModel,DeliveryHoldingScreens}.kt`,
+  `apps/android/app-delivery/.../DeliveryApp.kt`,
+  `apps/android/app-delivery/.../ui/splash/DeliverySplashViewModel.kt`,
+  `apps/android/core/auth/.../{AuthAccess,AuthFlow}.kt`.
+- **Verification:** `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded;
+  `git diff --check` passed. Owner device-verified PENDING, SUSPENDED, sign-out, and banned-account
+  flows on a physical Android phone on 2026-11-20.
+- **Remaining:** L-05 delivery home not implemented; `:app:testDebugUnitTest` still broken.

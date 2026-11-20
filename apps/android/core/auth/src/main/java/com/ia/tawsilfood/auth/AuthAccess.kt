@@ -50,6 +50,15 @@ fun determineAuthAccess(
 }
 
 /**
+ * Whether a failed Supabase Auth call was rejected because the account is banned.
+ * A suspended account is banned at the Supabase Auth level, so it cannot sign in.
+ */
+fun isAuthBanned(error: Throwable): Boolean {
+    val message = error.message?.lowercase().orEmpty()
+    return "user_banned" in message || "user is banned" in message
+}
+
+/**
  * Human-readable French explanation for a denied authorization decision.
  * Returns an empty string for [AuthAccessDecision.ALLOWED].
  */
