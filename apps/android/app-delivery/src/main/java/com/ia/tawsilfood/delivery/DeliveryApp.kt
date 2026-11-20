@@ -1,0 +1,168 @@
+package com.ia.tawsilfood.delivery
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.ia.tawsilfood.auth.UserProfile
+import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
+import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashScreen
+import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashUiState
+import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashViewModel
+
+object DeliveryRoute {
+    const val Splash = "splash"
+    const val Login = "login"
+    const val PendingApproval = "pending_approval"
+    const val Suspended = "suspended"
+    const val Home = "home"
+}
+
+@Composable
+fun DeliveryApp(
+    splashViewModel: DeliverySplashViewModel = viewModel(),
+) {
+    val navController = rememberNavController()
+    val splashState by splashViewModel.uiState.collectAsState()
+    var currentProfile by remember { mutableStateOf<UserProfile?>(null) }
+
+    NavHost(
+        navController = navController,
+        startDestination = DeliveryRoute.Splash,
+    ) {
+        composable(DeliveryRoute.Splash) {
+            LaunchedEffect(splashState) {
+                when (val state = splashState) {
+                    is DeliverySplashUiState.NavigateTo -> {
+                        val destination = when (state.destination) {
+                            DeliverySplashDestination.Login -> {
+                                currentProfile = null
+                                DeliveryRoute.Login
+                            }
+                            is DeliverySplashDestination.Active -> {
+                                currentProfile = state.destination.profile
+                                DeliveryRoute.Home
+                            }
+                            is DeliverySplashDestination.Pending -> {
+                                currentProfile = state.destination.profile
+                                DeliveryRoute.PendingApproval
+                            }
+                            is DeliverySplashDestination.Suspended -> {
+                                currentProfile = state.destination.profile
+                                DeliveryRoute.Suspended
+                            }
+                        }
+                        navController.navigate(destination) {
+                            popUpTo(DeliveryRoute.Splash) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+
+            DeliverySplashScreen(
+                state = splashState,
+                onRetry = { splashViewModel.verifySession() },
+                onSignOut = { splashViewModel.signOut() },
+            )
+        }
+
+        // Minimal destination placeholders for L-01 redirection:
+        // L-02 (Connexion)
+        composable(DeliveryRoute.Login) {
+            DeliveryPlaceholderScreen(
+                title = "Connexion Livreur",
+                subtitle = "Écran de connexion (L-02) — En attente d'implémentation",
+            )
+        }
+
+        // L-04 (Compte en attente de validation)
+        composable(DeliveryRoute.PendingApproval) {
+            DeliveryPlaceholderScreen(
+                title = "Compte en attente de validation",
+                subtitle = "Votre compte livreur est en attente de validation par un administrateur (L-04).",
+                user = currentProfile,
+            )
+        }
+
+        // L-04 (Compte suspendu)
+        composable(DeliveryRoute.Suspended) {
+            DeliveryPlaceholderScreen(
+                title = "Compte suspendu",
+                subtitle = "Votre compte livreur a été suspendu par un administrateur (L-04).",
+                user = currentProfile,
+            )
+        }
+
+        // L-05 (Commandes disponibles / Espace Livreur actif)
+        composable(DeliveryRoute.Home) {
+            DeliveryPlaceholderScreen(
+                title = "Commandes disponibles",
+                subtitle = "Espace de livraison actif (L-05) — En attente d'implémentation",
+                user = currentProfile,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DeliveryPlaceholderScreen(
+    title: String,
+    subtitle: String,
+    user: UserProfile? = null,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            if (user != null) {
+                Text(
+                    text = "${user.prenom} ${user.nom} (${user.role} - ${user.status})",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+            }
+        }
+    }
+}

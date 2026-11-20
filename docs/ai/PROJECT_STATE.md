@@ -85,20 +85,16 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   migration application and verified the C-11 flow on a physical Android phone on
   2026-11-19. Merged into `main` through PR #30 (`5cf7261`). **Owner report; not
   independently reproduced by an AI session.**
-- **C-12 + C-13 (client profile + saved addresses, Day 7):** Implemented in source as one
-  account screen, with `:app:assembleDebug` and `:app-delivery:assembleDebug` succeeding.
-  The profile edits only `nom`/`prenom`/`telephone`; e-mail is read-only. The integrated
-  "Mes adresses" section lists the caller's addresses, adds through the C-08 map, and
-  deletes with a confirmation, refusing an address referenced by an order. The users and
-  address policies were exercised against local Supabase in a rolled-back transaction
-  (own update, duplicate phone 23505, e-mail/role/status refused, unreferenced delete,
-  order-linked delete 23503, cross-user and suspended updates matching no row). No
-  backend change. **Verified on a physical Android phone by the project owner on
-  2026-11-20.**
-- **Next milestone:** Day 8 — Android Delivery application (`app-delivery`): driver onboarding,
-  auth, holding screens, and order discovery/acceptance (L-01 to L-07). Only the roadmap
-  ticks for `C-01` through `C-13` remain carry-over owner actions. Details are in
-  `docs/ai/CURRENT_TASK.md`.
+- **C-12 + C-13 (client profile + saved addresses, Day 7):** Implemented, merged into
+  `main` through PR #31 (`94d83e3`), and verified on a physical Android phone by the
+  project owner on 2026-11-20.
+- **L-01 (Delivery splash / session check, Day 8):** Implemented in source, build-verified,
+  and verified on a physical Android phone by the project owner on 2026-11-20 ("tested on
+  Android Phone and it's working great"). Navigation Compose and MVVM established for
+  `:app-delivery`; session restoration and role/status checks determine redirection to `Login`
+  (L-02), holding screens (L-04), or active home (L-05), with minimum branded splash duration.
+- **Next milestone:** L-02 Connexion. Only the roadmap ticks for `C-01` through `C-13`
+  and `L-01` remain carry-over owner actions. Details are in `docs/ai/CURRENT_TASK.md`.
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.
@@ -107,19 +103,21 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Branch:** `main` at `5cf7261` (Merge PR #30, C-11). The working tree contains the
-  uncommitted C-12 + C-13 implementation: modified `ClientApp.kt`, `HomeScreen.kt`,
-  `AuthAccess.kt`, `SupabaseAuthRepository.kt`, `Address.kt`, and `AddressRepository.kt`,
-  plus the new `ui/profile/ProfileScreen.kt` and `ui/profile/ProfileViewModel.kt`.
-- **C-08:** Merged into `main` through PR #27 (`ceaabcf`), including the MapLibre,
-  location, theme, and cart-persistence fixes.
-- **C-07:** Merged into `main` through PR #26. The earlier
-  `feature/client-registration` branch is obsolete for merge purposes.
+- **Branch:** `feature/livreur-ecran-demarrage` (branched from `main` at `94d83e3`). The working tree contains the
+  uncommitted L-01 implementation: modified `app-delivery/build.gradle.kts` and
+  `app-delivery/.../MainActivity.kt`, plus `DeliveryApp.kt`,
+  `ui/splash/DeliverySplashScreen.kt`, and `ui/splash/DeliverySplashViewModel.kt`.
+- **C-12 + C-13:** Merged into `main` through PR #31.
+- **C-11:** Merged into `main` through PR #30 (`5cf7261`).
+- **C-10:** Merged into `main` through PR #29 (`b660d0b`).
+- **C-09:** Merged into `main` through PR #28 (`1294dff`).
+- **C-08:** Merged into `main` through PR #27 (`ceaabcf`).
+- **C-07:** Merged into `main` through PR #26.
 - **C-06:** Merged into `main` through PR #25 (`c096727`).
 - **C-02:** Merged via PR #20 (`d954b6a`).
 - **Remote Supabase:** The project owner confirmed applying all required migrations remotely
-  (including C-09 `create_orders.sql` and C-11 `create_cancel_order.sql`). C-10, C-12, and
-  C-13 required no backend changes.
+  (including C-09 `create_orders.sql` and C-11 `create_cancel_order.sql`). L-01 requires no
+  backend changes.
 - The AI session that implemented C-09 did not commit, stage, or push; the project owner
   later merged it through PR #28. The C-10 session also did not commit, stage, or push;
   the owner merged it through PR #29. The C-11 session did not commit, stage, or push;
@@ -144,7 +142,7 @@ Distinguish clearly between:
 - Tested successfully.
 - Independently verified.
 
-C-02 through C-13 runtime behaviour rests on project-owner device reports
+C-02 through C-13 and L-01 runtime behaviour rests on project-owner device reports
 (`CURRENT_TASK.md` §3). No AI session has run the Android app against Supabase, and no
 AI session has inspected the remote Supabase project configuration.
 
@@ -179,6 +177,12 @@ cross-user isolation). The project owner reviewed the code and verified the comp
 flow on a physical Android phone on 2026-11-20, reporting everything working great.
 **Owner report; not independently reproduced by an AI session.** `:app:testDebugUnitTest`
 still fails before assertions.
+
+L-01 AI verification covers source review, `:app-delivery:assembleDebug`,
+`:app:assembleDebug`, and `git diff --check`. Navigation Compose and session routing
+logic were compiled and verified. The project owner verified the flow on a physical
+Android phone on 2026-11-20 and reported it working great. **Owner report; not
+independently reproduced by an AI session.**
 
 ## 7. Security Principles
 
@@ -222,12 +226,11 @@ owner did not itemize the rejection/guest/deactivated-restaurant branches. The
 map/Realtime/driver-position completion is Day 8. Verification status and acceptance
 criteria are in `docs/ai/CURRENT_TASK.md` §3 and §9.6.
 
-C-12 profile and C-13 saved addresses are implemented in source, build-verified, and
-verified by the project owner on a physical Android phone on 2026-11-20. Day 7 client
-order flow is complete. Remote migrations are confirmed applied. Next milestone is Day 8:
-Android Delivery application (`app-delivery`) starting with driver onboarding, auth, and
-holding states (L-01 to L-04). Only the roadmap checklist ticks remain carry-over owner
-actions. Details are in `docs/ai/CURRENT_TASK.md`.
+C-12 profile and C-13 saved addresses are merged and owner device-verified. Day 7 client
+order flow is complete. L-01 (Delivery start screen) is implemented in source, build-verified,
+and owner device-verified on 2026-11-20. The active milestone is Day 8: Android Delivery
+application (`app-delivery`), continuing with L-02 Connexion. Only the roadmap checklist
+ticks remain carry-over owner actions. Details are in `docs/ai/CURRENT_TASK.md`.
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 
