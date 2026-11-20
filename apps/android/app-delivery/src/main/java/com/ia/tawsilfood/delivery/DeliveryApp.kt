@@ -31,6 +31,7 @@ import com.ia.tawsilfood.auth.AuthAccessDecision
 import com.ia.tawsilfood.delivery.ui.holding.DeliveryAccountViewModel
 import com.ia.tawsilfood.delivery.ui.holding.PendingApprovalScreen
 import com.ia.tawsilfood.delivery.ui.holding.SuspendedScreen
+import com.ia.tawsilfood.delivery.ui.home.DeliveryHomeScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashUiState
@@ -190,10 +191,17 @@ fun DeliveryApp(
 
         // L-05 (Commandes disponibles / Espace Livreur actif)
         composable(DeliveryRoute.Home) {
-            DeliveryPlaceholderScreen(
-                title = "Commandes disponibles",
-                subtitle = "Espace de livraison actif (L-05) — En attente d'implémentation",
-                user = currentProfile,
+            val accountViewModel: DeliveryAccountViewModel = viewModel()
+            DeliveryHomeScreen(
+                onSignOut = {
+                    accountViewModel.signOut {
+                        currentProfile = null
+                        navController.navigate(DeliveryRoute.Login) {
+                            popUpTo(DeliveryRoute.Home) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
+                },
             )
         }
     }

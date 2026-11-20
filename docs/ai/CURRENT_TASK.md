@@ -2,17 +2,19 @@
 
 ## 1. Current Task
 
-**Task: L-05 — Android Delivery available orders / active delivery space.**
+**Task: L-06 — Android Delivery available-order detail (`Détail d'une commande disponible`).**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026): `L-05`.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-06`.
 - `docs/source/CAHIER_DES_CHARGES.md` §15.2.
 
 Status: **Not started / Planning.**
 
-**L-04 is complete and owner device-verified.** Implemented in source, build-verified, and
-verified on a physical Android phone by the project owner on 2026-11-20 (PENDING and SUSPENDED
-screens, sign-out, and banned-account handling). Details are in §2.12 and §9.11.
+**L-05 is complete and owner device-verified.** Implemented in source, build-verified, and
+verified on a physical Android phone by the project owner on 2026-11-20. `DeliveryHomeScreen`
+lists `AVAILABLE_FOR_DELIVERY` orders through existing RLS. Details are in §2.13 and §9.12.
+
+**L-04 is complete and owner device-verified.** Details are in §2.12 and §9.11.
 
 **L-03 is complete and owner device-verified.** Details are in §2.11 and §9.10.
 
@@ -446,6 +448,21 @@ Known limitations:
   verification signs out and routes to `Suspended` (nullable profile).
 - `apps/android/app-delivery/.../DeliveryApp.kt`: `DeliverySplashDestination.Suspended` now
   accepts a nullable profile.
+
+### 2.13 L-05 Delivery available orders (`Commandes disponibles`) delivered in source (2026-11-20)
+
+- `apps/android/core/auth/.../Order.kt`: added `AvailableOrder`.
+- `apps/android/core/auth/.../OrderRepository.kt`: added `listAvailableForDelivery()` selecting
+  `AVAILABLE_FOR_DELIVERY` orders newest first and resolving restaurant names; RLS
+  (`orders_select_authorized`, `restaurants_select_authenticated`) remains the boundary.
+- `apps/android/app-delivery/.../ui/home/DeliveryHomeViewModel.kt` (new): loading/content/error
+  state with retry.
+- `apps/android/app-delivery/.../ui/home/DeliveryHomeScreen.kt` (new): header with sign-out,
+  order cards (restaurant, French date, `%.3f DT` total, "Prête pour livraison"), and loading,
+  empty, and error/retry states.
+- `apps/android/app-delivery/.../DeliveryApp.kt`: `Home` route renders `DeliveryHomeScreen`;
+  sign-out returns to Login.
+- No schema, RLS, RPC, or Edge Function change.
 
 ## 3. Verification Performed
 
@@ -1389,9 +1406,9 @@ Acceptance criteria:
 - [ ] No schema, RLS, RPC, or Edge Function change is made.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
 
-### 9.12 Next task — L-05: Android Delivery available orders / active delivery space
+### 9.12 L-05 Android Delivery available orders (`Commandes disponibles`)
 
-**Status: Not started / Planning.**
+**Status: Implemented in source, build-verified, and owner device-verified (2026-11-20).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-05`.
@@ -1413,4 +1430,35 @@ Acceptance criteria:
 - [ ] The home lists available orders or an empty state without crashing.
 - [ ] Loading and error/retry states are present.
 - [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
+- [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
+
+### 9.13 Next task — L-06: Android Delivery available-order detail (`Détail d'une commande disponible`)
+
+**Status: Not started / Planning.**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-06`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2.
+
+Objective:
+Open a `AVAILABLE_FOR_DELIVERY` order from the delivery home and show its restaurant, delivery
+address, dishes, and total to collect, plus an "Accepter" action.
+
+Scope:
+- Add an `OrderDetail` delivery route/screen for an available order.
+- Read the order, its `order_items`, restaurant, and delivery address through existing RLS
+  (`orders_select_authorized`, `order_items_select_authorized`, `restaurants_select_authenticated`,
+  `addresses_select`).
+- Show restaurant, French status, date, delivery address, item lines with quantities, subtotal,
+  delivery fee, and total in `%.3f DT`.
+- Add an "Accepter" button that claims the order (only if a verified RPC/policy exists); if not
+  available, report before changing the backend.
+- Handle loading, empty (not found/no longer visible), error/retry states.
+- Keep French strings and existing brand components.
+
+Acceptance criteria:
+- [ ] An available order opens from the home list and shows restaurant, address, items, and total.
+- [ ] Loading, empty, and error/retry states are present.
+- [ ] "Accepter" is present only when a verified backend path exists; otherwise it is reported.
+- [ ] No schema, RLS, RPC, or Edge Function change without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
