@@ -24,7 +24,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.ia.tawsilfood.auth.AuthFlow
+import com.ia.tawsilfood.auth.RegistrationFlow
 import com.ia.tawsilfood.auth.UserProfile
+import com.ia.tawsilfood.auth.determineAuthAccess
+import com.ia.tawsilfood.auth.AuthAccessDecision
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashUiState
@@ -119,11 +122,25 @@ fun DeliveryApp(
             )
         }
 
-        // L-03 (Inscription) placeholder
+        // L-03 (Inscription)
         composable(DeliveryRoute.Registration) {
-            DeliveryPlaceholderScreen(
-                title = "Inscription Livreur",
-                subtitle = "Écran d'inscription (L-03) — En attente d'implémentation",
+            RegistrationFlow(
+                appName = "TawsilFood Livreur",
+                expectedRole = "DELIVERY",
+                onBack = { navController.popBackStack() },
+                onRegistered = { profile: UserProfile ->
+                    currentProfile = profile
+                    val destination = when (determineAuthAccess(profile, "DELIVERY")) {
+                        AuthAccessDecision.ALLOWED -> DeliveryRoute.Home
+                        AuthAccessDecision.PENDING -> DeliveryRoute.PendingApproval
+                        AuthAccessDecision.SUSPENDED -> DeliveryRoute.Suspended
+                        else -> DeliveryRoute.Login
+                    }
+                    navController.navigate(destination) {
+                        popUpTo(DeliveryRoute.Registration) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
             )
         }
 

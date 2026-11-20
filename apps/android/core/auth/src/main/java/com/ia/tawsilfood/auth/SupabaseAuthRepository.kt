@@ -58,13 +58,14 @@ class SupabaseAuthRepository {
             .decodeAs<Boolean>()
     }
 
-    suspend fun signUp(
-        email: String,
-        password: String,
-        lastName: String,
-        firstName: String,
-        phone: String,
-    ): UserProfile? {
+suspend fun signUp(
+    email: String,
+    password: String,
+    lastName: String,
+    firstName: String,
+    phone: String,
+    signupRole: String = "CLIENT",
+): UserProfile? {
         val client = requireClient()
         client.auth.signUpWith(
             Email,
@@ -76,7 +77,7 @@ class SupabaseAuthRepository {
                 put("last_name", lastName.trim())
                 put("first_name", firstName.trim())
                 put("phone", normalizePhone(phone))
-                put("signup_role", "CLIENT")
+                put("signup_role", signupRole)
             }
         }
 
