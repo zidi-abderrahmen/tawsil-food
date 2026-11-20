@@ -72,6 +72,65 @@ data class OrderAddressDetail(
     val adresse: String,
 )
 
+/** Delivery address with coordinates, used by the active-delivery map (L-08). */
+data class DeliveryAddressDetail(
+    val label: String,
+    val adresse: String,
+    val latitude: Double?,
+    val longitude: Double?,
+)
+
+/** Authorized client information for an active delivery (L-08). */
+data class DeliveryClientDetail(
+    val nom: String,
+    val prenom: String,
+    val telephone: String?,
+)
+
+/** Full detail of an assigned order for the active-delivery screen (L-08). */
+data class ActiveDeliveryDetail(
+    val id: String,
+    val restaurantName: String?,
+    val status: String,
+    val totalPrice: Double,
+    val address: DeliveryAddressDetail?,
+    val client: DeliveryClientDetail?,
+)
+
+/** Result of the `update_delivery_status` RPC. */
+@Serializable
+data class DeliveryStatusUpdate(
+    @SerialName("order_id")
+    val orderId: String,
+    val status: String,
+)
+
+/** Result of the `update_driver_location` RPC. */
+@Serializable
+data class DriverLocationUpdate(
+    @SerialName("order_id")
+    val orderId: String,
+    @SerialName("driver_location_updated_at")
+    val driverLocationUpdatedAt: String,
+)
+
+/** Why a delivery status/location action was refused. */
+enum class DeliveryActionFailure {
+    NOT_CONFIGURED,
+    AUTH_REQUIRED,
+    ACCESS_DENIED,
+    ORDER_NOT_FOUND,
+    INVALID_TRANSITION,
+    INVALID_ARGUMENT,
+    INVALID_STATUS,
+    UNKNOWN,
+}
+
+class DeliveryActionException(
+    val failure: DeliveryActionFailure,
+    cause: Throwable? = null,
+) : Exception(failure.name, cause)
+
 /**
  * Full C-11 detail of one client order.
  *

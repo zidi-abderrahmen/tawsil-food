@@ -35,6 +35,7 @@ import com.ia.tawsilfood.delivery.ui.holding.PendingApprovalScreen
 import com.ia.tawsilfood.delivery.ui.holding.SuspendedScreen
 import com.ia.tawsilfood.delivery.ui.home.DeliveryHomeScreen
 import com.ia.tawsilfood.delivery.ui.home.DeliveryHomeViewModel
+import com.ia.tawsilfood.delivery.ui.active.ActiveDeliveryScreen
 import com.ia.tawsilfood.delivery.ui.orders.DeliveryOrderDetailScreen
 import com.ia.tawsilfood.delivery.ui.orders.MyDeliveriesScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
@@ -51,6 +52,7 @@ object DeliveryRoute {
     const val Home = "home"
     const val OrderDetail = "order_detail/{orderId}"
     const val MyDeliveries = "my_deliveries"
+    const val ActiveDelivery = "active_delivery/{orderId}"
 }
 
 @Composable
@@ -165,7 +167,24 @@ fun DeliveryApp(
 
         // L-07 (Mes livraisons)
         composable(DeliveryRoute.MyDeliveries) {
-            MyDeliveriesScreen(onBack = { navController.popBackStack() })
+            MyDeliveriesScreen(
+                onBack = { navController.popBackStack() },
+                onOrderClick = { order ->
+                    navController.navigate("active_delivery/${order.id}")
+                },
+            )
+        }
+
+        // L-08 (Livraison en cours)
+        composable(
+            route = DeliveryRoute.ActiveDelivery,
+            arguments = listOf(navArgument("orderId") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val orderId = backStackEntry.arguments?.getString("orderId").orEmpty()
+            ActiveDeliveryScreen(
+                orderId = orderId,
+                onBack = { navController.popBackStack() },
+            )
         }
 
         // L-04 (Compte en attente de validation)
