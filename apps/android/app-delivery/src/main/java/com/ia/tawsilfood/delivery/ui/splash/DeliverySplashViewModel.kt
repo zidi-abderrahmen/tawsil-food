@@ -7,6 +7,7 @@ import com.ia.tawsilfood.auth.SupabaseAuthRepository
 import com.ia.tawsilfood.auth.UserProfile
 import com.ia.tawsilfood.auth.authAccessMessage
 import com.ia.tawsilfood.auth.determineAuthAccess
+import com.ia.tawsilfood.auth.isAuthBanned
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +33,7 @@ sealed interface DeliverySplashDestination {
     data class Pending(val profile: UserProfile) : DeliverySplashDestination
 
     /** Authenticated DELIVERY partner whose account is suspended (L-04). */
-    data class Suspended(val profile: UserProfile) : DeliverySplashDestination
+    data class Suspended(val profile: UserProfile? = null) : DeliverySplashDestination
 }
 
 sealed interface DeliverySplashUiState {
@@ -107,9 +108,14 @@ class DeliverySplashViewModel(
             }
         }
     } catch (error: Exception) {
-        DeliverySplashUiState.VerificationFailed(
-            "Impossible de vérifier votre session. " +
-                "Vérifiez votre connexion puis réessayez.",
-        )
+        if (isAuthBanned(error)) {
+            runCatching { repository.signOut() }
+            DeliverySplashUiState.NavigateTo(DeliverySplashDestination.Suspended())
+        } else {
+            DeliverySplashUiState.VerificationFailed(
+                "Impossible de vérifier votre session. " +
+                    "Vérifiez votre connexion puis réessayez.",
+            )
+        }
     }
 }

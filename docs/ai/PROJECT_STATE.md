@@ -106,7 +106,13 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   status. Shared `signUp` gained an optional `signupRole` (default `CLIENT`); the new migration
   `20261120120000_delivery_signup_profile.sql` makes the auth trigger create a `DELIVERY`/`PENDING`
   profile for delivery signups. **Owner report; not independently reproduced by an AI session.**
-- **Next milestone:** L-04 Compte en attente de validation / suspendu."
+- **L-04 (Delivery holding screens, Day 8):** Implemented in source, build-verified, and owner
+  device-verified on a physical Android phone on 2026-11-20. `PendingApprovalScreen` and
+  `SuspendedScreen` show account identity/status and offer sign-out. Suspended accounts are
+  banned at Supabase Auth, so `isAuthBanned()` detection routes banned sign-ins and splash
+  verifications to the suspended screen. **Owner report; not independently reproduced by an AI
+  session.**
+- **Next milestone:** L-05 Commandes disponibles / espace livreur actif."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.

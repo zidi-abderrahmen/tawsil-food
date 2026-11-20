@@ -2,17 +2,19 @@
 
 ## 1. Current Task
 
-**Task: L-04 — Android Delivery account holding screens (`Compte en attente de validation` / `suspendu`).**
+**Task: L-05 — Android Delivery available orders / active delivery space.**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026): `L-04`.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026): `L-05`.
 - `docs/source/CAHIER_DES_CHARGES.md` §15.2.
 
 Status: **Not started / Planning.**
 
-**L-03 is complete and owner device-verified.** Implemented in source, build-verified, and
-verified on a physical Android phone by the project owner on 2026-11-20. A shared `signUp`
-role parameter and a delivery-signup migration were added. Details are in §2.11 and §9.10.
+**L-04 is complete and owner device-verified.** Implemented in source, build-verified, and
+verified on a physical Android phone by the project owner on 2026-11-20 (PENDING and SUSPENDED
+screens, sign-out, and banned-account handling). Details are in §2.12 and §9.11.
+
+**L-03 is complete and owner device-verified.** Details are in §2.11 and §9.10.
 
 **L-02 is complete and owner device-verified.** Details are in §2.10, §3, and §9.9.
 
@@ -426,6 +428,24 @@ Known limitations:
   signup trigger with `handle_new_user_profile()`, which creates a `CLIENT`/`ACTIVE` profile for
   client signups and a `DELIVERY`/`PENDING` profile for delivery signups. No RLS or column
   grants changed.
+
+### 2.12 L-04 Delivery holding screens (`Compte en attente de validation` / `suspendu`) delivered in source (2026-11-20)
+
+- `apps/android/app-delivery/.../ui/holding/DeliveryAccountViewModel.kt` (new): signs out through
+  `SupabaseAuthRepository` and reports completion.
+- `apps/android/app-delivery/.../ui/holding/DeliveryHoldingScreens.kt` (new):
+  `PendingApprovalScreen` and `SuspendedScreen` share a holding layout with title, explanation,
+  account identity/status card, and a "Se déconnecter" button.
+- `apps/android/app-delivery/.../DeliveryApp.kt`: `PendingApproval` and `Suspended` routes render
+  the new screens with sign-out returning to Login.
+- `apps/android/core/auth/.../AuthAccess.kt`: added `isAuthBanned(error)` detecting Supabase
+  `user_banned` failures.
+- `apps/android/core/auth/.../AuthFlow.kt`: added optional `onBanned` callback; sign-in and
+  restore catch banned accounts and route to the suspended screen instead of a generic error.
+- `apps/android/app-delivery/.../ui/splash/DeliverySplashViewModel.kt`: banned session
+  verification signs out and routes to `Suspended` (nullable profile).
+- `apps/android/app-delivery/.../DeliveryApp.kt`: `DeliverySplashDestination.Suspended` now
+  accepts a nullable profile.
 
 ## 3. Verification Performed
 
@@ -1343,9 +1363,9 @@ Acceptance criteria:
 - [ ] Network and validation errors are presented in clear French without crashing.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
 
-### 9.11 Next task — L-04: Android Delivery account holding screens (`Compte en attente de validation` / `suspendu`)
+### 9.11 L-04 Android Delivery holding screens
 
-**Status: Not started / Planning.**
+**Status: Implemented in source, build-verified, and owner device-verified (2026-11-20).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-04`.
@@ -1367,4 +1387,30 @@ Acceptance criteria:
 - [ ] `SUSPENDED` delivery accounts are routed to the suspended screen after sign-in/registration.
 - [ ] Both screens show the account identity and a sign-out action that returns to Login.
 - [ ] No schema, RLS, RPC, or Edge Function change is made.
+- [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
+
+### 9.12 Next task — L-05: Android Delivery available orders / active delivery space
+
+**Status: Not started / Planning.**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-05`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2.
+
+Objective:
+Replace the `Home` placeholder in `:app-delivery` with the active delivery space showing
+available orders for the signed-in `DELIVERY` partner.
+
+Scope:
+- Replace the `Home` placeholder with a delivery home screen.
+- Load the delivery partner's available/assigned orders through the existing Supabase client and
+  RLS (no new write policy; use existing `orders` read access for `DELIVERY`).
+- Show French loading, empty, and error/retry states.
+- Keep French strings and existing brand components.
+
+Acceptance criteria:
+- [ ] A signed-in `ACTIVE` delivery partner reaches the delivery home from the splash/login.
+- [ ] The home lists available orders or an empty state without crashing.
+- [ ] Loading and error/retry states are present.
+- [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
