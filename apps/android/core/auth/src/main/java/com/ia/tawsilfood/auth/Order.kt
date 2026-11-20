@@ -92,6 +92,19 @@ data class OrderDetail(
     val items: List<OrderItemDetail>,
 )
 
+/** One order available for a delivery partner to accept (L-05). */
+@Serializable
+data class AvailableOrder(
+    val id: String,
+    @SerialName("restaurant_id")
+    val restaurantId: String,
+    val restaurantName: String? = null,
+    @SerialName("total_price")
+    val totalPrice: Double,
+    @SerialName("created_at")
+    val createdAt: String,
+)
+
 /** Result of the `cancel_order` RPC. */
 @Serializable
 data class CancelledOrder(
