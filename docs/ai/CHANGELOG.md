@@ -11,6 +11,23 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-11-20 — L-01 Android Delivery start screen (Écran de démarrage)
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on a physical Android phone.
+- **Implemented:**
+  - Configured Compose navigation and MVVM structure in `app-delivery`.
+  - Added `DeliveryApp.kt` with start destination `DeliveryRoute.Splash` and route placeholders for targets (`Login`, `PendingApproval`, `Suspended`, `Home`).
+  - Added `DeliverySplashViewModel.kt` to restore session via `SupabaseAuthRepository`, enforce 900 ms minimum splash duration, evaluate `DELIVERY` role and account status via `determineAuthAccess`, and route accordingly (unauthenticated → Login, ACTIVE → Home, PENDING → PendingApproval, SUSPENDED → Suspended, wrong role / unknown status → Blocked).
+  - Added `DeliverySplashScreen.kt` rendering the Delivery branded hero (`BrandMark`, "TawsilFood Livreur", "Espace Livreur", animated appearance, loading indicator) and message cards for configuration missing, network retry, and blocked account with sign-out.
+- **Files:**
+  - Modified: `apps/android/app-delivery/build.gradle.kts`, `apps/android/app-delivery/src/main/java/com/ia/tawsilfood/delivery/MainActivity.kt`.
+  - Created: `apps/android/app-delivery/src/main/java/com/ia/tawsilfood/delivery/DeliveryApp.kt`, `apps/android/app-delivery/src/main/java/com/ia/tawsilfood/delivery/ui/splash/DeliverySplashScreen.kt`, `apps/android/app-delivery/src/main/java/com/ia/tawsilfood/delivery/ui/splash/DeliverySplashViewModel.kt`.
+- **Verification:**
+  - `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded.
+  - `git diff --check` passed.
+  - Owner: Verified on a physical Android phone ("tested on Android Phone and it's working great").
+- **Next Task:** L-02 Android Delivery sign-in (`Connexion`).
+
 ## 2026-11-20 — C-12 + C-13 verified on device; Day 7 complete; migrations remotely pushed
 
 - **Status:** Verified on a physical Android phone by the project owner; Day 7 complete.

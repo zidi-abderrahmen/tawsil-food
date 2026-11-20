@@ -2,15 +2,19 @@
 
 ## 1. Current Task
 
-**Task: Day 8 — Android Delivery application foundation (`:app-delivery`): L-01 to L-04.**
+**Task: L-02 — Android Delivery sign-in (`Connexion`).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026):
-  `L-01 Écran de démarrage`, `L-02 Connexion`, `L-03 Inscription livreur`, and `L-04 Compte en attente / suspendu`.
-- `docs/source/CAHIER_DES_CHARGES.md` §15.2 (Livraison) and §4 (Rôles & Autorisations).
+  `L-02 Connexion`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2: "E-mail et mot de passe ; lien vers l'inscription."
 - Existing shared `:core:auth` authentication and session infrastructure as baseline.
 
-Status: **Not started / Planning.** Day 7 is complete.
+Status: **Not started / Planning.** Definition, implementation notes, and acceptance criteria are in §9.9.
+
+**L-01 is complete and owner device-verified.** Implemented in source, build-verified,
+and verified on a physical Android phone by the project owner on 2026-11-20 ("tested on
+Android Phone and it's working great"). Details are in §2.9, §3, and §9.8.
 
 **Day 7 tasks (C-12 + C-13) are complete.** The combined profile and saved addresses
 screen was implemented in source, Android build-verified, verified against local Supabase
@@ -370,7 +374,42 @@ Known limitations:
 - Runtime behaviour, the live PostgREST update/delete calls, and the address-add return
   were not executed by an AI session; device verification is pending.
 
+### 2.9 L-01 Delivery start screen (`Écran de démarrage`) delivered in source (2026-11-20)
+
+- `apps/android/app-delivery/build.gradle.kts`: added `libs.androidx.lifecycle.viewmodel.compose`
+  and `libs.androidx.navigation.compose`.
+- `apps/android/app-delivery/.../ui/splash/DeliverySplashViewModel.kt`:
+  - Session verification via `SupabaseAuthRepository.restoreProfile()`.
+  - Role check (`DELIVERY`) and status check via `determineAuthAccess`.
+  - Evaluates redirection destination:
+    - No session → `DeliverySplashDestination.Login` (L-02 target)
+    - `DELIVERY` + `ACTIVE` → `DeliverySplashDestination.Active` (L-05 target)
+    - `DELIVERY` + `PENDING` → `DeliverySplashDestination.Pending` (L-04 target)
+    - `DELIVERY` + `SUSPENDED` → `DeliverySplashDestination.Suspended` (L-04 target)
+    - Non-DELIVERY or unrecognized status → `DeliverySplashUiState.Blocked` with explanation and sign-out.
+  - Configuration missing and verification failed (network retry) handling.
+  - 900 ms minimum branded splash duration to avoid jarring flash on fast devices.
+- `apps/android/app-delivery/.../ui/splash/DeliverySplashScreen.kt`:
+  - Branded presentation: `BrandMark`, "TawsilFood Livreur", "Espace Livreur", animated appearance,
+    spinner "Vérification de la session…".
+  - Cards for error/retry, missing configuration, and blocked account with sign-out.
+- `apps/android/app-delivery/.../DeliveryApp.kt`:
+  - `NavHost` with `DeliveryRoute.Splash` as start destination and minimal destination
+    placeholders (`Login`, `PendingApproval`, `Suspended`, `Home`) so L-01 redirection
+    can navigate without implementing out-of-scope logic.
+- `apps/android/app-delivery/.../MainActivity.kt`:
+  - Renders `TawsilFoodTheme { DeliveryApp() }`.
+
 ## 3. Verification Performed
+
+### L-01 implementation (2026-11-20)
+
+- `:app-delivery:assembleDebug` → **BUILD SUCCESSFUL**.
+- `:app:assembleDebug` → **BUILD SUCCESSFUL** (Client app remains completely operational).
+- `git diff --check` → **PASS**.
+- **Owner device verification (2026-11-20):** the project owner tested the L-01 splash flow
+  on a physical Android phone and reported that "it's working great". **Owner report; not
+  independently reproduced by an AI session.**
 
 ### C-03 closure (2026-11-17)
 
@@ -1182,53 +1221,67 @@ Decisions applied and confirmed:
 - E-mail is read-only; only `nom`, `prenom`, and `telephone` are editable.
 - An order-linked address is refused rather than soft-deleted or cascaded.
 
-### 9.8 Next task — Day 8: Android Delivery application foundation (`:app-delivery`) (L-01 to L-04)
+### 9.8 L-01 Android Delivery start screen (`Écran de démarrage`)
+
+**Status: Implemented in source and Android build-verified (2026-11-20).**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026):
+  `L-01 Écran de démarrage`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2: "Logo ; vérification de la session ; redirection selon le statut du compte."
+
+Scope implemented:
+- Configured Jetpack Navigation Compose in `app-delivery/.../DeliveryApp.kt` and `MainActivity.kt`.
+- `DeliverySplashViewModel`:
+  - Restores session and validates `DELIVERY` role and account status using `determineAuthAccess`.
+  - Routes to `Login` if unauthenticated, `Active` (Home placeholder) if `ACTIVE`, `Pending` if `PENDING`, `Suspended` if `SUSPENDED`.
+  - Blocks wrong roles or unknown statuses with French explanation and sign-out action.
+  - Enforces minimum 900 ms branded splash presentation.
+- `DeliverySplashScreen`:
+  - Branded hero presentation matching Delivery theme, title, and subtitle.
+  - Verification failure (network retry), configuration missing, and blocked account cards.
+- Minimal route placeholders (`Login`, `PendingApproval`, `Suspended`, `Home`) so L-01 can route cleanly without out-of-scope implementations.
+
+Acceptance criteria for L-01:
+- [x] Delivery splash screen restores session, verifies `DELIVERY` role and status, and
+  determines the appropriate destination. *(Implemented and verified in source / build.)*
+- [x] Unauthenticated state routes to the Login destination. *(Implemented in `DeliveryApp`.)*
+- [x] `ACTIVE` delivery partner routes to the delivery operational destination. *(Implemented in `DeliveryApp`.)*
+- [x] `PENDING` delivery partner routes to the pending holding screen. *(Implemented in `DeliveryApp`.)*
+- [x] `SUSPENDED` delivery partner routes to the suspended screen. *(Implemented in `DeliveryApp`.)*
+- [x] Non-DELIVERY role is blocked with a clear French message and sign-out action. *(Implemented in `DeliverySplashScreen`.)*
+- [x] Branded splash is held for minimum 900 ms on fast devices. *(Implemented in `DeliverySplashViewModel`.)*
+- [x] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
+- [x] Runtime verification is recorded on a physical device/emulator. *(Verified on a physical Android phone by the project owner, 2026-11-20.)*
+
+### 9.9 Next task — L-02: Android Delivery sign-in (`Connexion`)
 
 **Status: Not started / Planning.**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026):
-  `L-01 Écran de démarrage`, `L-02 Connexion`, `L-03 Inscription livreur`, and `L-04 Compte en attente / suspendu`.
-- `docs/source/CAHIER_DES_CHARGES.md` §15.2 (Livraison) and §4 (Rôles & Autorisations).
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-02 Connexion`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2: "E-mail et mot de passe ; lien vers l'inscription."
 
 Objective:
-Establish the application flow and access lifecycle for the Delivery Android application
-(`:app-delivery`), ensuring that delivery partners can register, sign in, and are held
-in appropriate waiting/suspended states without access to orders until validated as `ACTIVE`
-by an administrator.
+Implement delivery partner authentication using the shared `AuthFlow` configured for
+`expectedRole = "DELIVERY"`, with links to registration (L-03) and redirection based on
+the account status (`ACTIVE`, `PENDING`, `SUSPENDED`).
 
 Scope:
-- Architecture & Navigation:
-  - Configure Jetpack Navigation Compose in `app-delivery/.../MainActivity.kt`.
-  - Establish MVVM structure and French localization matching project conventions.
-  - Integrate shared authentication components from `:core:auth` (`SupabaseAuthRepository`,
-    `AuthFlow`, `determineAuthAccess`, `SignOutConfirmationDialog`, etc.).
-- L-01 Splash / Démarrage:
-  - Detect current session and query profile `role` and `status`.
-  - Route according to status: unauthenticated → L-02 (Connexion); `PENDING` or `SUSPENDED` →
-    L-04 (Holding/Suspended); `ACTIVE` + `DELIVERY` → Delivery Home (L-05/L-07 placeholder).
-  - Enforce minimum branded splash presentation.
-- L-02 Connexion:
-  - Delivery sign-in using shared `AuthFlow` with `expectedRole = "DELIVERY"`.
-  - Block non-DELIVERY roles with clear French error messages.
-- L-03 Inscription livreur:
-  - Driver signup flow collecting required profile information (`nom`, `prenom`, `telephone`,
-    `email`, password).
-  - Ensure driver profile is registered with role `DELIVERY` and initial status `PENDING`.
-- L-04 Compte en attente / suspendu:
-  - Dedicated screens for `PENDING` ("Compte en attente de validation") and `SUSPENDED`
-    ("Compte suspendu").
-  - Explicitly block all navigation or access to order endpoints.
-  - Provide a clear sign-out action so users can switch accounts.
+- Wire `DeliveryRoute.Login` to render `AuthFlow` with `expectedRole = "DELIVERY"`.
+- Support successful login callback (`onAuthenticated`) checking account status:
+  - `ACTIVE` → Navigate to `Home` (`L-05`).
+  - `PENDING` → Navigate to `PendingApproval` (`L-04`).
+  - `SUSPENDED` → Navigate to `Suspended` (`L-04`).
+- Support navigation to registration (`onRegister`) targeting `L-03`.
+- Clear, validated form fields (email, password) with password visibility toggle.
+- Clear French error messaging for invalid credentials, non-DELIVERY accounts, or network issues.
 
 Acceptance criteria:
-- [ ] Delivery splash screen restores session, verifies `DELIVERY` role and status, and
-  routes accordingly.
-- [ ] Valid delivery sign-in navigates to the appropriate destination based on account status.
-- [ ] Attempting sign-in with non-DELIVERY credentials is denied with a French message.
-- [ ] Driver registration creates an account with role `DELIVERY` and status `PENDING`.
-- [ ] A `PENDING` driver is routed to the waiting screen and cannot view any orders.
-- [ ] A `SUSPENDED` driver is routed to the suspension screen and cannot view any orders.
-- [ ] Sign-out is available from the holding/suspended screens using confirmation dialog.
-- [ ] Only `ACTIVE` delivery drivers can access operational delivery screens.
+- [ ] Valid delivery partner credentials sign in successfully.
+- [ ] Successful sign-in evaluates `status` and directs to `Home` if `ACTIVE`, `PendingApproval` if `PENDING`, or `Suspended` if `SUSPENDED`.
+- [ ] Attempting to sign in with a non-DELIVERY role (e.g. `CLIENT`) is blocked with a French message.
+- [ ] Link to registration is present and navigates to the registration route (L-03).
+- [ ] Show/hide password toggle functions properly.
+- [ ] Network and credential errors are presented in clear French without crashing.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
