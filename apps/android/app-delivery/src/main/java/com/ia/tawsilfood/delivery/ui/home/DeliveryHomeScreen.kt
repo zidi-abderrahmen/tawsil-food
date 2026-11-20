@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Warning
@@ -101,6 +102,7 @@ private fun formatOrderTotal(value: Double): String =
 fun DeliveryHomeScreen(
     onSignOut: () -> Unit,
     onOrderClick: (AvailableOrder) -> Unit = {},
+    onMyDeliveries: () -> Unit = {},
     viewModel: DeliveryHomeViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -128,6 +130,12 @@ fun DeliveryHomeScreen(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Actualiser les commandes",
+                        )
+                    }
+                    IconButton(onClick = onMyDeliveries) {
+                        Icon(
+                            imageVector = Icons.Default.ListAlt,
+                            contentDescription = "Mes livraisons",
                         )
                     }
                     IconButton(onClick = onSignOut) {

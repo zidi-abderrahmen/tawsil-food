@@ -36,6 +36,7 @@ import com.ia.tawsilfood.delivery.ui.holding.SuspendedScreen
 import com.ia.tawsilfood.delivery.ui.home.DeliveryHomeScreen
 import com.ia.tawsilfood.delivery.ui.home.DeliveryHomeViewModel
 import com.ia.tawsilfood.delivery.ui.orders.DeliveryOrderDetailScreen
+import com.ia.tawsilfood.delivery.ui.orders.MyDeliveriesScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashUiState
@@ -49,6 +50,7 @@ object DeliveryRoute {
     const val Suspended = "suspended"
     const val Home = "home"
     const val OrderDetail = "order_detail/{orderId}"
+    const val MyDeliveries = "my_deliveries"
 }
 
 @Composable
@@ -161,6 +163,11 @@ fun DeliveryApp(
             )
         }
 
+        // L-07 (Mes livraisons)
+        composable(DeliveryRoute.MyDeliveries) {
+            MyDeliveriesScreen(onBack = { navController.popBackStack() })
+        }
+
         // L-04 (Compte en attente de validation)
         composable(DeliveryRoute.PendingApproval) {
             val accountViewModel: DeliveryAccountViewModel = viewModel()
@@ -211,6 +218,7 @@ fun DeliveryApp(
                 onOrderClick = { order ->
                     navController.navigate("order_detail/${order.id}")
                 },
+                onMyDeliveries = { navController.navigate(DeliveryRoute.MyDeliveries) },
                 viewModel = homeViewModel,
             )
         }
