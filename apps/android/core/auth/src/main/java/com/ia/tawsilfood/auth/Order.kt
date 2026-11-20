@@ -92,6 +92,45 @@ data class OrderDetail(
     val items: List<OrderItemDetail>,
 )
 
+/** Full detail of one available order for a delivery partner (L-06). */
+data class AvailableOrderDetail(
+    val id: String,
+    val restaurantName: String?,
+    val status: String,
+    val subtotal: Double,
+    val deliveryFee: Double,
+    val totalPrice: Double,
+    val createdAt: String,
+    val address: OrderAddressDetail?,
+    val items: List<OrderItemDetail>,
+)
+
+/** Result of the `accept_delivery` RPC. */
+@Serializable
+data class AcceptedDelivery(
+    @SerialName("order_id")
+    val orderId: String,
+    val status: String,
+    @SerialName("delivery_id")
+    val deliveryId: String,
+)
+
+/** Why a delivery order action was refused. */
+enum class DeliveryOrderFailure {
+    NOT_CONFIGURED,
+    AUTH_REQUIRED,
+    ACCESS_DENIED,
+    ORDER_NOT_FOUND,
+    ORDER_ALREADY_TAKEN,
+    INVALID_TRANSITION,
+    UNKNOWN,
+}
+
+class DeliveryOrderException(
+    val failure: DeliveryOrderFailure,
+    cause: Throwable? = null,
+) : Exception(failure.name, cause)
+
 /** One order available for a delivery partner to accept (L-05). */
 @Serializable
 data class AvailableOrder(

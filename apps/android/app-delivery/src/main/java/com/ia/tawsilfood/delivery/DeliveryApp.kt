@@ -20,9 +20,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.ia.tawsilfood.auth.AuthFlow
 import com.ia.tawsilfood.auth.RegistrationFlow
 import com.ia.tawsilfood.auth.UserProfile
@@ -32,6 +34,8 @@ import com.ia.tawsilfood.delivery.ui.holding.DeliveryAccountViewModel
 import com.ia.tawsilfood.delivery.ui.holding.PendingApprovalScreen
 import com.ia.tawsilfood.delivery.ui.holding.SuspendedScreen
 import com.ia.tawsilfood.delivery.ui.home.DeliveryHomeScreen
+import com.ia.tawsilfood.delivery.ui.home.DeliveryHomeViewModel
+import com.ia.tawsilfood.delivery.ui.orders.DeliveryOrderDetailScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashUiState
@@ -44,6 +48,7 @@ object DeliveryRoute {
     const val PendingApproval = "pending_approval"
     const val Suspended = "suspended"
     const val Home = "home"
+    const val OrderDetail = "order_detail/{orderId}"
 }
 
 @Composable
@@ -53,6 +58,7 @@ fun DeliveryApp(
     val navController = rememberNavController()
     val splashState by splashViewModel.uiState.collectAsState()
     var currentProfile by remember { mutableStateOf<UserProfile?>(null) }
+    val homeViewModel: DeliveryHomeViewModel = viewModel()
 
     NavHost(
         navController = navController,
@@ -202,6 +208,26 @@ fun DeliveryApp(
                         }
                     }
                 },
+                onOrderClick = { order ->
+                    navController.navigate("order_detail/${order.id}")
+                },
+                viewModel = homeViewModel,
+            )
+        }
+
+        // L-06 (Détail d'une commande disponible)
+        composable(
+            route = DeliveryRoute.OrderDetail,
+            arguments = listOf(navArgument("orderId") { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val orderId = backStackEntry.arguments?.getString("orderId").orEmpty()
+            DeliveryOrderDetailScreen(
+                orderId = orderId,
+                onBack = { navController.popBackStack() },
+                onAccepted = {
+                homeViewModel.load()
+                navController.popBackStack()
+            },
             )
         }
     }
