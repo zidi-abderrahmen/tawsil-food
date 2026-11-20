@@ -556,3 +556,21 @@ This file records significant development changes and AI session handoffs.
   `git diff --check` passed. Owner device-tested PENDING, ACTIVE, and SUSPENDED flows on a
   physical Android phone on 2026-11-20.
 - **Remaining:** L-03 registration not implemented; `:app:testDebugUnitTest` still broken.
+
+## 2026-11-20 — L-03 Android Delivery registration (`Inscription`)
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on a physical
+  Android phone.
+- **Implemented:**
+  - `signUp` now accepts an optional `signupRole` (default `CLIENT`).
+  - `RegistrationFlow` passes `expectedRole` as the signup role.
+  - `DeliveryRoute.Registration` renders `RegistrationFlow` with `expectedRole = "DELIVERY"`.
+  - Added migration `20261120120000_delivery_signup_profile.sql` creating `DELIVERY`/`PENDING`
+    profiles for delivery signups (clients remain `ACTIVE`).
+- **Files:** `apps/android/core/auth/.../{SupabaseAuthRepository,AuthFlow}.kt`,
+  `apps/android/app-delivery/.../DeliveryApp.kt`,
+  `supabase/migrations/20261120120000_delivery_signup_profile.sql`.
+- **Verification:** `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded;
+  `git diff --check` passed. Owner device-verified registration and PENDING routing on a
+  physical Android phone on 2026-11-20.
+- **Remaining:** L-04 holding screens not implemented; `:app:testDebugUnitTest` still broken.

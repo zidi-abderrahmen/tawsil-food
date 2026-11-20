@@ -2,19 +2,19 @@
 
 ## 1. Current Task
 
-**Task: L-03 — Android Delivery registration (`Inscription`).**
+**Task: L-04 — Android Delivery account holding screens (`Compte en attente de validation` / `suspendu`).**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026):
-  `L-03 Inscription`.
-- `docs/source/CAHIER_DES_CHARGES.md` §15.2: "E-mail et mot de passe ; lien vers l'inscription."
-- Shared `:core:auth` `RegistrationFlow` as baseline.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8 (Friday, 20 November 2026): `L-04`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2.
 
 Status: **Not started / Planning.**
 
-**L-02 is complete and owner device-verified.** Implemented in source, build-verified,
-and verified on a physical Android phone by the project owner on 2026-11-20 (PENDING,
-ACTIVE, and SUSPENDED flows). Details are in §2.10, §3, and §9.9.
+**L-03 is complete and owner device-verified.** Implemented in source, build-verified, and
+verified on a physical Android phone by the project owner on 2026-11-20. A shared `signUp`
+role parameter and a delivery-signup migration were added. Details are in §2.11 and §9.10.
+
+**L-02 is complete and owner device-verified.** Details are in §2.10, §3, and §9.9.
 
 **L-01 is complete and owner device-verified.** Details are in §2.9, §3, and §9.8.
 
@@ -411,6 +411,21 @@ Known limitations:
   with `expectedRole = "DELIVERY"`, routing ACTIVE → Home, PENDING → PendingApproval,
   SUSPENDED → Suspended, and a registration link to a new `DeliveryRoute.Registration`
   placeholder.
+
+### 2.11 L-03 Delivery registration (`Inscription`) delivered in source (2026-11-20)
+
+- `apps/android/core/auth/.../SupabaseAuthRepository.kt`: `signUp` now accepts an optional
+  `signupRole: String = "CLIENT"` and writes it to the Supabase Auth metadata.
+- `apps/android/core/auth/.../AuthFlow.kt`: `RegistrationFlow` passes
+  `signupRole = expectedRole` to `signUp`.
+- `apps/android/app-delivery/.../DeliveryApp.kt`: `DeliveryRoute.Registration` now renders
+  `RegistrationFlow` with `expectedRole = "DELIVERY"`, routing by status (ACTIVE → Home,
+  PENDING → PendingApproval, SUSPENDED → Suspended) and returning to Login for any other
+  outcome.
+- `supabase/migrations/20261120120000_delivery_signup_profile.sql`: replaces the client-only
+  signup trigger with `handle_new_user_profile()`, which creates a `CLIENT`/`ACTIVE` profile for
+  client signups and a `DELIVERY`/`PENDING` profile for delivery signups. No RLS or column
+  grants changed.
 
 ## 3. Verification Performed
 
@@ -1298,9 +1313,9 @@ Acceptance criteria:
 - [ ] Network and credential errors are presented in clear French without crashing.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
 
-### 9.10 Next task — L-03: Android Delivery registration (`Inscription`)
+### 9.10 L-03 Android Delivery registration (`Inscription`)
 
-**Status: Not started / Planning.**
+**Status: Implemented in source, build-verified, and owner device-verified (2026-11-20).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-03 Inscription`.
@@ -1326,4 +1341,30 @@ Acceptance criteria:
 - [ ] Link back to sign-in is present and navigates to the login route.
 - [ ] Show/hide password toggle functions properly.
 - [ ] Network and validation errors are presented in clear French without crashing.
+- [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
+
+### 9.11 Next task — L-04: Android Delivery account holding screens (`Compte en attente de validation` / `suspendu`)
+
+**Status: Not started / Planning.**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-04`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2.
+
+Objective:
+Replace the current `PendingApproval` and `Suspended` placeholders in `:app-delivery` with
+informative holding screens that explain the account state and offer sign-out.
+
+Scope:
+- `PendingApproval` screen: explain the account awaits admin validation, show profile identity,
+  and offer sign-out.
+- `Suspended` screen: explain the account was suspended by an administrator, show profile
+  identity, and offer sign-out.
+- Reuse existing brand components and French strings.
+
+Acceptance criteria:
+- [ ] `PENDING` delivery accounts are routed to the pending screen after sign-in/registration.
+- [ ] `SUSPENDED` delivery accounts are routed to the suspended screen after sign-in/registration.
+- [ ] Both screens show the account identity and a sign-out action that returns to Login.
+- [ ] No schema, RLS, RPC, or Edge Function change is made.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
