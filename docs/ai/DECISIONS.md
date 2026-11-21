@@ -524,3 +524,17 @@ Use this format:
   authorization boundary.
 - **Consequences:** `EXECUTE` is granted to `authenticated` only; no write policy was added.
   Order status progression (L-08) still requires a verified RPC path.
+
+### ADR-017 — Delivery status and location updates via SECURITY DEFINER RPCs
+
+- **Status:** Confirmed
+- **Date:** 2026-11-20
+- **Decision:** Delivery status transitions and GPS sharing go through `update_delivery_status`
+  and `update_driver_location` RPCs (`SECURITY DEFINER`, `search_path = ''`), not client
+  `UPDATE`s. Each derives the caller from `auth.uid()`, requires an active `DELIVERY` who owns the
+  order, and enforces the allowed transition/status/coordinate rules.
+- **Rationale:** RLS alone cannot enforce allowed transitions or coordinate bounds, and client
+  updates are not an authorization boundary. The RPCs also guarantee a concurrent driver cannot
+  overwrite another's status.
+- **Consequences:** `EXECUTE` is granted to `authenticated` only; no write policy was added. GPS
+  sharing is limited to `ASSIGNED`/`PICKED_UP` by the database.

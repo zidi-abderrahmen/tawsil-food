@@ -2,17 +2,19 @@
 
 ## 1. Current Task
 
-**Task: L-08 — Android Delivery active delivery (`Livraison en cours`).**
+**Task: L-09 — Android Delivery profile (`Profil`).**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-08`.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-09`.
 - `docs/source/CAHIER_DES_CHARGES.md` §15.2.
 
 Status: **Not started / Planning.**
 
-**L-07 is complete and owner device-verified.** Implemented in source, build-verified, and
-verified on a physical Android phone by the project owner on 2026-11-20. A "Mes livraisons"
-list of assigned orders was added through existing RLS. Details are in §2.15 and §9.14.
+**L-08 is complete and owner device-verified.** Implemented in source, build-verified, and
+verified on a physical Android phone by the project owner on 2026-11-20. Active-delivery map,
+status transitions, and GPS sharing were added. Details are in §2.16 and §9.15.
+
+**L-07 is complete and owner device-verified.** Details are in §2.15 and §9.14.
 
 **L-06 is complete and owner device-verified.** Details are in §2.14 and §9.13.
 
@@ -504,6 +506,29 @@ Known limitations:
   bar action.
 - `apps/android/app-delivery/.../DeliveryApp.kt`: added `my_deliveries` route.
 - No schema, RLS, RPC, or Edge Function change.
+
+### 2.16 L-08 Delivery active delivery (`Livraison en cours`) delivered in source (2026-11-20)
+
+- `supabase/migrations/20261120140000_create_delivery_status_and_location.sql` (new):
+  `SECURITY DEFINER` `update_delivery_status(p_order_id, p_new_status)` enforcing caller-owned
+  `ASSIGNED → PICKED_UP` and `PICKED_UP → DELIVERED` transitions, and
+  `update_driver_location(p_order_id, p_latitude, p_longitude)` validating caller, status, and
+  coordinate ranges. `EXECUTE` granted to `authenticated` only.
+- `apps/android/core/auth/.../Order.kt`: added `DeliveryAddressDetail`,
+  `DeliveryClientDetail`, `ActiveDeliveryDetail`, `DeliveryStatusUpdate`,
+  `DriverLocationUpdate`, `DeliveryActionFailure`, `DeliveryActionException`.
+- `apps/android/core/auth/.../OrderRepository.kt`: added `getActiveDeliveryDetail()` (order,
+  restaurant, address with coordinates, `driver_customer_details` client),
+  `updateDeliveryStatus()`, `updateDriverLocation()`, and typed failure mapping.
+- `apps/android/app-delivery/.../ui/active/ActiveDeliveryViewModel.kt` (new): loading/content/
+  not-found/error states, status transitions, and location sharing.
+- `apps/android/app-delivery/.../ui/active/ActiveDeliveryScreen.kt` (new): MapLibre map, address,
+  client info, "Commande récupérée"/"Commande livrée" actions, location permission request, and
+  periodic GPS sharing while `ASSIGNED`/`PICKED_UP`.
+- `apps/android/app-delivery/build.gradle.kts`: added MapLibre. `MainActivity` initializes
+  MapLibre. Manifest adds location permissions.
+- `apps/android/app-delivery/.../DeliveryApp.kt`: added `active_delivery/{orderId}` route;
+  "Mes livraisons" rows open it.
 
 ## 3. Verification Performed
 
@@ -1530,9 +1555,9 @@ Acceptance criteria:
 - [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
 
-### 9.15 Next task — L-08: Android Delivery active delivery (`Livraison en cours`)
+### 9.15 L-08 Android Delivery active delivery (`Livraison en cours`)
 
-**Status: Not started / Planning.**
+**Status: Implemented in source, build-verified, and owner device-verified (2026-11-20).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-08`.
@@ -1556,5 +1581,32 @@ Acceptance criteria:
 - [ ] "Commande récupérée" transitions `ASSIGNED → PICKED_UP`.
 - [ ] "Commande livrée" transitions `PICKED_UP → DELIVERED`.
 - [ ] Status transitions are enforced by the database, not only the UI.
+- [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
+- [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
+
+### 9.16 Next task — L-09: Android Delivery profile (`Profil`)
+
+**Status: Not started / Planning.**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-09`.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.2.
+
+Objective:
+Give the signed-in delivery partner a profile screen showing their identity and allowing them to
+update editable fields, with sign-out.
+
+Scope:
+- Add a "Profil" destination reachable from the delivery home.
+- Show `nom`, `prenom`, `telephone`, and read-only e-mail.
+- Update only the caller's editable fields through existing `users_update_own_or_admin`.
+- Provide sign-out through a confirmation dialog.
+- Keep French strings and existing brand components.
+
+Acceptance criteria:
+- [ ] A signed-in delivery partner can open "Profil" and see their identity.
+- [ ] Editing `nom`, `prenom`, or `telephone` updates only the caller's `public.users` row.
+- [ ] E-mail, role, and status remain read-only.
+- [ ] Sign-out returns to Login.
 - [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
