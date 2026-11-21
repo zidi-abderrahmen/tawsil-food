@@ -23,20 +23,6 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
-            <!-- Supabase e-mail confirmation callback. Must match the redirect URL
-                 allowlisted in the Supabase Auth URL configuration. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="auth"
-                    android:pathPrefix="/confirm"
-                    android:scheme="tawsilfood" />
-            </intent-filter>
         </activity>
     </application>
 

@@ -70,6 +70,8 @@ data class OrderItemDetail(
 data class OrderAddressDetail(
     val label: String,
     val adresse: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 )
 
 /** Delivery address with coordinates, used by the active-delivery map (L-08). */
@@ -148,6 +150,9 @@ data class OrderDetail(
     val createdAt: String,
     val rejectionReason: String?,
     val address: OrderAddressDetail?,
+    val driverLatitude: Double? = null,
+    val driverLongitude: Double? = null,
+    val driverLocationUpdatedAt: String? = null,
     val items: List<OrderItemDetail>,
 )
 

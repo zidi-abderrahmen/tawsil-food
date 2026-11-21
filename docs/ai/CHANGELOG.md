@@ -687,3 +687,19 @@ This file records significant development changes and AI session handoffs.
   `git diff --check` passed. Owner device-verified on a physical Android phone on 2026-11-21.
 - **Remaining:** Day 9 C-11 client tracking (map, Realtime, driver position) not implemented;
   `:app:testDebugUnitTest` still broken.
+
+## 2026-11-21 — C-11 client tracking completion (map, polling, driver position)
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on a physical
+  Android phone.
+- **Implemented:**
+  - Extended `OrderDetail`/`OrderAddressDetail` with driver and address coordinates.
+  - `getDetail()` now reads driver location and address coordinates.
+  - Added a 15 s silent poll in `OrderDetailViewModel` while `ASSIGNED`/`PICKED_UP`.
+  - Added a live MapLibre tracking section to the client order detail.
+- **Files:** `apps/android/core/auth/.../{Order,OrderRepository}.kt`,
+  `apps/android/app/.../ui/orders/{OrderDetailViewModel,OrderDetailScreen}.kt`.
+- **Verification:** `:app:assembleDebug` and `:app-delivery:assembleDebug` succeeded;
+  `git diff --check` passed. Owner device-verified on a physical Android phone on 2026-11-21.
+- **Remaining:** Day 10 FCM push notifications and Realtime integration not implemented;
+  `:app:testDebugUnitTest` still broken.
