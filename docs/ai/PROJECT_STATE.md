@@ -142,7 +142,13 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   editable `nom`/`prenom`/`telephone`, read-only e-mail, save through the existing
   `updateProfile`, and sign-out. No backend change. **Owner report; not independently reproduced
   by an AI session.**
-- **Next milestone:** Day 9 — complete C-11 client tracking (map, Realtime, driver position)."
+- **C-11 client tracking completion (Day 9):** Implemented in source, build-verified, and owner
+  device-verified on a physical Android phone on 2026-11-21. The client order detail now shows a
+  live MapLibre tracking section (centered on the driver or delivery address), reads driver
+  coordinates and address coordinates, and polls every 15 s while `ASSIGNED`/`PICKED_UP`.
+  Read-only through existing RLS; no backend change. **Owner report; not independently reproduced
+  by an AI session.**
+- **Next milestone:** Day 10 — FCM push notifications and four-app integration."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.

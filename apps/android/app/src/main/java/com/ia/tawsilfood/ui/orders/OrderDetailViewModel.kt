@@ -7,10 +7,13 @@ import com.ia.tawsilfood.auth.OrderCancellationFailure
 import com.ia.tawsilfood.auth.OrderDetail
 import com.ia.tawsilfood.auth.OrderRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+
+private const val POLL_INTERVAL_MS = 15_000L
 
 data class OrderDetailUiState(
     val isLoading: Boolean = true,
@@ -42,6 +45,7 @@ class OrderDetailViewModel(
 
     private var orderId: String? = null
     private var loadJob: Job? = null
+    private var pollJob: Job? = null
 
     /** Loads [orderId] once; safe to call again on recomposition. */
     fun load(orderId: String) {
@@ -139,6 +143,42 @@ class OrderDetailViewModel(
                     isLoading = false,
                     errorMessage = "Impossible de charger cette commande. Réessayez.",
                 )
+            }
+
+            syncPolling(_uiState.value.order?.status)
+        }
+    }
+
+    /**
+     * Starts or stops periodic silent refreshes. While the order is `ASSIGNED` or
+     * `PICKED_UP`, the driver position and status are polled so the map and
+     * progression update without a manual refresh (the roadmap's fallback to
+     * Realtime). Stops for any other status.
+     */
+    private fun syncPolling(status: String?) {
+        val active = status == "ASSIGNED" || status == "PICKED_UP"
+        if (!active) {
+            pollJob?.cancel()
+            pollJob = null
+            return
+        }
+        if (pollJob?.isActive == true) return
+
+        pollJob = viewModelScope.launch {
+            while (true) {
+                delay(POLL_INTERVAL_MS)
+                val id = orderId ?: break
+                val detail = try {
+                    repository.getDetail(id)
+                } catch (_: Exception) {
+                    null
+                } ?: continue
+                _uiState.value = _uiState.value.copy(
+                    order = detail,
+                    notFound = false,
+                    errorMessage = null,
+                )
+                if (detail.status != "ASSIGNED" && detail.status != "PICKED_UP") break
             }
         }
     }

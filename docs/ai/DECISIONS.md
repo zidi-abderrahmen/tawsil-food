@@ -538,3 +538,16 @@ Use this format:
   overwrite another's status.
 - **Consequences:** `EXECUTE` is granted to `authenticated` only; no write policy was added. GPS
   sharing is limited to `ASSIGNED`/`PICKED_UP` by the database.
+
+### ADR-018 — Client tracking uses periodic polling instead of Realtime
+
+- **Status:** Confirmed
+- **Date:** 2026-11-21
+- **Decision:** The Client order-tracking screen updates status and driver position by polling
+  `getDetail()` every 15 seconds while the order is `ASSIGNED`/`PICKED_UP`, rather than a Supabase
+  Realtime subscription.
+- **Rationale:** The roadmap explicitly allows periodic position refresh as a fallback to
+  Realtime. Polling is simpler, needs no new client dependency, and respects the existing RLS read
+  path. Polling stops automatically for any non-active status.
+- **Consequences:** Updates lag by up to ~15 seconds. A future task may add Realtime without
+  changing the read model.

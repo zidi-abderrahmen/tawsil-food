@@ -45,13 +45,20 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,6 +67,16 @@ import com.ia.tawsilfood.auth.OrderItemDetail
 import com.ia.tawsilfood.auth.OrderAddressDetail
 import com.ia.tawsilfood.auth.brandHeroBrush
 import com.ia.tawsilfood.auth.brandHeroContentColor
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.OnMapReadyCallback
+import org.maplibre.android.maps.Style
+
+private const val OPEN_FREE_MAP_STYLE = "https://tiles.openfreemap.org/styles/liberty"
+private const val TRACKING_ZOOM = 14.0
 
 /**
  * C-11 order tracking: status and progression, detail, rejection reason and
@@ -245,6 +262,14 @@ private fun OrderDetailContent(
         if (order.status == "REJECTED") {
             item(key = "rejection") {
                 RejectionSection(order.rejectionReason)
+            }
+        }
+
+        val trackingAvailable = (order.status == "ASSIGNED" || order.status == "PICKED_UP") &&
+            (order.driverLatitude != null || order.address?.latitude != null)
+        if (trackingAvailable) {
+            item(key = "tracking") {
+                TrackingSection(order)
             }
         }
 
@@ -483,6 +508,140 @@ private fun AddressSection(address: OrderAddressDetail?) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TrackingSection(order: OrderDetail) {
+    val colors = MaterialTheme.colorScheme
+    val driverLatitude = order.driverLatitude
+    val driverLongitude = order.driverLongitude
+    val hasDriver = driverLatitude != null && driverLongitude != null
+    val addressLatitude = order.address?.latitude
+    val addressLongitude = order.address?.longitude
+
+    SectionTitle("Suivi en direct")
+    Spacer(Modifier.height(8.dp))
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column {
+            TrackingMap(
+                driverLatitude = if (hasDriver) driverLatitude else null,
+                driverLongitude = if (hasDriver) driverLongitude else null,
+                addressLatitude = addressLatitude,
+                addressLongitude = addressLongitude,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp),
+            )
+            Column(modifier = Modifier.padding(16.dp)) {
+                if (hasDriver) {
+                    Text(
+                        "Le livreur est en route.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurface,
+                    )
+                    order.driverLocationUpdatedAt?.let {
+                        Text(
+                            "Dernière position : ${formatOrderDate(it)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                } else {
+                    Text(
+                        "La position du livreur sera disponible pendant la livraison.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackingMap(
+    driverLatitude: Double?,
+    driverLongitude: Double?,
+    addressLatitude: Double?,
+    addressLongitude: Double?,
+    modifier: Modifier = Modifier,
+) {
+    val targetLatitude = driverLatitude ?: addressLatitude
+    val targetLongitude = driverLongitude ?: addressLongitude
+
+    if (targetLatitude == null || targetLongitude == null) {
+        Box(
+            modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                "Carte indisponible",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var mapRef by remember { mutableStateOf<MapLibreMap?>(null) }
+    val mapView = remember(context) {
+        MapView(context).also { it.onCreate(null) }
+    }
+
+    LaunchedEffect(targetLatitude, targetLongitude, mapRef) {
+        mapRef?.animateCamera(
+            CameraUpdateFactory.newLatLngZoom(
+                LatLng(targetLatitude, targetLongitude),
+                TRACKING_ZOOM,
+            ),
+        )
+    }
+
+    DisposableEffect(mapView, lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        mapView.getMapAsync(OnMapReadyCallback { map ->
+            mapRef = map
+            map.setStyle(Style.Builder().fromUri(OPEN_FREE_MAP_STYLE)) {
+                map.uiSettings.isLogoEnabled = true
+                map.uiSettings.isAttributionEnabled = true
+                map.cameraPosition = CameraPosition.Builder()
+                    .target(LatLng(targetLatitude, targetLongitude))
+                    .zoom(TRACKING_ZOOM)
+                    .build()
+            }
+        })
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mapView.onDestroy()
+        }
+    }
+
+    Box(modifier = modifier) {
+        AndroidView(
+            factory = { mapView },
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }
 
