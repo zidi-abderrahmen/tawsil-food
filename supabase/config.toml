@@ -383,6 +383,12 @@ authorization_url_path = "/oauth/consent"
 # Allow dynamic client registration
 allow_dynamic_registration = false
 
+[functions.notify-order-status]
+enabled = true
+# Called by the database webhook, which authenticates with FCM_WEBHOOK_SECRET
+# instead of a user JWT. The shared secret is the gate inside the function.
+verify_jwt = false
+
 [edge_runtime]
 enabled = true
 # Supported request policies: `oneshot`, `per_worker`.

@@ -16,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ia.tawsilfood.auth.AuthFlow
+import com.ia.tawsilfood.auth.OrderNotificationTarget
 import com.ia.tawsilfood.auth.RegistrationFlow
 import com.ia.tawsilfood.auth.UserProfile
 import com.ia.tawsilfood.ui.auth.EmailVerificationScreen
@@ -65,6 +66,8 @@ fun ClientApp(
     appName: String = "TawsilFood Client",
     authDeepLink: Uri? = null,
     onAuthDeepLinkHandled: () -> Unit = {},
+    notificationTarget: OrderNotificationTarget? = null,
+    onNotificationHandled: () -> Unit = {},
 ) {
     val splashViewModel: SplashViewModel = viewModel()
     val splashState by splashViewModel.uiState.collectAsState()
@@ -88,6 +91,10 @@ fun ClientApp(
     // Once a confirmation deep link is being processed, the splash must not
     // overwrite the restored session or navigate away from the verification screen.
     var emailVerificationStarted by remember { mutableStateOf(false) }
+
+    // A notification tap is held until the restored session is known, so the
+    // order detail is only opened for an authenticated client.
+    var pendingOrderId by remember { mutableStateOf<String?>(null) }
 
     fun navigateHomeIfOnStart() {
         if (navController.currentDestination?.route != ClientRoute.Start) return
@@ -129,6 +136,28 @@ fun ClientApp(
         if (state is SplashUiState.Ready) {
             session = state.session
             navigateHomeIfOnStart()
+        }
+    }
+
+    LaunchedEffect(notificationTarget) {
+        val target = notificationTarget ?: return@LaunchedEffect
+        pendingOrderId = target.orderId
+        onNotificationHandled()
+    }
+
+    LaunchedEffect(pendingOrderId, splashState) {
+        val orderId = pendingOrderId ?: return@LaunchedEffect
+        val ready = splashState as? SplashUiState.Ready ?: return@LaunchedEffect
+        pendingOrderId = null
+        if (ready.session is ClientSession.Client) {
+            navController.navigate(ClientRoute.orderDetail(orderId)) {
+                launchSingleTop = true
+            }
+        } else {
+            // UX only: order reads stay protected by RLS.
+            navController.navigate(ClientRoute.SignIn) {
+                launchSingleTop = true
+            }
         }
     }
 

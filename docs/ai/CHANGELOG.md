@@ -703,3 +703,19 @@ This file records significant development changes and AI session handoffs.
   `git diff --check` passed. Owner device-verified on a physical Android phone on 2026-11-21.
 - **Remaining:** Day 10 FCM push notifications and Realtime integration not implemented;
   `:app:testDebugUnitTest` still broken.
+
+## 2026-11-21 — Day 10 FCM push notifications + four-app integration
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on physical
+  Android phones.
+- **Implemented:** Vault-backed `pg_net` order webhook, `notify-order-status` Edge Function with
+  FCM HTTP v1, Android FCM registration/sign-out handling, Realtime subscriptions with polling
+  fallback, and notification tap navigation in both apps.
+- **Files:** `supabase/migrations/20261121120000_create_order_notification_webhook.sql`,
+  `supabase/functions/notify-order-status/*`,
+  `apps/android/core/auth/.../{SupabaseAuthRepository,OrderRealtimeRepository}.kt`,
+  `apps/android/app/.../{TawsilFoodMessagingService,ClientApp,OrderDetailViewModel}.kt`,
+  `apps/android/app-delivery/.../{DeliveryMessagingService,DeliveryApp}.kt`.
+- **Verification:** `:app:assembleDebug` and `:app-delivery:assembleDebug` succeeded;
+  `git diff --check` passed. Owner device-verified on physical Android phones on 2026-11-21.
+- **Remaining:** `:app:testDebugUnitTest` still broken; roadmap checklist ticks remain.

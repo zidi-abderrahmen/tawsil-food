@@ -26,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ia.tawsilfood.auth.AuthFlow
+import com.ia.tawsilfood.auth.OrderNotificationTarget
 import com.ia.tawsilfood.auth.RegistrationFlow
 import com.ia.tawsilfood.auth.UserProfile
 import com.ia.tawsilfood.auth.determineAuthAccess
@@ -60,11 +61,40 @@ object DeliveryRoute {
 @Composable
 fun DeliveryApp(
     splashViewModel: DeliverySplashViewModel = viewModel(),
+    notificationTarget: OrderNotificationTarget? = null,
+    onNotificationHandled: () -> Unit = {},
 ) {
     val navController = rememberNavController()
     val splashState by splashViewModel.uiState.collectAsState()
     var currentProfile by remember { mutableStateOf<UserProfile?>(null) }
+    var pendingTarget by remember { mutableStateOf<OrderNotificationTarget?>(null) }
     val homeViewModel: DeliveryHomeViewModel = viewModel()
+
+    LaunchedEffect(notificationTarget) {
+        val target = notificationTarget ?: return@LaunchedEffect
+        pendingTarget = target
+        onNotificationHandled()
+    }
+
+    // A tapped notification is opened only once an active delivery profile is
+    // known; pending, suspended and signed-out accounts keep their normal route.
+    LaunchedEffect(pendingTarget, currentProfile) {
+        val target = pendingTarget ?: return@LaunchedEffect
+        val profile = currentProfile ?: return@LaunchedEffect
+        if (determineAuthAccess(profile, "DELIVERY") != AuthAccessDecision.ALLOWED) {
+            pendingTarget = null
+            return@LaunchedEffect
+        }
+        pendingTarget = null
+        val route = if (target.isAvailableOrder) {
+            "order_detail/${target.orderId}"
+        } else {
+            "active_delivery/${target.orderId}"
+        }
+        navController.navigate(route) {
+            launchSingleTop = true
+        }
+    }
 
     NavHost(
         navController = navController,
