@@ -650,3 +650,23 @@ This file records significant development changes and AI session handoffs.
 - **Verification:** `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded;
   `git diff --check` passed. Owner device-verified on a physical Android phone on 2026-11-20.
 - **Remaining:** L-08 active delivery not implemented; `:app:testDebugUnitTest` still broken.
+
+## 2026-11-20 — L-08 Android Delivery active delivery (`Livraison en cours`)
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on a physical
+  Android phone.
+- **Implemented:**
+  - Added `update_delivery_status` and `update_driver_location` migration.
+  - Added active-delivery models and repository reads/actions.
+  - Added `ActiveDeliveryViewModel` and `ActiveDeliveryScreen` with MapLibre map, address, client
+    info, status buttons, location permission, and periodic GPS sharing.
+  - Added `active_delivery/{orderId}` navigation from "Mes livraisons".
+  - Added MapLibre to `:app-delivery` and location permissions.
+- **Files:** `supabase/migrations/20261120140000_create_delivery_status_and_location.sql`,
+  `apps/android/core/auth/.../{Order,OrderRepository}.kt`,
+  `apps/android/app-delivery/.../ui/active/{ActiveDeliveryViewModel,ActiveDeliveryScreen}.kt`,
+  `apps/android/app-delivery/build.gradle.kts`, `MainActivity.kt`, `AndroidManifest.xml`,
+  `apps/android/app-delivery/.../DeliveryApp.kt`.
+- **Verification:** `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded;
+  `git diff --check` passed. Owner device-verified on a physical Android phone on 2026-11-20.
+- **Remaining:** L-09 profile not implemented; `:app:testDebugUnitTest` still broken.
