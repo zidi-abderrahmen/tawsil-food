@@ -2,17 +2,20 @@
 
 ## 1. Current Task
 
-**Task: L-09 — Android Delivery profile (`Profil`).**
+**Task: Complete C-11 client tracking — map, Realtime, and driver position (Day 9).**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-09`.
-- `docs/source/CAHIER_DES_CHARGES.md` §15.2.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 9: client tracking via Realtime, map with restaurant,
+  address, and driver position.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.
 
 Status: **Not started / Planning.**
 
-**L-08 is complete and owner device-verified.** Implemented in source, build-verified, and
-verified on a physical Android phone by the project owner on 2026-11-20. Active-delivery map,
-status transitions, and GPS sharing were added. Details are in §2.16 and §9.15.
+**L-09 is complete and owner device-verified.** Implemented in source, build-verified, and
+verified on a physical Android phone by the project owner on 2026-11-21. Details are in §2.17 and
+§9.16.
+
+**L-08 is complete and owner device-verified.** Details are in §2.16 and §9.15.
 
 **L-07 is complete and owner device-verified.** Details are in §2.15 and §9.14.
 
@@ -529,6 +532,18 @@ Known limitations:
   MapLibre. Manifest adds location permissions.
 - `apps/android/app-delivery/.../DeliveryApp.kt`: added `active_delivery/{orderId}` route;
   "Mes livraisons" rows open it.
+
+### 2.17 L-09 Delivery profile (`Profil`) delivered in source (2026-11-21)
+
+- `apps/android/app-delivery/.../ui/profile/DeliveryProfileViewModel.kt` (new): loads the profile
+  via `SupabaseAuthRepository.restoreProfile()`, saves editable fields via `updateProfile`,
+  maps duplicate-phone and other failures to French messages, and signs out.
+- `apps/android/app-delivery/.../ui/profile/DeliveryProfileScreen.kt` (new): identity card,
+  editable `Prénom`/`Nom`/`Téléphone`, read-only e-mail, save, and sign-out with confirmation.
+- `apps/android/app-delivery/.../ui/home/DeliveryHomeScreen.kt`: added a "Profil" top bar action.
+- `apps/android/app-delivery/.../DeliveryApp.kt`: added `profile` route; sign-out returns to
+  Login.
+- No schema, RLS, RPC, or Edge Function change; reuses existing `users_update_own_or_admin`.
 
 ## 3. Verification Performed
 
@@ -1584,9 +1599,9 @@ Acceptance criteria:
 - [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
 
-### 9.16 Next task — L-09: Android Delivery profile (`Profil`)
+### 9.16 L-09 Android Delivery profile (`Profil`)
 
-**Status: Not started / Planning.**
+**Status: Implemented in source, build-verified, and owner device-verified (2026-11-21).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 8: `L-09`.
@@ -1610,3 +1625,31 @@ Acceptance criteria:
 - [ ] Sign-out returns to Login.
 - [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
+
+### 9.17 Next task — Complete C-11 client tracking (map, Realtime, driver position)
+
+**Status: Not started / Planning.**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 9: client tracking via Realtime, map with restaurant,
+  address, and driver position.
+- `docs/source/CAHIER_DES_CHARGES.md` §15.
+
+Objective:
+Complete the client order-tracking screen so the client sees the restaurant, delivery address,
+current status, and the driver's live position on a map during an active delivery.
+
+Scope:
+- Extend the Client `OrderDetail` screen with a map (MapLibre) centered on the delivery address.
+- Subscribe to Realtime changes on the order (status) and the driver location columns, or poll
+  periodically where Realtime is not configured.
+- Show driver position only while `ASSIGNED`/`PICKED_UP`; stop updating after `DELIVERED`.
+- Handle loading, missing location, permission, and error states with French messages.
+
+Acceptance criteria:
+- [ ] A client can see the restaurant, address, status, and driver position for an active order.
+- [ ] Status and driver position update without a manual refresh.
+- [ ] Driver position is shown only while the order is `ASSIGNED`/`PICKED_UP`.
+- [ ] Missing or denied location does not crash the screen.
+- [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
+- [ ] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check` passes.
