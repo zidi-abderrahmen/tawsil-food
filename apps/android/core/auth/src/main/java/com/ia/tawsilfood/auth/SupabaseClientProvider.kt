@@ -5,6 +5,7 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.realtime.Realtime
 
 /**
  * Single Supabase client shared by the shared module repositories.
@@ -30,6 +31,7 @@ internal val supabaseClient: SupabaseClient? =
                 host = TAWSILFOOD_AUTH_HOST
             }
             install(Postgrest)
+            install(Realtime)
         }
     } else {
         null

@@ -1,5 +1,6 @@
 package com.ia.tawsilfood.auth
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -10,6 +11,8 @@ data class UserProfile(
     val telephone: String? = null,
     val role: String,
     val status: String,
+    @SerialName("fcm_token")
+    val fcmToken: String? = null,
 )
 
 /** Why a C-12 profile update could not be saved. */

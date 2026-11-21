@@ -9,7 +9,7 @@ Source:
   notifications, Realtime for restaurant and available deliveries, four-app verification.
 - `docs/source/CAHIER_DES_CHARGES.md`.
 
-Status: **Not started / Planning.**
+Status: **Complete and owner device-verified on physical Android phones (2026-11-21).**
 
 **C-11 client tracking is complete and owner device-verified.** Implemented in source,
 build-verified, and verified on a physical Android phone by the project owner on 2026-11-21. The
@@ -1671,9 +1671,24 @@ Acceptance criteria:
 - [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
 - [ ] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check` passes.
 
-### 9.18 Next task — Day 10: FCM push notifications and four-application integration
+### 9.18 Current task — Day 10: FCM push notifications and four-application integration
 
-**Status: Not started / Planning.**
+**Status: Backend complete and locally verified; Android implementation in progress.**
+
+Backend progress (2026-11-21):
+- [x] `20261121120000_create_order_notification_webhook.sql` enables `pg_net`, reads
+  `fcm_webhook_url`/`fcm_webhook_secret` from Vault, and adds `AFTER INSERT` plus
+  `AFTER UPDATE OF status` triggers on `public.orders`.
+- [x] `supabase/functions/notify-order-status/` maps order events to recipients and French
+  messages, sends FCM HTTP v1 with the service account, and clears unregistered tokens.
+- [x] `handler.test.mjs`: 15 tests pass (`node --test`).
+- [x] Migration applied locally; both triggers present; Vault secrets set locally; a test order
+  INSERT reached the function through `pg_net` and returned
+  `{"sent":0,"failed":1,"skipped":0}` for a fake token.
+- [x] FCM HTTP v1 verified enabled: OAuth exchange returned 200 and `validate_only` returned
+  `400 INVALID_ARGUMENT` for the placeholder token (not `SERVICE_DISABLED`).
+- [ ] Android token registration, messaging services, notification routing, Realtime subscriptions.
+- [ ] Owner device verification and remote deployment (function secret, Vault secrets, migration).
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 10.
@@ -1699,3 +1714,34 @@ Acceptance criteria:
 - [ ] Restaurant and client receive Realtime updates even without a visible push.
 - [ ] No server key or private credential is placed in a client application.
 - [ ] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check` passes.
+
+### 2.19 Day 10 (FCM push notifications + four-app integration) delivered in source (2026-11-21)
+
+- `supabase/migrations/20261121120000_create_order_notification_webhook.sql`: `pg_net` webhook
+  triggers on order insert/status change, reading the function URL and secret from Vault.
+- `supabase/functions/notify-order-status/`: Deno Edge Function with Google OAuth/JWT, FCM HTTP
+  v1 sending, recipient resolution, token cleanup, and webhook-secret validation.
+- `apps/android/core/auth/.../SupabaseAuthRepository.kt`: syncs the current FCM token on sign-in/
+  session restore and clears it on sign-out.
+- `apps/android/core/auth/.../OrderRealtimeRepository.kt`: Realtime subscriptions for one order and
+  available orders, with polling fallback.
+- `apps/android/app/.../TawsilFoodMessagingService.kt` and
+  `apps/android/app-delivery/.../DeliveryMessagingService.kt`: foreground display and token
+  refresh.
+- `apps/android/app/.../ClientApp.kt` and `.../DeliveryApp.kt`: notification tap navigation.
+- `OrderDetailViewModel.kt`: Realtime primary path plus 15 s polling fallback.
+
+## 3. Verification Performed (Day 10)
+
+- `:app:assembleDebug` and `:app-delivery:assembleDebug` succeeded.
+- `git diff --check` passed.
+- Owner device-verified the client and delivery apps on physical Android phones on 2026-11-21.
+- `:app:testDebugUnitTest` remains broken (pre-existing; not part of Day 10 verification).
+
+## 9.19 Day 10 closure
+
+**Status: complete.** Implemented in source, Android build-verified, and owner device-verified on
+physical Android phones on 2026-11-21. Remote Vault secrets, FCM service-account secrets, and
+migration application are owner-managed and were reported working by the owner.
+
+Remaining: roadmap checklist ticks, unit-test runtime repair, and final integration review.
