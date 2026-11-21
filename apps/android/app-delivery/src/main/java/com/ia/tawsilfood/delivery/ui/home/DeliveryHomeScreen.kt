@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ListAlt
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Warning
@@ -103,6 +104,7 @@ fun DeliveryHomeScreen(
     onSignOut: () -> Unit,
     onOrderClick: (AvailableOrder) -> Unit = {},
     onMyDeliveries: () -> Unit = {},
+    onProfile: () -> Unit = {},
     viewModel: DeliveryHomeViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -130,6 +132,12 @@ fun DeliveryHomeScreen(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Actualiser les commandes",
+                        )
+                    }
+                    IconButton(onClick = onProfile) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "Profil",
                         )
                     }
                     IconButton(onClick = onMyDeliveries) {
