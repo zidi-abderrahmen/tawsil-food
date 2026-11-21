@@ -179,6 +179,9 @@ class OrderRepository {
                     "total_price",
                     "created_at",
                     "rejection_reason",
+                    "driver_latitude",
+                    "driver_longitude",
+                    "driver_location_updated_at",
                 ),
             ) {
                 filter {
@@ -228,7 +231,7 @@ class OrderRepository {
             ?.nom
 
         val address = client.from("addresses")
-            .select(columns = Columns.list("id", "label", "adresse")) {
+            .select(columns = Columns.list("id", "label", "adresse", "latitude", "longitude")) {
                 filter {
                     eq("id", order.addressId)
                 }
@@ -244,7 +247,17 @@ class OrderRepository {
             totalPrice = order.totalPrice,
             createdAt = order.createdAt,
             rejectionReason = order.rejectionReason,
-            address = address?.let { OrderAddressDetail(it.label, it.adresse) },
+            address = address?.let {
+                OrderAddressDetail(
+                    label = it.label,
+                    adresse = it.adresse,
+                    latitude = it.latitude,
+                    longitude = it.longitude,
+                )
+            },
+            driverLatitude = order.driverLatitude,
+            driverLongitude = order.driverLongitude,
+            driverLocationUpdatedAt = order.driverLocationUpdatedAt,
             items = items.map { item ->
                 OrderItemDetail(
                     id = item.id,
@@ -671,6 +684,12 @@ private data class OrderRow(
     val createdAt: String,
     @SerialName("rejection_reason")
     val rejectionReason: String? = null,
+    @SerialName("driver_latitude")
+    val driverLatitude: Double? = null,
+    @SerialName("driver_longitude")
+    val driverLongitude: Double? = null,
+    @SerialName("driver_location_updated_at")
+    val driverLocationUpdatedAt: String? = null,
 )
 
 /** One `order_items` row of the C-11 detail. */
@@ -698,6 +717,8 @@ private data class OrderAddressRow(
     val id: String,
     val label: String,
     val adresse: String,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
 )
 
 /** Minimal restaurant projection used to label history rows. */

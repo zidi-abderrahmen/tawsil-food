@@ -2,18 +2,21 @@
 
 ## 1. Current Task
 
-**Task: Complete C-11 client tracking — map, Realtime, and driver position (Day 9).**
+**Task: Day 10 — FCM push notifications and four-application integration.**
 
 Source:
-- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 9: client tracking via Realtime, map with restaurant,
-  address, and driver position.
-- `docs/source/CAHIER_DES_CHARGES.md` §15.
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 10: FCM token registration, status-change push
+  notifications, Realtime for restaurant and available deliveries, four-app verification.
+- `docs/source/CAHIER_DES_CHARGES.md`.
 
 Status: **Not started / Planning.**
 
-**L-09 is complete and owner device-verified.** Implemented in source, build-verified, and
-verified on a physical Android phone by the project owner on 2026-11-21. Details are in §2.17 and
-§9.16.
+**C-11 client tracking is complete and owner device-verified.** Implemented in source,
+build-verified, and verified on a physical Android phone by the project owner on 2026-11-21. The
+client order detail now shows a live tracking map and polls status/driver position while active.
+Details are in §2.18 and §9.17.
+
+**L-09 is complete and owner device-verified.** Details are in §2.17 and §9.16.
 
 **L-08 is complete and owner device-verified.** Details are in §2.16 and §9.15.
 
@@ -544,6 +547,20 @@ Known limitations:
 - `apps/android/app-delivery/.../DeliveryApp.kt`: added `profile` route; sign-out returns to
   Login.
 - No schema, RLS, RPC, or Edge Function change; reuses existing `users_update_own_or_admin`.
+
+### 2.18 C-11 client tracking completion (Day 9) delivered in source (2026-11-21)
+
+- `apps/android/core/auth/.../Order.kt`: `OrderDetail` gained `driverLatitude`,
+  `driverLongitude`, `driverLocationUpdatedAt`; `OrderAddressDetail` gained `latitude`/`longitude`.
+- `apps/android/core/auth/.../OrderRepository.kt`: `getDetail()` now selects the driver location
+  columns and address coordinates.
+- `apps/android/app/.../ui/orders/OrderDetailViewModel.kt`: added a 15 s silent poll while the
+  order is `ASSIGNED`/`PICKED_UP`; stops for any other status.
+- `apps/android/app/.../ui/orders/OrderDetailScreen.kt`: added a `TrackingSection` with a
+  MapLibre map centered on the driver (or delivery address) that follows updates, plus a
+  last-update timestamp and a fallback message when no driver position is available.
+- No schema, RLS, RPC, or Edge Function change. Uses the roadmap's periodic-refresh fallback
+  instead of a Realtime subscription.
 
 ## 3. Verification Performed
 
@@ -1626,9 +1643,9 @@ Acceptance criteria:
 - [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
 - [ ] `:app-delivery:assembleDebug` and `:app:assembleDebug` succeed; `git diff --check` passes.
 
-### 9.17 Next task — Complete C-11 client tracking (map, Realtime, driver position)
+### 9.17 C-11 client tracking completion (map, polling, driver position)
 
-**Status: Not started / Planning.**
+**Status: Implemented in source, build-verified, and owner device-verified (2026-11-21).**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 9: client tracking via Realtime, map with restaurant,
@@ -1652,4 +1669,33 @@ Acceptance criteria:
 - [ ] Driver position is shown only while the order is `ASSIGNED`/`PICKED_UP`.
 - [ ] Missing or denied location does not crash the screen.
 - [ ] No schema, RLS, RPC, or Edge Function change is made without reporting.
+- [ ] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check` passes.
+
+### 9.18 Next task — Day 10: FCM push notifications and four-application integration
+
+**Status: Not started / Planning.**
+
+Source:
+- `docs/source/DEVELOPMENT_ROADMAP.md`, Day 10.
+- `docs/source/CAHIER_DES_CHARGES.md`.
+
+Objective:
+Enable push notifications for order status changes and verify the four applications integrate
+against the same Supabase project.
+
+Scope:
+- Register the FCM device token and store it for the signed-in user.
+- Trigger notifications on the defined order events (created, accepted, rejected with reason,
+  available for delivery, assigned, picked up, delivered).
+- Notify active delivery partners when an order becomes `AVAILABLE_FOR_DELIVERY`.
+- Add Realtime subscriptions for restaurant orders and available delivery orders.
+- Verify notification recipients match role/status rules.
+- Keep Firebase and Supabase server keys in server secrets only.
+
+Acceptance criteria:
+- [ ] A device registers its FCM token for the signed-in user.
+- [ ] Order status changes trigger the expected notifications to the right recipients.
+- [ ] `PENDING`/`SUSPENDED` delivery partners do not receive available-order notifications.
+- [ ] Restaurant and client receive Realtime updates even without a visible push.
+- [ ] No server key or private credential is placed in a client application.
 - [ ] `:app:assembleDebug` and `:app-delivery:assembleDebug` succeed; `git diff --check` passes.
