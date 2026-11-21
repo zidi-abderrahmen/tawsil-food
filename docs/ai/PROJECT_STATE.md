@@ -137,7 +137,12 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   `update_delivery_status` RPC; periodic GPS sharing uses `update_driver_location`. New migration
   `20261120140000_create_delivery_status_and_location.sql`. **Owner report; not independently
   reproduced by an AI session.**
-- **Next milestone:** L-09 Profil."
+- **L-09 (Delivery profile `Profil`, Day 8):** Implemented in source, build-verified, and owner
+  device-verified on a physical Android phone on 2026-11-21. A "Profil" action opens a screen with
+  editable `nom`/`prenom`/`telephone`, read-only e-mail, save through the existing
+  `updateProfile`, and sign-out. No backend change. **Owner report; not independently reproduced
+  by an AI session.**
+- **Next milestone:** Day 9 — complete C-11 client tracking (map, Realtime, driver position)."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.

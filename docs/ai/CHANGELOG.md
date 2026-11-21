@@ -670,3 +670,20 @@ This file records significant development changes and AI session handoffs.
 - **Verification:** `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded;
   `git diff --check` passed. Owner device-verified on a physical Android phone on 2026-11-20.
 - **Remaining:** L-09 profile not implemented; `:app:testDebugUnitTest` still broken.
+
+## 2026-11-21 — L-09 Android Delivery profile (`Profil`)
+
+- **Status:** Implemented in source, build-verified, and owner device-verified on a physical
+  Android phone.
+- **Implemented:**
+  - Added `DeliveryProfileViewModel` (load, save, sign-out).
+  - Added `DeliveryProfileScreen` with editable identity fields, read-only e-mail, save, and
+    sign-out confirmation.
+  - Added a "Profil" action to the delivery home and a `profile` route.
+- **Files:** `apps/android/app-delivery/.../ui/profile/{DeliveryProfileViewModel,DeliveryProfileScreen}.kt`,
+  `apps/android/app-delivery/.../ui/home/DeliveryHomeScreen.kt`,
+  `apps/android/app-delivery/.../DeliveryApp.kt`.
+- **Verification:** `:app-delivery:assembleDebug` and `:app:assembleDebug` succeeded;
+  `git diff --check` passed. Owner device-verified on a physical Android phone on 2026-11-21.
+- **Remaining:** Day 9 C-11 client tracking (map, Realtime, driver position) not implemented;
+  `:app:testDebugUnitTest` still broken.
