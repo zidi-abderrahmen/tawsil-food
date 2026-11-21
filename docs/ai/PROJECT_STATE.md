@@ -130,7 +130,14 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   status, date, and total, plus loading, empty, and error/retry states. Read-only through
   existing RLS; no backend change. **Owner report; not independently reproduced by an AI
   session.**
-- **Next milestone:** L-08 Livraison en cours."
+- **L-08 (Delivery active delivery `Livraison en cours`, Day 8):** Implemented in source,
+  build-verified, and owner device-verified on a physical Android phone on 2026-11-20. Assigned
+  orders open an active-delivery screen with a MapLibre map, delivery address, authorized client
+  info, and "Commande récupérée"/"Commande livrée" actions backed by the new
+  `update_delivery_status` RPC; periodic GPS sharing uses `update_driver_location`. New migration
+  `20261120140000_create_delivery_status_and_location.sql`. **Owner report; not independently
+  reproduced by an AI session.**
+- **Next milestone:** L-09 Profil."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.
