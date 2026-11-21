@@ -38,6 +38,7 @@ import com.ia.tawsilfood.delivery.ui.home.DeliveryHomeViewModel
 import com.ia.tawsilfood.delivery.ui.active.ActiveDeliveryScreen
 import com.ia.tawsilfood.delivery.ui.orders.DeliveryOrderDetailScreen
 import com.ia.tawsilfood.delivery.ui.orders.MyDeliveriesScreen
+import com.ia.tawsilfood.delivery.ui.profile.DeliveryProfileScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashUiState
@@ -53,6 +54,7 @@ object DeliveryRoute {
     const val OrderDetail = "order_detail/{orderId}"
     const val MyDeliveries = "my_deliveries"
     const val ActiveDelivery = "active_delivery/{orderId}"
+    const val Profile = "profile"
 }
 
 @Composable
@@ -187,6 +189,21 @@ fun DeliveryApp(
             )
         }
 
+        // L-09 (Profil)
+        composable(DeliveryRoute.Profile) {
+            DeliveryProfileScreen(
+                onBack = { navController.popBackStack() },
+                onSignedOut = {
+                    currentProfile = null
+                    homeViewModel.load()
+                    navController.navigate(DeliveryRoute.Login) {
+                        popUpTo(DeliveryRoute.Profile) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+            )
+        }
+
         // L-04 (Compte en attente de validation)
         composable(DeliveryRoute.PendingApproval) {
             val accountViewModel: DeliveryAccountViewModel = viewModel()
@@ -238,6 +255,7 @@ fun DeliveryApp(
                     navController.navigate("order_detail/${order.id}")
                 },
                 onMyDeliveries = { navController.navigate(DeliveryRoute.MyDeliveries) },
+                onProfile = { navController.navigate(DeliveryRoute.Profile) },
                 viewModel = homeViewModel,
             )
         }
