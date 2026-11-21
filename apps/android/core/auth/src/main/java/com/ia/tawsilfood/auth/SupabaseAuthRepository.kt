@@ -1,6 +1,7 @@
 package com.ia.tawsilfood.auth
 
 import android.net.Uri
+import com.google.firebase.messaging.FirebaseMessaging
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.parseSessionFromUrl
 import io.github.jan.supabase.auth.providers.builtin.Email
@@ -9,8 +10,11 @@ import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.rpc
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.coroutines.resume
 
 /** Thrown when an auth deep link cannot be used (expired, invalid or incomplete). */
 class AuthDeepLinkException(message: String, cause: Throwable? = null) :
@@ -25,7 +29,9 @@ class SupabaseAuthRepository {
         // Wait for the persisted session to be loaded before deciding guest/authenticated.
         client.auth.awaitInitialization()
         val user = client.auth.currentUserOrNull() ?: return null
-        return loadProfile(user.id)
+        val profile = loadProfile(user.id)
+        syncFcmTokenForCurrentUser(profile)
+        return profile
     }
 
     suspend fun signIn(email: String, password: String): UserProfile {
@@ -37,7 +43,9 @@ class SupabaseAuthRepository {
 
         val userId = client.auth.currentUserOrNull()?.id
             ?: error("Sign-in completed without an authenticated user.")
-        return loadProfile(userId)
+        val profile = loadProfile(userId)
+        syncFcmTokenForCurrentUser(profile)
+        return profile
     }
 
     /**
@@ -84,7 +92,9 @@ suspend fun signUp(
         // With e-mail confirmation enabled Supabase returns no session here; the
         // account becomes usable from the confirmation deep link instead.
         val userId = client.auth.currentUserOrNull()?.id ?: return null
-        return loadProfile(userId)
+        val profile = loadProfile(userId)
+        syncFcmTokenForCurrentUser(profile)
+        return profile
     }
 
     /**
@@ -124,11 +134,64 @@ suspend fun signUp(
         val user = client.auth.retrieveUser(session.accessToken)
         // autoRefresh also persists the session, so the next cold start restores it.
         client.auth.importSession(session.copy(user = user), autoRefresh = true)
-        return loadProfile(user.id)
+        val profile = loadProfile(user.id)
+        syncFcmTokenForCurrentUser(profile)
+        return profile
     }
 
     suspend fun signOut() {
-        requireClient().auth.signOut()
+        val client = requireClient()
+        // Detach the device token before the session disappears, so the account
+        // stops receiving pushes on this device. Failures must never block
+        // signing out.
+        val userId = client.auth.currentUserOrNull()?.id
+        if (userId != null) {
+            runCatching {
+                client.from("users").update(
+                    update = { setToNull("fcm_token") },
+                ) {
+                    filter { eq("id", userId) }
+                }
+            }
+        }
+        client.auth.signOut()
+    }
+
+    /**
+     * Stores the current Firebase registration token on the caller's profile.
+     *
+     * Best-effort: notification setup must never block sign-in or session
+     * restoration. The `fcm_token` column has a column-level UPDATE grant and
+     * `users_update_own_or_admin` scopes the write to the caller.
+     */
+    suspend fun syncFcmTokenForCurrentUser(profile: UserProfile): Boolean {
+        val client = supabaseClient ?: return false
+        val userId = client.auth.currentUserOrNull()?.id ?: return false
+        val token = currentFcmToken() ?: return false
+        if (token == profile.fcmToken) return true
+
+        return runCatching {
+            client.from("users").update(
+                update = { set("fcm_token", token) },
+            ) {
+                filter { eq("id", userId) }
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Resolves the Firebase token without letting a missing Firebase app crash auth. */
+    private suspend fun currentFcmToken(): String? = withTimeoutOrNull(4_000) {
+        suspendCancellableCoroutine { continuation ->
+            try {
+                FirebaseMessaging.getInstance().getToken()
+                    .addOnCompleteListener { task ->
+                        continuation.resume(task.result.takeIf { task.isSuccessful })
+                    }
+            } catch (_: IllegalStateException) {
+                continuation.resume(null)
+            }
+        }
     }
 
     /**
@@ -163,7 +226,7 @@ suspend fun signUp(
                     }
                 },
             ) {
-                select(Columns.list("nom", "prenom", "email", "telephone", "role", "status"))
+                select(Columns.list("nom", "prenom", "email", "telephone", "role", "status", "fcm_token"))
                 filter {
                     eq("id", userId)
                 }
@@ -204,6 +267,7 @@ suspend fun signUp(
                     "telephone",
                     "role",
                     "status",
+                    "fcm_token",
                 ),
             ) {
                 filter {

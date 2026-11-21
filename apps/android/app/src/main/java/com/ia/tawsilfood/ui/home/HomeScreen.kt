@@ -38,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ia.tawsilfood.auth.BrandMark
 import com.ia.tawsilfood.auth.EyebrowLabel
+import com.ia.tawsilfood.auth.NotificationPermissionBanner
+import com.ia.tawsilfood.auth.RequestNotificationPermissionOnce
 import com.ia.tawsilfood.auth.Restaurant
 import com.ia.tawsilfood.auth.SignOutConfirmationDialog
 import com.ia.tawsilfood.auth.brandHeroBrush
@@ -70,6 +73,13 @@ fun HomeScreen(
 ) {
     val state by homeViewModel.uiState.collectAsState()
     var showSignOutDialog by remember { mutableStateOf(false) }
+    var notificationsDenied by rememberSaveable { mutableStateOf(false) }
+
+    if (session is ClientSession.Client) {
+        RequestNotificationPermissionOnce { granted ->
+            notificationsDenied = !granted
+        }
+    }
 
     HomeContent(
         session = session,
@@ -78,6 +88,7 @@ fun HomeScreen(
         onRetry = homeViewModel::loadRestaurants,
         onSignIn = onSignIn,
         onSignOut = { showSignOutDialog = true },
+        notificationsDenied = notificationsDenied,
         onRestaurantClick = onRestaurantClick,
         cartItemCount = cartItemCount,
         onCartClick = onCartClick,
@@ -104,6 +115,7 @@ private fun HomeContent(
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    notificationsDenied: Boolean,
     onRestaurantClick: (Restaurant) -> Unit,
     cartItemCount: Int,
     onCartClick: () -> Unit,
@@ -215,6 +227,10 @@ private fun HomeContent(
                         onClick = onOrdersClick,
                     )
                     Spacer(Modifier.height(12.dp))
+                    if (notificationsDenied) {
+                        NotificationPermissionBanner()
+                        Spacer(Modifier.height(12.dp))
+                    }
                 }
 
                 OutlinedTextField(
