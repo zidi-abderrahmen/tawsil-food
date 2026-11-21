@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "390804811170",
+    "project_id": "tawsil-food-8c2ca",
+    "storage_bucket": "tawsil-food-8c2ca.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:390804811170:android:2640c253b28314f63cd6fb",
+        "android_client_info": {
+          "package_name": "com.ia.tawsilfood"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBwQsLsTm0tIPQupTaAUxFWPHJETdE4cww"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:390804811170:android:15e5ae7ce40826e33cd6fb",
+        "android_client_info": {
+          "package_name": "com.ia.tawsilfood.delivery"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBwQsLsTm0tIPQupTaAUxFWPHJETdE4cww"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

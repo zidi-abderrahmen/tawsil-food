@@ -148,7 +148,13 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   coordinates and address coordinates, and polls every 15 s while `ASSIGNED`/`PICKED_UP`.
   Read-only through existing RLS; no backend change. **Owner report; not independently reproduced
   by an AI session.**
-- **Next milestone:** Day 10 — FCM push notifications and four-app integration."
+- **Day 10 (FCM push notifications + four-app integration):** Implemented in source, build-verified,
+  and owner device-verified on physical Android phones on 2026-11-21. The SQL webhook migration,
+  `notify-order-status` Edge Function, Android FCM registration/sign-out handling, Realtime
+  subscriptions with polling fallback, and notification tap navigation are complete. No server
+  credentials are stored client-side. **Owner report; not independently reproduced by an AI
+  session.**
+- **Next milestone:** Project completion / final integration review."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.

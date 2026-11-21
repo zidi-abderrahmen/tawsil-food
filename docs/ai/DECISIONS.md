@@ -551,3 +551,16 @@ Use this format:
   path. Polling stops automatically for any non-active status.
 - **Consequences:** Updates lag by up to ~15 seconds. A future task may add Realtime without
   changing the read model.
+
+### ADR-019 — Day 10 notifications use a Vault-backed pg_net webhook and FCM HTTP v1
+
+- **Status:** Confirmed
+- **Date:** 2026-11-21
+- **Decision:** Order notifications are triggered by database triggers that call an Edge Function
+  through `pg_net`, with the function URL and shared secret stored in Supabase Vault. The Edge
+  Function authenticates to FCM using the FCM HTTP v1 API and a service-account JWT. The existing
+  `users.fcm_token` column is reused for device tokens.
+- **Rationale:** Keeps all Firebase service-account and webhook secrets server-side, avoids
+  client-side notification triggers, and reuses the existing token column and RLS boundaries.
+- **Consequences:** Notification delivery depends on Vault secrets and the Edge Function being
+  deployed; pg_net requests are asynchronous and cannot roll back order transactions.

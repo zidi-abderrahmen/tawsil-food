@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.ia.tawsilfood.auth.OrderCancellationException
 import com.ia.tawsilfood.auth.OrderCancellationFailure
 import com.ia.tawsilfood.auth.OrderDetail
+import com.ia.tawsilfood.auth.OrderRealtimeEvent
+import com.ia.tawsilfood.auth.OrderRealtimeRepository
 import com.ia.tawsilfood.auth.OrderRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -38,6 +40,7 @@ data class OrderDetailUiState(
  */
 class OrderDetailViewModel(
     private val repository: OrderRepository = OrderRepository(),
+    private val realtimeRepository: OrderRealtimeRepository = OrderRealtimeRepository(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OrderDetailUiState())
@@ -46,10 +49,15 @@ class OrderDetailViewModel(
     private var orderId: String? = null
     private var loadJob: Job? = null
     private var pollJob: Job? = null
+    private var realtimeJob: Job? = null
+    private var realtimeConnected = false
 
     /** Loads [orderId] once; safe to call again on recomposition. */
     fun load(orderId: String) {
-        this.orderId = orderId
+        if (this.orderId != orderId) {
+            this.orderId = orderId
+            startRealtime(orderId)
+        }
         fetch()
     }
 
@@ -150,13 +158,42 @@ class OrderDetailViewModel(
     }
 
     /**
+     * Subscribes to row changes for the order and reloads the detail on each
+     * change. Realtime is the primary path; [syncPolling] remains the fallback
+     * when the channel cannot connect.
+     */
+    private fun startRealtime(orderId: String) {
+        realtimeJob?.cancel()
+        realtimeConnected = false
+        realtimeJob = viewModelScope.launch {
+            realtimeRepository.observeOrder(orderId).collect { event ->
+                when (event) {
+                    OrderRealtimeEvent.Connected -> {
+                        realtimeConnected = true
+                        pollJob?.cancel()
+                        pollJob = null
+                    }
+
+                    OrderRealtimeEvent.Changed -> fetch()
+
+                    is OrderRealtimeEvent.Failed -> {
+                        realtimeConnected = false
+                        syncPolling(_uiState.value.order?.status)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Starts or stops periodic silent refreshes. While the order is `ASSIGNED` or
      * `PICKED_UP`, the driver position and status are polled so the map and
      * progression update without a manual refresh (the roadmap's fallback to
-     * Realtime). Stops for any other status.
+     * Realtime). Stops for any other status and while Realtime is connected.
      */
     private fun syncPolling(status: String?) {
-        val active = status == "ASSIGNED" || status == "PICKED_UP"
+        val active = !realtimeConnected &&
+            (status == "ASSIGNED" || status == "PICKED_UP")
         if (!active) {
             pollJob?.cancel()
             pollJob = null
@@ -181,6 +218,13 @@ class OrderDetailViewModel(
                 if (detail.status != "ASSIGNED" && detail.status != "PICKED_UP") break
             }
         }
+    }
+
+    override fun onCleared() {
+        realtimeJob?.cancel()
+        pollJob?.cancel()
+        loadJob?.cancel()
+        super.onCleared()
     }
 
     private fun cancellationMessage(failure: OrderCancellationFailure): String =
