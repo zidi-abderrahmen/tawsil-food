@@ -404,6 +404,38 @@ This document records important technical and architectural decisions that affec
   `apps/android/app-delivery/src/main/java/com/ia/tawsilfood/delivery/`,
   `docs/ai/CURRENT_TASK.md` §2.9 and §9.8.
 
+### ADR-024 — Splash UI is shared in `:core:auth` with explicit per-app branding
+
+- **Status:** Implemented and build-verified (2026-11-22); owner device check pending.
+- **Date:** 2026-11-22
+- **Context:** The Client and Delivery splash screens duplicated the same hero, message-card,
+  and version-footer composables in two app modules, so every copy changed independently.
+  Extracting them exposed a second problem: `:core:auth` and the app modules can both declare
+  a resource named `brand_logo`, and the app copy silently shadows the library copy after
+  resource merging.
+- **Decision:** Move the splash presentation to
+  `:core:auth` → `TawsilSplashScreen(title, subtitle, isLoading, message, messageTitle,
+  isError, logoRes, actions)`. The shared composable owns the brand gradient, animated hero,
+  spinner, message card, and version footer (version resolved once via `PackageManager`).
+  Branding is an explicit `logoRes` parameter defaulting to the library's `brand_logo`; the
+  Delivery app passes its own `delivery_brand_logo`. App modules no longer declare a
+  `brand_logo` resource.
+- **Rationale:** One implementation keeps both apps visually consistent, and an explicit
+  parameter is safer and easier to read than relying on resource-shadowing order.
+- **Splash timing:** both splash view models hold the screen for a minimum of 3 seconds
+  (`MINIMUM_SPLASH_MILLIS = 3_000L`) and apply the hold to every terminal state. This
+  supersedes the 900 ms hold recorded in ADR-023. The effective duration is
+  `max(3 s, verification time)`, so a slow or offline check keeps the splash visible rather
+  than navigating; failures stay on the retry card.
+- **Consequences:** New splash states only need a new call site in the app module; a new brand
+  variant must be passed as `logoRes` instead of overriding a library resource name. Message
+  states keep their own headings (`messageTitle`) so configuration, verification-failure, and
+  blocked-account cards remain distinguishable from the brand hero.
+- **Evidence:** `apps/android/core/auth/src/main/java/com/ia/tawsilfood/auth/SharedSplashScreen.kt`,
+  `apps/android/app/src/main/java/com/ia/tawsilfood/ui/splash/SplashScreen.kt`,
+  `apps/android/app-delivery/src/main/java/com/ia/tawsilfood/delivery/ui/splash/DeliverySplashScreen.kt`,
+  `docs/ai/CURRENT_TASK.md` §9.20.
+
 ## Proposed or Unverified Decisions
 
 Record proposals here until their implementation and approval are verified.
@@ -564,3 +596,13 @@ Use this format:
   client-side notification triggers, and reuses the existing token column and RLS boundaries.
 - **Consequences:** Notification delivery depends on Vault secrets and the Edge Function being
   deployed; pg_net requests are asynchronous and cannot roll back order transactions.
+
+### ADR-020 — Shared splash screen lives in `:core:auth`
+
+- **Status:** Confirmed
+- **Date:** 2026-11-22
+- **Decision:** The splash UI is implemented once in `:core:auth` as `TawsilSplashScreen` and
+  reused by both Android apps, with the brand logo and app version at the bottom.
+- **Rationale:** Avoids duplicated splash implementations and keeps the brand presentation
+  consistent across the client and delivery apps.
+- **Consequences:** `:core:auth` now carries the shared brand drawable and splash composable.

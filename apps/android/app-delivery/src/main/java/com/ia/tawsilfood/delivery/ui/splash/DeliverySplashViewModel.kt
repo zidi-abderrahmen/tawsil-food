@@ -16,8 +16,8 @@ import kotlinx.coroutines.launch
 
 const val DELIVERY_ROLE = "DELIVERY"
 
-/** Keeps the branded splash visible long enough to be perceived on fast devices. */
-private const val MINIMUM_SPLASH_MILLIS = 900L
+/** Keeps the branded splash visible for three seconds, even when verification is fast. */
+private const val MINIMUM_SPLASH_MILLIS = 3_000L
 
 /**
  * Redirection targets after session and account status evaluation.
@@ -64,12 +64,7 @@ class DeliverySplashViewModel(
             } else {
                 readSession()
             }
-            if (state is DeliverySplashUiState.NavigateTo) {
-                val elapsed = System.currentTimeMillis() - startedAt
-                if (elapsed < MINIMUM_SPLASH_MILLIS) {
-                    delay(MINIMUM_SPLASH_MILLIS - elapsed)
-                }
-            }
+            awaitMinimumSplashDuration(startedAt)
             _uiState.value = state
         }
     }
@@ -116,6 +111,13 @@ class DeliverySplashViewModel(
                 "Impossible de vérifier votre session. " +
                     "Vérifiez votre connexion puis réessayez.",
             )
+        }
+    }
+
+    private suspend fun awaitMinimumSplashDuration(startedAt: Long) {
+        val elapsed = System.currentTimeMillis() - startedAt
+        if (elapsed < MINIMUM_SPLASH_MILLIS) {
+            delay(MINIMUM_SPLASH_MILLIS - elapsed)
         }
     }
 }
