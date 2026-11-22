@@ -1,0 +1,1 @@
+export { themeExtension } from './theme.extend';
