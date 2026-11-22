@@ -154,6 +154,14 @@ Observed source files include:
 - `RestaurantRepository.kt`
 - `BrandGradient.kt`
 - `BrandMark.kt`
+- `SharedSplashScreen.kt`
+
+`SharedSplashScreen.kt` provides `TawsilSplashScreen`, the one branded splash presentation used
+by both Android apps (gradient hero, loading state, message card, and version footer). Branding
+is an explicit `logoRes` parameter: the library defaults to its own `brand_logo`, and the
+Delivery app passes `delivery_brand_logo`. Message states pass a `messageTitle` so
+configuration, verification-failure, and blocked-account cards keep distinct French headings.
+No app module declares a competing `brand_logo` resource.
 
 `SupabaseClientProvider.kt` owns the single Supabase client instance (Auth + Postgrest), created only when both BuildConfig values are present. Repositories in the module use it through `requireSupabaseClient()`; it is `internal` and not exposed to application modules.
 
@@ -180,10 +188,10 @@ Verified Client flow as of 20 November 2026 (from `ClientApp.kt`, `MainActivity.
   `Cart`, `Checkout`, `Address`, `Orders`, `Profile`, `SignIn`, `Register`, and
   `EmailVerification` destinations.
 - `Start` renders `SplashScreen` and moves to `Home` once `SplashViewModel` reaches
-  `SplashUiState.Ready`. The branded splash is held for at least 900 ms so a fast
-  session check cannot skip it, and session restoration awaits Supabase Auth
-  initialization (`awaitInitialization`) before deciding guest/authenticated. It
-  offers a continue-as-guest path for blocked accounts.
+  `SplashUiState.Ready`. The branded splash is held for at least 3 seconds so the screen is
+  clearly visible and session verification finishes before any transition. Session
+  restoration awaits Supabase Auth initialization (`awaitInitialization`) before deciding
+  guest/authenticated. It offers a continue-as-guest path for blocked accounts.
 - `Home` renders `HomeScreen` with either `ClientSession.Guest` or `ClientSession.Client`, plus sign-in/sign-out callbacks. `HomeScreen` loads the public catalogue through `HomeViewModel`: search field, clickable restaurant cards (initial avatar, name, address, description, delivery fee), loading, empty, and error states. Search filters locally by name or address.
 - Tapping a card opens `Detail`, which renders `RestaurantDetailScreen`. The restaurant object comes from the catalogue; `RestaurantDetailViewModel` loads its menu through `RestaurantRepository.loadMenu`, grouping dishes by category (sorted by name).
 - The detail screen has a collapsing cover header (190dp, shrinking into a back/logo/name bar), logo, name, address, description, and a menu of dish cards. Unavailable dishes are shown with a badge; tapping a dish opens the C-04 modal sheet.
@@ -283,7 +291,7 @@ The inspected Delivery source tree (`:app-delivery`) includes:
 
 - `MainActivity.kt`
 - `DeliveryApp.kt` (Jetpack Navigation Compose host with `Splash`, `Login`, `PendingApproval`, `Suspended`, and `Home` routes)
-- `ui/splash/DeliverySplashScreen.kt` and `ui/splash/DeliverySplashViewModel.kt` (L-01 start screen, 900 ms hold, session restoration, and role/status evaluation)
+- `ui/splash/DeliverySplashScreen.kt` and `ui/splash/DeliverySplashViewModel.kt` (L-01 start screen, 3-second minimum hold, session restoration, and role/status evaluation; the screen maps state to the shared `TawsilSplashScreen` with `delivery_brand_logo`)
 - UI theme files (`Color.kt`, `Theme.kt`, `Type.kt`)
 
 This is only a source-tree and flow observation. It does not establish build success, runtime behavior, or the complete implementation status of either app. Inspect the relevant source files before describing detailed screens, navigation, repositories, or business functionality.
