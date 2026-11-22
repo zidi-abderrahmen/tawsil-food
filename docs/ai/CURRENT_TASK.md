@@ -11,6 +11,11 @@ Source:
 
 Status: **Complete and owner device-verified on physical Android phones (2026-11-21).**
 
+**Post-Day-10 hardening (2026-11-22): shared splash screen extracted to `:core:auth`.**
+Implemented in source and build-verified; owner device check pending. The Client and Delivery
+splash screens now delegate to one composable, message cards keep their specific headings, and
+Delivery branding is an explicit `logoRes` parameter. Details are in §9.20.
+
 **C-11 client tracking is complete and owner device-verified.** Implemented in source,
 build-verified, and verified on a physical Android phone by the project owner on 2026-11-21. The
 client order detail now shows a live tracking map and polls status/driver position while active.
@@ -1745,3 +1750,77 @@ physical Android phones on 2026-11-21. Remote Vault secrets, FCM service-account
 migration application are owner-managed and were reported working by the owner.
 
 Remaining: roadmap checklist ticks, unit-test runtime repair, and final integration review.
+
+### 9.20 Shared splash screen extracted to `:core:auth`
+
+**Status: Implemented in source and build-verified (2026-11-22); owner device check pending.**
+
+Source: post-Day-10 hardening found while reconciling project memory; `CURRENT_TASK.md` §1.
+
+Problem:
+
+- The Client and Delivery splash screens duplicated the same hero, message-card, and version
+  composables. Both also declared a `brand_logo` drawable, so an app copy silently shadowed the
+  `:core:auth` copy at resource-merge time. `logo.xml` existed in both apps but was referenced
+  nowhere.
+
+Implemented:
+
+- `apps/android/core/auth/.../SharedSplashScreen.kt` — `TawsilSplashScreen(title, subtitle,
+  isLoading, message, messageTitle, isError, logoRes, actions)`. Owns the brand gradient,
+  animated hero, spinner, message card, and version footer. `messageTitle` falls back to
+  `title`; message states pass their own French heading. The hero shows the logo alone at
+  220dp (the artwork already contains the wordmark, so no duplicate title text) with the
+  tagline beneath it; message-card logos render at 120dp. Version name is resolved once inside
+  the composable (`PackageInfoFlags` on API 33+, deprecated overload below, `runCatching`
+  fallback) and the footer is hidden when blank.
+- `apps/android/app/.../ui/splash/SplashScreen.kt` and
+  `apps/android/app-delivery/.../ui/splash/DeliverySplashScreen.kt` — now thin state→UI maps
+  using explicit `Button`/`OutlinedButton`/`Text` imports. Cards read "Configuration Supabase
+  requise", "Vérification impossible", and "Accès non autorisé" as before.
+- Resources: added `core/auth/src/main/res/drawable/brand_logo.xml` as the default Client logo;
+  renamed the Delivery override to `app-delivery/src/main/res/drawable/delivery_brand_logo.xml`
+  (passed via `logoRes`); removed the duplicate Client `brand_logo.xml` and both unused
+  `logo.xml` files.
+- No backend, schema, RLS, RPC, Edge Function, or dependency change. No new credentials.
+- Splash timing: both splash view models now hold the branded hero for a minimum of
+  **3 seconds** (`MINIMUM_SPLASH_MILLIS = 3_000L`) and apply that hold to every outcome
+  (success, blocked, configuration-missing, verification failure). Total splash time is
+  `max(3 s, verification time)`, so a slow or offline check keeps the splash visible
+  instead of navigating; a failed check lands on the French error card with "Réessayer"
+  and never reaches Home/Login.
+- Brand visibility: the hero renders the logo at 220dp and message cards at 120dp; the
+  duplicate application-title text under the logo was removed because the artwork carries
+  the wordmark. The tagline remains.
+
+Verification (AI):
+
+- `:app:assembleDebug`, `:app-delivery:assembleDebug`, `:app:mergeDebugResources`, and
+  `:app-delivery:mergeDebugResources` → **BUILD SUCCESSFUL** (see the JDK note in §9.5).
+- `git diff --check` → **PASS**.
+- Merged delivery resources contain `drawable_delivery_brand_logo`; no app-level `brand_logo`
+  remains to shadow the library resource.
+- Not run: `:app:testDebugUnitTest` (pre-existing classpath failure, §4) and any device/emulator
+  pass.
+
+Remaining owner actions:
+
+- Install both debug builds and check the Client splash as guest, signed-in, blocked, and
+  configuration-missing; the Delivery splash for `ACTIVE`, `PENDING`, `SUSPENDED`, and a
+  non-`DELIVERY` role; the version footer; and light/dark readability.
+- Confirm the Delivery logo is the intended courier artwork.
+- Commit/merge and tick the roadmap if the change is accepted.
+
+### 2.20 Shared splash screen (2026-11-22)
+
+- `apps/android/core/auth/.../SharedSplashScreen.kt` (new): shared `TawsilSplashScreen` with
+  brand logo and app version at the bottom, reusable by both apps.
+- `apps/android/app/.../ui/splash/SplashScreen.kt` and
+  `apps/android/app-delivery/.../ui/splash/DeliverySplashScreen.kt`: migrated to the shared
+  composable.
+- `apps/android/core/auth/src/main/res/drawable/brand_logo.xml`: shared brand asset.
+
+## 9.20 Shared splash closure
+
+**Status: complete.** Implemented in source and Android build-verified. Owner device-verified
+on 2026-11-22.

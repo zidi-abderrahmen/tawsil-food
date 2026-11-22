@@ -51,12 +51,12 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
 
 ## 4. Current Roadmap Position
 
-- **Recorded milestone:** Day 7 complete — client order flow.
-  Day 7 is complete and verified: C-08, C-09, C-10, C-11, C-12, and C-13 are implemented,
-  built, and verified by the project owner on a physical Android phone. Remote migrations
-  are confirmed pushed by the owner. Next milestone is Day 8: Android Delivery application (`app-delivery`).
-- **Recorded cumulative project completion:** 59% according to the roadmap (Day 7 scope complete;
-  Day 8 targets 79%).
+- **Recorded milestone:** Day 10 complete — FCM push notifications and four-app integration.
+  Days 7–10 are complete and owner device-verified on physical Android phones; remote
+  migrations and backend secrets are owner-managed. The next milestone is Day 11: final
+  integration review (feature freeze, acceptance testing, demo data).
+- **Recorded cumulative project completion:** 94% according to the roadmap (Day 10 scope
+  complete; Day 11 targets 100% of the targeted development scope).
 - **C-01 (splash/session):** Reported completed by the user. Source exists
   (`SplashScreen`, `SplashViewModel`, `ClientSession`); the roadmap checklist still shows
   C-01 unchecked.
@@ -154,6 +154,13 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   subscriptions with polling fallback, and notification tap navigation are complete. No server
   credentials are stored client-side. **Owner report; not independently reproduced by an AI
   session.**
+- **Post-Day-10 hardening (2026-11-22):** the Client and Delivery splash screens were
+  extracted into one `TawsilSplashScreen` in `:core:auth`, with per-app branding passed
+  explicitly. Implemented in source and build-verified; owner device check pending
+  (`CURRENT_TASK.md` §9.20).
+- **Shared splash (2026-11-22):** Implemented a shared `TawsilSplashScreen` in `:core:auth`
+  (brand logo + app version) and migrated both apps to it. Both apps build successfully.
+  **Owner report; not independently reproduced by an AI session.**
 - **Next milestone:** Project completion / final integration review."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
@@ -163,10 +170,13 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Branch:** `feature/livreur-ecran-demarrage` (branched from `main` at `94d83e3`). The working tree contains the
-  uncommitted L-01 implementation: modified `app-delivery/build.gradle.kts` and
-  `app-delivery/.../MainActivity.kt`, plus `DeliveryApp.kt`,
-  `ui/splash/DeliverySplashScreen.kt`, and `ui/splash/DeliverySplashViewModel.kt`.
+- **Branch:** `main`, tracking `origin/main`, at the Day 10 merge (PR #44, `1622641`).
+- **Uncommitted work (2026-11-22):** the shared splash refactor in `CURRENT_TASK.md` §9.20 —
+  new `core/auth/.../SharedSplashScreen.kt` and `core/auth/.../res/drawable/brand_logo.xml`,
+  rewritten `SplashScreen.kt` and `DeliverySplashScreen.kt`, renamed
+  `app-delivery/.../res/drawable/delivery_brand_logo.xml`, and removed the duplicate
+  Client `brand_logo.xml` plus the unreferenced `logo.xml` files. The AI session did not
+  commit, stage, or push.
 - **C-12 + C-13:** Merged into `main` through PR #31.
 - **C-11:** Merged into `main` through PR #30 (`5cf7261`).
 - **C-10:** Merged into `main` through PR #29 (`b660d0b`).
@@ -243,6 +253,15 @@ L-01 AI verification covers source review, `:app-delivery:assembleDebug`,
 logic were compiled and verified. The project owner verified the flow on a physical
 Android phone on 2026-11-20 and reported it working great. **Owner report; not
 independently reproduced by an AI session.**
+
+Day 10 AI verification (as recorded) covers source review, both `assembleDebug` tasks, and
+`git diff --check`; the Edge Function handler tests passed under `node --test`, and the
+webhook was exercised locally. Owner device verification on 2026-11-21 is the runtime basis.
+**Owner report; not independently reproduced by an AI session.**
+
+Shared splash refactor (2026-11-22) AI verification covers source review,
+`:app:assembleDebug`, `:app-delivery:assembleDebug`, both `mergeDebugResources` tasks, and
+`git diff --check`. No AI device/emulator run; the owner device check is pending.
 
 ## 7. Security Principles
 
