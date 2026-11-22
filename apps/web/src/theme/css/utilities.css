@@ -1,0 +1,37 @@
+/* ============================================================
+   TawsilFood — Theme utility helpers
+   ============================================================ */
+
+@layer utilities {
+  /* Tabular, monospaced figures for money & order IDs. */
+  .numeric {
+    font-family: var(--font-family-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1, 'lnum' 1;
+    letter-spacing: 0;
+  }
+
+  /* Standard focus ring, using the space-aware accent color. */
+  .focus-ring:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+    border-radius: inherit;
+  }
+
+  /* Fast transitions, reduced-motion aware. */
+  .transition-fast {
+    transition-duration: 120ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .transition-mid {
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .transition-fast,
+    .transition-mid {
+      transition-duration: 0ms !important;
+    }
+  }
+}
