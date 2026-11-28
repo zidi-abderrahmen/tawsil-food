@@ -29,6 +29,7 @@ class OrderRepository {
     suspend fun createOrders(
         addressId: String,
         lines: List<OrderLine>,
+        idempotencyKey: String? = null,
     ): List<CreatedOrder> {
         require(lines.isNotEmpty()) { "Le panier est vide." }
 
@@ -38,6 +39,7 @@ class OrderRepository {
                 function = "create_orders",
                 parameters = buildJsonObject {
                     put("p_address_id", addressId)
+                    put("p_idempotency_key", idempotencyKey)
                     putJsonArray("p_items") {
                         lines.forEach { line ->
                             add(

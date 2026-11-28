@@ -177,6 +177,11 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
   `app-delivery/.../res/drawable/delivery_brand_logo.xml`, and removed the duplicate
   Client `brand_logo.xml` plus the unreferenced `logo.xml` files. The AI session did not
   commit, stage, or push.
+- **Uncommitted work (2026-11-28):** post-Day-10 hardening — dark-theme heading fix in
+  `HomeScreen.kt`; idempotency key for `create_orders` (two new migrations,
+  `OrderRepository`, `CheckoutViewModel`, `rpc-contracts.md`); resend-confirmation-email UI
+  (`SupabaseAuthRepository.resendConfirmation`, `AuthFlow`, `RegistrationFlow`). The AI session
+  did not commit, stage, or push.
 - **C-12 + C-13:** Merged into `main` through PR #31.
 - **C-11:** Merged into `main` through PR #30 (`5cf7261`).
 - **C-10:** Merged into `main` through PR #29 (`b660d0b`).
@@ -263,6 +268,21 @@ Shared splash refactor (2026-11-22) AI verification covers source review,
 `:app:assembleDebug`, `:app-delivery:assembleDebug`, both `mergeDebugResources` tasks, and
 `git diff --check`. No AI device/emulator run; the owner device check is pending.
 
+Dark-theme headings (C-03 carry-over) AI verification covers source review and
+`:app:compileDebugKotlin`. The user device-tested the empty-catalogue and error headings on
+dark mode and reported them readable.
+
+C-09 create_orders idempotency key AI verification covers source review,
+`:app:assembleDebug`, `:app-delivery:assembleDebug`, and `git diff --check`. Two new migrations
+add `idempotency_key` to `orders` (partial unique index) and replace `create_orders` to accept
+`p_idempotency_key` and return existing orders on replay. The remote migration is not applied by
+an AI session and is not device-verified.
+
+Resend confirmation email AI verification covers source review, `:app:assembleDebug`,
+`:app-delivery:assembleDebug`, and `git diff --check`. The resend button appears only for
+`CLIENT` role accounts (not Delivery, which is admin-activated). Device verification of the
+resend flow remains an owner action.
+
 ## 7. Security Principles
 
 - Browser and Android clients must not contain Supabase service-role credentials.
@@ -310,6 +330,12 @@ order flow is complete. L-01 (Delivery start screen) is implemented in source, b
 and owner device-verified on 2026-11-20. The active milestone is Day 8: Android Delivery
 application (`app-delivery`), continuing with L-02 Connexion. Only the roadmap checklist
 ticks remain carry-over owner actions. Details are in `docs/ai/CURRENT_TASK.md`.
+
+Post-Day-10 hardening (2026-11-28): dark-theme headings verified by user on dark mode;
+idempotency key for `create_orders` implemented in source and build-verified (remote migration
+pending); resend-confirmation-email UI implemented in source and build-verified (CLIENT-only
+gating; device verification pending). No new active task assigned. Remaining carry-over:
+roadmap checklist ticks (project-owner action) and unit-test classpath diagnosis.
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 
