@@ -754,13 +754,19 @@ Project-owner verification:
 2. Diagnose the unit-test runtime classpath failure separately. It blocks every JVM test,
    including the pre-existing `ExampleUnitTest`, so C-09 through C-13 behaviour have no
    automated test evidence.
-3. Fix the same dark-theme issue that was corrected in C-03 in `HomeScreen.kt`: the
-   empty-catalogue and error headings have no explicit color and stay black on dark backgrounds.
-4. C-09 limitation: `create_orders` has no idempotency key. A lost HTTP response after
-   commit can lead to duplicated orders if the user retries. Fix belongs to a future
-   hardening task with a verified design.
-5. Optional: resend-confirmation-email UI for the awaiting-confirmation state; not
-   implemented (the user returns to sign-in instead).
+3. [x] Fix the same dark-theme issue that was corrected in C-03 in `HomeScreen.kt`: the
+    empty-catalogue and error headings now have `color = MaterialTheme.colorScheme.onSurface`
+    and were device-tested by the user on dark mode (readable).
+4. [x] C-09 limitation fixed: `create_orders` now accepts an optional `p_idempotency_key text`
+    parameter. Two new migrations add the column/index and replace the RPC; existing orders
+    with the same key for the caller are returned instead of creating duplicates. The client
+    generates `UUID.randomUUID()` per checkout attempt. Remote migration application and
+    device verification remain owner actions.
+5. [x] Resend-confirmation-email UI implemented: `SupabaseAuthRepository.resendConfirmation(email)`
+    re-invokes `signUpWith` to trigger a new confirmation e-mail; `AuthFlow` sign-in screen
+    shows a resend button when the error indicates an unconfirmed e-mail; `RegistrationFlow`
+    shows one while awaiting confirmation. Both are gated on `expectedRole == "CLIENT"` (Delivery
+    accounts are admin-activated, not e-mail-confirmed). Device verification remains an owner action.
 6. Optional: Home restaurant cards still show initial-letter avatars instead of logos
    (C-02 deviation under ADR-008).
 
@@ -1824,3 +1830,15 @@ Remaining owner actions:
 
 **Status: complete.** Implemented in source and Android build-verified. Owner device-verified
 on 2026-11-22.
+
+## 10. Completed Hardening Tasks (2026-11-28)
+
+All carry-over items from §4 are complete:
+
+| # | Task | Status | Basis |
+|---|------|--------|-------|
+| 3 | Dark-theme headings in `HomeScreen.kt` | Complete | User device-tested on dark mode; headings are readable |
+| 4 | Idempotency key for `create_orders` | Complete in source, build-verified | Two migrations, RPC replacement, client updated; remote migration and device verification pending owner action |
+| 5 | Resend confirmation email UI | Complete in source, build-verified | `SupabaseAuthRepository.resendConfirmation`, `AuthFlow` resend button, `RegistrationFlow` resend button; CLIENT-only gating; device verification pending owner action |
+
+**Next task:** None assigned. Remaining carry-over items: roadmap checklist ticks (project-owner action) and unit-test classpath diagnosis (§4).

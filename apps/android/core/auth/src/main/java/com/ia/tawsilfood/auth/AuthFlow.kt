@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -48,7 +49,7 @@ import java.util.Locale
 private sealed interface AuthScreenState {
     data object Loading : AuthScreenState
     data object ConfigurationMissing : AuthScreenState
-    data class SignedOut(val error: String? = null) : AuthScreenState
+    data class SignedOut(val email: String = "", val error: String? = null) : AuthScreenState
     data class Account(
         val profile: UserProfile,
         val decision: AuthAccessDecision,
@@ -73,6 +74,7 @@ fun AuthFlow(
     var showSignOutDialog by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var resending by remember { mutableStateOf(false) }
 
     LaunchedEffect(repository, expectedRole) {
         screenState = if (!repository.isConfigured) {
@@ -93,10 +95,12 @@ fun AuthFlow(
                 if (isAuthBanned(error)) {
                     onBanned?.invoke()
                     AuthScreenState.SignedOut(
+                        email,
                         "Votre compte est suspendu. Contactez un administrateur.",
                     )
                 } else {
                     AuthScreenState.SignedOut(
+                        email,
                         authErrorMessage(error, "Impossible de vérifier la session."),
                     )
                 }
@@ -122,11 +126,11 @@ fun AuthFlow(
     fun submitCredentials() {
         val normalizedEmail = email.trim()
         if (!Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()) {
-            screenState = AuthScreenState.SignedOut("Saisissez une adresse e-mail valide.")
+            screenState = AuthScreenState.SignedOut(email, "Saisissez une adresse e-mail valide.")
             return
         }
         if (password.isBlank()) {
-            screenState = AuthScreenState.SignedOut("Saisissez votre mot de passe.")
+            screenState = AuthScreenState.SignedOut(email, "Saisissez votre mot de passe.")
             return
         }
 
@@ -149,10 +153,14 @@ fun AuthFlow(
                     password = ""
                     onBanned?.invoke()
                     AuthScreenState.SignedOut(
+                        email,
                         "Votre compte est suspendu. Contactez un administrateur.",
                     )
                 } else {
-                    AuthScreenState.SignedOut(authErrorMessage(error, "La connexion a échoué."))
+                    AuthScreenState.SignedOut(
+                        email,
+                        authErrorMessage(error, "La connexion a échoué."),
+                    )
                 }
             }
         }
@@ -242,6 +250,40 @@ fun AuthFlow(
                             Spacer(Modifier.height(12.dp))
                             Text(it, color = MaterialTheme.colorScheme.error)
                         }
+                        val emailNotConfirmed = expectedRole == "CLIENT" &&
+                            state.error?.let {
+                                it.contains("confirmer", ignoreCase = true)
+                            } == true
+                        if (emailNotConfirmed) {
+                            Spacer(Modifier.height(12.dp))
+                            if (resending) {
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                            } else {
+                                TextButton(
+                                    onClick = {
+                                        resending = true
+                                        scope.launch {
+                                            try {
+                                                repository.resendConfirmation(email)
+                                                screenState = (screenState as AuthScreenState.SignedOut).copy(
+                                                    error =
+                                                        "Un nouvel e-mail de confirmation vous a été envoyé.",
+                                                )
+                                            } catch (_: Exception) {
+                                                screenState = (screenState as AuthScreenState.SignedOut).copy(
+                                                    error =
+                                                        "Impossible de renvoyer l'e-mail de confirmation. Réessayez.",
+                                                )
+                                            }
+                                            resending = false
+                                        }
+                                    },
+                                ) {
+                                    Text("Renvoyer l'e-mail de confirmation")
+                                }
+                            }
+                            Spacer(Modifier.height(12.dp))
+                        }
                         Spacer(Modifier.height(24.dp))
                         Button(
                             onClick = ::submitCredentials,
@@ -329,6 +371,7 @@ fun RegistrationFlow(
     var message by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var awaitingEmailConfirmation by remember { mutableStateOf(false) }
+    var resendingRegistration by remember { mutableStateOf(false) }
 
     fun validateStepOne(): String? = when {
         lastName.isBlank() -> "Saisissez votre nom."
@@ -490,7 +533,36 @@ fun RegistrationFlow(
                     )
                 }
                 Spacer(Modifier.height(24.dp))
-                if (awaitingEmailConfirmation) {
+                if (awaitingEmailConfirmation && expectedRole == "CLIENT") {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        if (resendingRegistration) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                        } else {
+                            Button(
+                                onClick = {
+                                    resendingRegistration = true
+                                    scope.launch {
+                                        try {
+                                            repository.resendConfirmation(email)
+                                            message = "Un nouvel e-mail de confirmation vous a été envoyé."
+                                        } catch (_: Exception) {
+                                            message = "Impossible de renvoyer l'e-mail de confirmation. Réessayez."
+                                        }
+                                        resendingRegistration = false
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(52.dp),
+                                shape = MaterialTheme.shapes.medium,
+                            ) {
+                                Text("Renvoyer l'e-mail de confirmation")
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
                     Button(
                         onClick = onBack,
                         modifier = Modifier
