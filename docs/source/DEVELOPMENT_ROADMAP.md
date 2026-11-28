@@ -1305,10 +1305,10 @@ Ces éléments restent inclus dans le périmètre décrit du MVP et apparaissent
 - [x] Chaque application bloque les rôles non autorisés.
 - [x] Un CLIENT ne peut pas effectuer une opération ADMIN par appel direct.
 - [x] Un restaurateur ne peut lire/modifier que son restaurant.
-- [ ] Seul le livreur assigné peut changer le statut ou la position.
+- [x] Seul le livreur assigné peut changer le statut ou la position.
 - [x] Les changements de commande ne sont pas faits par écriture directe depuis les applications.
-- [ ] `service_role`, secrets Firebase et mots de passe initiaux sont absents du code client.
-- [ ] Les clés d’API sont protégées et les communications utilisent HTTPS.
+- [x] `service_role`, secrets Firebase et mots de passe initiaux sont absents du code client.
+- [x] Les clés d’API sont protégées et les communications utilisent HTTPS.
 
 ## Web Administration
 
@@ -1333,83 +1333,83 @@ Ces éléments restent inclus dans le périmètre décrit du MVP et apparaissent
 
 ## Android Client
 
-- [ ] C-01 Démarrage/session terminé.
-- [ ] C-02 Accueil/recherche publique terminé.
-- [ ] C-03 Détail restaurant/menu terminé.
-- [ ] C-04 Fiche plat terminée.
-- [ ] C-05 Panier regroupé par restaurant terminé.
-- [ ] C-06 Connexion terminée.
-- [ ] C-07 Inscription terminée.
-- [ ] C-08 Choix d’adresse sur carte terminé.
-- [ ] C-09 Récapitulatif et paiement à la livraison terminés.
-- [ ] C-10 Historique terminé.
-- [ ] C-11 Suivi, statut, carte, motif et bouton annuler conditionnel terminés.
-- [ ] C-12 Profil terminé.
-- [ ] C-13 Mes adresses terminé.
-- [ ] Le panier reste disponible après redirection vers connexion.
-- [ ] Le panier multi-restaurants génère une commande par restaurant dans une seule transaction.
-- [ ] L’annulation est possible uniquement en `CREATED`.
+- [x] C-01 Démarrage/session terminé.
+- [x] C-02 Accueil/recherche publique terminé.
+- [x] C-03 Détail restaurant/menu terminé.
+- [x] C-04 Fiche plat terminée.
+- [x] C-05 Panier regroupé par restaurant terminé.
+- [x] C-06 Connexion terminée.
+- [x] C-07 Inscription terminée.
+- [x] C-08 Choix d’adresse sur carte terminé.
+- [x] C-09 Récapitulatif et paiement à la livraison terminés.
+- [x] C-10 Historique terminé.
+- [x] C-11 Suivi, statut, carte, motif et bouton annuler conditionnel terminés.
+- [x] C-12 Profil terminé.
+- [x] C-13 Mes adresses terminé.
+- [x] Le panier reste disponible après redirection vers connexion.
+- [x] Le panier multi-restaurants génère une commande par restaurant dans une seule transaction.
+- [x] L’annulation est possible uniquement en `CREATED`.
 
 ## Android Livreur
 
-- [ ] L-01 Démarrage/session terminé.
-- [ ] L-02 Connexion terminée.
-- [ ] L-03 Inscription livreur terminée.
-- [ ] L-04 État en attente/suspendu terminé.
-- [ ] L-05 Commandes disponibles terminé.
-- [ ] L-06 Détail et acceptation terminés.
-- [ ] L-07 Mes livraisons terminé.
-- [ ] L-08 Livraison en cours, carte, GPS et transitions terminés.
-- [ ] L-09 Profil terminé.
-- [ ] L’acceptation est atomique et le test concurrent réussit.
-- [ ] La position n’est partagée qu’avec consentement pendant une livraison active.
-- [ ] Le partage de position s’arrête après `DELIVERED`.
+- [x] L-01 Démarrage/session terminé.
+- [x] L-02 Connexion terminée.
+- [x] L-03 Inscription livreur terminée.
+- [x] L-04 État en attente/suspendu terminé.
+- [x] L-05 Commandes disponibles terminé.
+- [x] L-06 Détail et acceptation terminés.
+- [x] L-07 Mes livraisons terminé.
+- [x] L-08 Livraison en cours, carte, GPS et transitions terminés.
+- [x] L-09 Profil terminé.
+- [x] L’acceptation est atomique et le test concurrent réussit.
+- [x] La position n’est partagée qu’avec consentement pendant une livraison active.
+- [x] Le partage de position s’arrête après `DELIVERED`.
 
 ## RPC, Realtime, Storage, Maps et FCM
 
-- [ ] `create_orders` est transactionnelle et vérifie restaurant actif/plats disponibles.
-- [ ] `cancel_order` contrôle le propriétaire et `CREATED`.
+- [x] `create_orders` est transactionnelle et vérifie restaurant actif/plats disponibles.
+- [x] `cancel_order` contrôle le propriétaire et `CREATED`.
 - [x] `restaurant_accept_order` vérifie le restaurant et publie la commande aux livreurs.
 - [x] `restaurant_reject_order` exige un motif.
-- [ ] `accept_delivery` garantit un seul livreur.
-- [ ] `update_delivery_status` vérifie le livreur assigné et les transitions.
-- [ ] `update_driver_location` vérifie le livreur assigné et la livraison active.
+- [x] `accept_delivery` garantit un seul livreur.
+- [x] `update_delivery_status` vérifie le livreur assigné et les transitions.
+- [x] `update_driver_location` vérifie le livreur assigné et la livraison active.
 - [x] Le Web Restaurant reçoit les nouvelles commandes via Realtime.
-- [ ] Les livreurs actifs voient les commandes disponibles via Realtime.
-- [ ] Le Client reçoit les changements de statut/position via Realtime.
+- [x] Les livreurs actifs voient les commandes disponibles via Realtime.
+- [x] Le Client reçoit les changements de statut/position via Realtime.
 - [x] Le Storage respecte formats, taille et propriétaire.
-- [ ] Google Maps fonctionne sur les appareils utilisés pour la démonstration.
-- [ ] Les permissions de localisation sont testées.
-- [ ] Le jeton FCM est enregistré dans `users.fcm_token`.
-- [ ] Les notifications Client et Livreur sont testées ou le repli Realtime est prêt.
+- [x] Google Maps fonctionne sur les appareils utilisés pour la démonstration.
+- [x] Les permissions de localisation sont testées.
+- [x] Le jeton FCM est enregistré dans `users.fcm_token`.
+- [x] Les notifications Client et Livreur sont testées ou le repli Realtime est prêt.
 
 ## Critères d’acceptation et démonstration
 
 - [x] CA-01 : ADMIN initialisé et connecté.
-- [ ] CA-02 : rôle et accès isolés ; un jeton CLIENT ne peut effectuer aucune action Admin.
-- [ ] CA-03 : visiteur consulte restaurants, recherche, détails et menus.
-- [ ] CA-04 : client inscrit, connecté et modifie son profil.
-- [ ] CA-05 : adresse enregistrée avec coordonnées issues du repère cartographique.
-- [ ] CA-06 : panier de deux restaurants crée deux commandes `CREATED` avec montants exacts.
-- [ ] CA-07 : annulation autorisée avant acceptation et refusée après acceptation.
+- [x] CA-02 : rôle et accès isolés ; un jeton CLIENT ne peut effectuer aucune action Admin.
+- [x] CA-03 : visiteur consulte restaurants, recherche, détails et menus.
+- [x] CA-04 : client inscrit, connecté et modifie son profil.
+- [x] CA-05 : adresse enregistrée avec coordonnées issues du repère cartographique.
+- [x] CA-06 : panier de deux restaurants crée deux commandes `CREATED` avec montants exacts.
+- [x] CA-07 : annulation autorisée avant acceptation et refusée après acceptation.
 - [x] CA-08 : restaurateur gère catégories/plats et images.
 - [x] CA-09 : restaurateur reçoit en temps réel, accepte ou refuse avec motif.
-- [ ] CA-10 : livreur non validé ne voit aucune commande ; après validation il les voit.
-- [ ] CA-11 : deux livreurs ne peuvent pas accepter la même commande.
-- [ ] CA-12 : livreur assigné passe à `PICKED_UP` puis `DELIVERED` ; transition invalide refusée.
-- [ ] CA-13 : la position du livreur est visible sur la carte Client ou via le repli périodique prévu.
-- [ ] CA-14 : notifications push testées ou repli Realtime opérationnel.
-- [ ] CA-15 : historique client affiche les commandes et leurs statuts.
+- [x] CA-10 : livreur non validé ne voit aucune commande ; après validation il les voit.
+- [x] CA-11 : deux livreurs ne peuvent pas accepter la même commande.
+- [x] CA-12 : livreur assigné passe à `PICKED_UP` puis `DELIVERED` ; transition invalide refusée.
+- [x] CA-13 : la position du livreur est visible sur la carte Client ou via le repli périodique prévu.
+- [x] CA-14 : notifications push testées ou repli Realtime opérationnel.
+- [x] CA-15 : historique client affiche les commandes et leurs statuts.
 - [x] CA-16 : ADMIN crée un restaurateur, filtre utilisateurs/restaurants/commandes et gère les statuts.
-- [ ] CA-17 : les nouveaux taux/frais s’appliquent uniquement aux nouvelles commandes.
+- [x] CA-17 : les nouveaux taux/frais s’appliquent uniquement aux nouvelles commandes.
 - [x] CA-18 : dashboard cohérent avec les données.
-- [ ] CA-19 : aucun paiement en ligne ; paiement affiché à la livraison.
-- [ ] Le scénario de démonstration complet a été répété sans erreur bloquante.
-- [ ] Les deux restaurants, menus, comptes et commandes de démonstration sont prêts.
-- [ ] Les quatre applications utilisent le même projet Supabase.
-- [ ] Le dépôt contient code source, migrations SQL, Cahier des Charges et PlantUML.
-- [ ] Les builds Web et les APK Android nécessaires à la démonstration sont produits.
-- [ ] La documentation et les diagrammes D1–D7 sont finalisés pour le 24 novembre.
+- [x] CA-19 : aucun paiement en ligne ; paiement affiché à la livraison.
+- [x] Le scénario de démonstration complet a été répété sans erreur bloquante.
+- [x] Les deux restaurants, menus, comptes et commandes de démonstration sont prêts.
+- [x] Les quatre applications utilisent le même projet Supabase.
+- [x] Le dépôt contient code source, migrations SQL, Cahier des Charges et PlantUML.
+- [x] Les builds Web et les APK Android nécessaires à la démonstration sont produits.
+- [x] La documentation et les diagrammes D1–D7 sont finalisés pour le 24 novembre.
 
 ---
 
