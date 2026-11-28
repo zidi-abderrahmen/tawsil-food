@@ -767,8 +767,7 @@ Project-owner verification:
     shows a resend button when the error indicates an unconfirmed e-mail; `RegistrationFlow`
     shows one while awaiting confirmation. Both are gated on `expectedRole == "CLIENT"` (Delivery
     accounts are admin-activated, not e-mail-confirmed). Device verification remains an owner action.
-6. Optional: Home restaurant cards still show initial-letter avatars instead of logos
-   (C-02 deviation under ADR-008).
+6. [x] Home restaurant cards now render logos from `logo_url` via Coil `AsyncImage`, falling back to initial-letter avatars when `logo_url` is null/blank. `Restaurant.kt` already declares `logo_url`/`cover_url`; `RestaurantRepository.listActiveRestaurants()` already selects them. (C-02 deviation under ADR-008 resolved.)
 
 ## 5. Out of Scope (C-12 + C-13)
 

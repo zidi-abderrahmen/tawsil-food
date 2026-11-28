@@ -180,7 +180,9 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 - **Uncommitted work (2026-11-28):** post-Day-10 hardening — dark-theme heading fix in
   `HomeScreen.kt`; idempotency key for `create_orders` (two new migrations,
   `OrderRepository`, `CheckoutViewModel`, `rpc-contracts.md`); resend-confirmation-email UI
-  (`SupabaseAuthRepository.resendConfirmation`, `AuthFlow`, `RegistrationFlow`). The AI session
+  (`SupabaseAuthRepository.resendConfirmation`, `AuthFlow`, `RegistrationFlow`); restaurant
+  logo rendering on Home catalogue cards (`HomeScreen.kt` replaces initial-letter avatars
+  with Coil `AsyncImage` loading `logo_url`, with initial-letter fallback). The AI session
   did not commit, stage, or push.
 - **C-12 + C-13:** Merged into `main` through PR #31.
 - **C-11:** Merged into `main` through PR #30 (`5cf7261`).
@@ -282,6 +284,12 @@ Resend confirmation email AI verification covers source review, `:app:assembleDe
 `:app-delivery:assembleDebug`, and `git diff --check`. The resend button appears only for
 `CLIENT` role accounts (not Delivery, which is admin-activated). Device verification of the
 resend flow remains an owner action.
+
+Home restaurant logo rendering AI verification covers source review,
+`:app:compileDebugKotlin`, and `:app:assembleDebug`. Restaurant cards on Home now load
+`logo_url` via Coil `AsyncImage` (`clip(CircleShape)`, `ContentScale.Crop`) with fallback to
+the initial-letter avatar when `logo_url` is null/blank. Device verification remains an owner
+action.
 
 ## 7. Security Principles
 
