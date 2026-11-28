@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 data class CheckoutUiState(
     val addresses: List<Address> = emptyList(),
@@ -105,7 +106,7 @@ class CheckoutViewModel(
                 errorMessage = null,
             )
             val createdOrders = try {
-                orderRepository.createOrders(addressId, lines)
+                orderRepository.createOrders(addressId, lines, UUID.randomUUID().toString())
             } catch (error: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isSubmitting = false,

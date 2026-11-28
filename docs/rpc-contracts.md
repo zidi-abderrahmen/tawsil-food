@@ -36,10 +36,10 @@ These are contracts, not implementations. They follow the TawsilFood Cahier des 
 
 ### `create_orders`
 
-- **Parameters:** `p_address_id uuid`, `p_items jsonb` — a non-empty array of `{ "menu_item_id": uuid, "quantity": positive_integer }`. No caller ID, prices, fees, commissions, or status are accepted.
+- **Parameters:** `p_address_id uuid`, `p_items jsonb` — a non-empty array of `{ "menu_item_id": uuid, "quantity": positive_integer }`, and optional `p_idempotency_key text` — a client-generated key that makes the call idempotent. No caller ID, prices, fees, commissions, or status are accepted.
 - **Caller:** Authenticated, active `CLIENT`.
-- **Validations:** Address belongs to the caller; every item exists, is available, and belongs to an active restaurant; quantity is a positive integer; all required restaurant pricing settings are configured. Validate the entire cart before committing.
-- **Database changes:** Group items by restaurant and create one `CREATED` order per restaurant, all using the selected address, plus the corresponding `order_items`, in one transaction. If any restaurant group fails, create none.
+- **Validations:** Address belongs to the caller; every item exists, is available, and belongs to an active restaurant; quantity is a positive integer; all required restaurant pricing settings are configured. Validate the entire cart before committing. When `p_idempotency_key` is provided and orders with that key already exist for the caller, those existing orders are returned and no new orders are created.
+- **Database changes:** Group items by restaurant and create one `CREATED` order per restaurant, all using the selected address, plus the corresponding `order_items`, in one transaction. Each created order stores `idempotency_key`. If any restaurant group fails, create none.
 - **Pricing:** Snapshot current menu prices. For each line, `commission_amount = quantity × unit price × commission_rate`; `subtotal = sum(quantity × unit price)`; `total_price = subtotal + delivery_fee`; `platform_profit = sum(commission_amount)`. Monetary values use three decimal places. Prices and totals are calculated by the database, never trusted from the client.
 - **Returns:** One result per created order with order ID, restaurant ID, status, subtotal, delivery fee, total, and platform profit.
 - **Errors:** `AUTH_REQUIRED`, `ACCESS_DENIED`, `ADDRESS_NOT_OWNED`, `INVALID_ARGUMENT`, `MENU_ITEM_UNAVAILABLE`, `RESTAURANT_INACTIVE`, `PRICING_NOT_CONFIGURED`. Any error rolls back all orders and items.

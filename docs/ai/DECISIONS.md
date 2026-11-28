@@ -606,3 +606,24 @@ Use this format:
 - **Rationale:** Avoids duplicated splash implementations and keeps the brand presentation
   consistent across the client and delivery apps.
 - **Consequences:** `:core:auth` now carries the shared brand drawable and splash composable.
+
+### ADR-026 — Idempotency key for `create_orders`
+
+- **Status:** Confirmed — implemented in source, build-verified, not yet remotely applied or device-verified.
+- **Date:** 2026-11-28
+- **Context:** `create_orders` had no idempotency key (ADR-018 acknowledged this as a known limitation). A lost HTTP response after commit could lead to duplicate orders when the user retries checkout.
+- **Decision:** Add an optional `p_idempotency_key text` parameter to `create_orders`. The function checks whether orders with that key already exist for the caller and returns them instead of creating duplicates. A partial unique index on `orders.idempotency_key` (where not null) enforces uniqueness at the database level. The client generates `UUID.randomUUID()` per checkout attempt.
+- **Rationale:** Prevents duplicate orders without weakening the security boundary (`SECURITY DEFINER`, `search_path = ''`, `EXECUTE` to `authenticated` only). The key is client-generated and opaque; the database never trusts caller-supplied prices, status, or IDs.
+- **Consequences:** Two new migrations must be applied to the remote Supabase project before this takes effect. `:app:testDebugUnitTest` still fails (pre-existing classpath issue), so there is no automated test coverage. Not device-verified by an AI session.
+- **Evidence:** `supabase/migrations/20261128120000_add_idempotency_key_to_orders.sql`, `supabase/migrations/20261128130000_add_idempotency_to_create_orders.sql`, `core/auth/.../OrderRepository.kt`, `app/.../ui/checkout/CheckoutViewModel.kt`, `docs/rpc-contracts.md`.
+
+### ADR-027 — Resend confirmation email is CLIENT-only
+
+- **Status:** Confirmed — implemented in source, build-verified, not device-verified.
+- **Date:** 2026-11-28
+- **Context:** `RegistrationFlow` already showed an awaiting-confirmation state after signup with no way to re-send the confirmation e-mail. `AuthFlow` sign-in surfaces the "e-mail not confirmed" error with no recovery path.
+- **Decision:** Add `SupabaseAuthRepository.resendConfirmation(email)`, which re-invokes `signUpWith` so Supabase sends a new confirmation link. `AuthFlow` shows a "Renvoyer l'e-mail de confirmation" button when the sign-in error mentions confirmation; `RegistrationFlow` shows one while awaiting confirmation. Both are gated on `expectedRole == "CLIENT"`; Delivery accounts are admin-activated (PENDING → ACTIVE by admin), not e-mail-confirmed, so they never see the button.
+- **Rationale:** Delivery partners do not require e-mail confirmation; their accounts are validated by an administrator. Gating prevents Delivery users from seeing an irrelevant action.
+- **Consequences:** No backend, migration, RLS, or schema change. `signUpWith` is idempotent for re-sending. Device verification remains an owner action.
+- **Evidence:** `core/auth/.../SupabaseAuthRepository.kt`, `core/auth/.../AuthFlow.kt`.
+

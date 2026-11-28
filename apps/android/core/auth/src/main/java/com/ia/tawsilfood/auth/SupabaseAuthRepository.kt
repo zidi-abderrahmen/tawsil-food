@@ -66,7 +66,24 @@ class SupabaseAuthRepository {
             .decodeAs<Boolean>()
     }
 
-suspend fun signUp(
+    /**
+     * Re-sends the e-mail confirmation link to an existing but unconfirmed
+     * account. Calling `signUpWith` again with the same address triggers
+     * Supabase to send a new confirmation e-mail when the user exists but has
+     * not yet confirmed. Best-effort: failures are surfaced to the caller as an
+     * exception.
+     */
+    suspend fun resendConfirmation(email: String) {
+        val client = requireClient()
+        client.auth.signUpWith(
+            Email,
+            redirectUrl = authRedirectUrl(),
+        ) {
+            this.email = email.trim()
+        }
+    }
+
+    suspend fun signUp(
     email: String,
     password: String,
     lastName: String,
