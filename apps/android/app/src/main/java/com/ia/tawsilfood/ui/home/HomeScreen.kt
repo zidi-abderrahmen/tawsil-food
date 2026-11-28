@@ -291,6 +291,7 @@ private fun Catalogue(
                         "Aucun restaurant ne correspond à « ${state.query.trim()} »."
                     },
                     style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -411,6 +412,7 @@ private fun CatalogueError(
         Text(
             "Catalogue indisponible",
             style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))

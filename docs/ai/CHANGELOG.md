@@ -759,3 +759,28 @@ This file records significant development changes and AI session handoffs.
   `apps/android/app-delivery/.../ui/splash/DeliverySplashScreen.kt`.
 - **Verification:** `:app:assembleDebug` and `:app-delivery:assembleDebug` succeeded.
 - **Remaining:** Roadmap checklist ticks and unit-test runtime repair.
+
+## 2026-11-28 — Post-Day-10 hardening (dark theme, idempotency, resend email)
+
+- **Status:** Implemented in source, build-verified; not device-verified by an AI session. User reported dark-theme headings verified on a physical Android phone.
+- **Implemented:**
+  - Fixed dark-theme headings in `HomeScreen.kt`: empty-catalogue and error headings now use `color = MaterialTheme.colorScheme.onSurface` so they are readable on dark backgrounds (carry-over from C-03).
+  - Added an optional `p_idempotency_key text` parameter to `create_orders` via two new migrations (column + partial unique index; RPC replacement with existing-order lookup on replay). Client generates `UUID.randomUUID()` per checkout attempt.
+  - Added resend-confirmation-email UI: `SupabaseAuthRepository.resendConfirmation(email)` re-invokes `signUpWith`; `AuthFlow` sign-in screen and `RegistrationFlow` awaiting-confirmation state show a "Renvoyer l'e-mail de confirmation" button. Both are gated on `CLIENT` role (Delivery accounts are admin-activated).
+- **Files:**
+  - Modified: `apps/android/app/src/main/java/com/ia/tawsilfood/ui/home/HomeScreen.kt`,
+    `apps/android/app/src/main/java/com/ia/tawsilfood/ui/checkout/CheckoutViewModel.kt`,
+    `apps/android/core/auth/src/main/java/com/ia/tawsilfood/auth/AuthFlow.kt`,
+    `apps/android/core/auth/src/main/java/com/ia/tawsilfood/auth/OrderRepository.kt`,
+    `apps/android/core/auth/src/main/java/com/ia/tawsilfood/auth/SupabaseAuthRepository.kt`,
+    `docs/rpc-contracts.md`.
+  - Created: `supabase/migrations/20261128120000_add_idempotency_key_to_orders.sql`,
+    `supabase/migrations/20261128130000_add_idempotency_to_create_orders.sql`.
+- **Verification:**
+  - `:app:assembleDebug` and `:app-delivery:assembleDebug` succeeded with JDK 21 (`jlink`).
+  - `:app:compileDebugKotlin` and `:app-delivery:compileDebugKotlin` succeeded.
+  - `git diff --check` passed.
+  - User device-tested the dark-theme headings on dark mode and reported them readable.
+  - Not device-verified: idempotency key (requires remote migration), resend confirmation email flow.
+- **Remaining:** Roadmap checklist ticks (project-owner action); `:app:testDebugUnitTest` classpath failure (pre-existing); remote migration application for the idempotency key.
+- **Next:** None assigned; no new active task.
