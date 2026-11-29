@@ -1,12 +1,13 @@
 package com.ia.tawsilfood.ui.profile
 
-import android.annotation.SuppressLint
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ia.tawsilfood.auth.Address
 import com.ia.tawsilfood.auth.AddressDeleteException
 import com.ia.tawsilfood.auth.AddressDeleteFailure
 import com.ia.tawsilfood.auth.AddressRepository
+import com.ia.tawsilfood.auth.OrderRepository
+import com.ia.tawsilfood.auth.OrderSummary
 import com.ia.tawsilfood.auth.ProfileUpdateException
 import com.ia.tawsilfood.auth.ProfileUpdateFailure
 import com.ia.tawsilfood.auth.SupabaseAuthRepository
@@ -18,14 +19,48 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+/** Lifecycle of the saved-address list. */
 sealed interface AddressListState {
     data object Loading : AddressListState
-
     data class Content(val addresses: List<Address>) : AddressListState
-
     data class Failure(val message: String) : AddressListState
 }
 
+/**
+ * Real activity snapshot derived only from the caller's existing orders
+ * (`OrderRepository.listMine`). No loyalty, points, coupons, or cuisine
+ * figures are invented here — those features do not exist in the platform.
+ */
+sealed interface ActivityState {
+    data object Loading : ActivityState
+    data class Content(
+        val orderCount: Int,
+        val totalSpent: Double,
+        val latest: OrderSummary?,
+    ) : ActivityState
+    data class Failure(val message: String) : ActivityState
+}
+
+/**
+ * Top-level shortcuts. Kept as a public enum because `ClientApp` imports it for
+ * the `onQuickAction` callback; the entries are part of the stable public
+ * surface and must not be removed.
+ */
+enum class QuickActionType {
+    REORDER,
+    ADDRESSES,
+    COUPONS,
+    FAVORITES,
+    PAYMENTS,
+    NOTIFICATIONS,
+}
+
+/**
+ * Single immutable state for the account screen.
+ *
+ * The screen surfaces only real platform features: editable identity, saved
+ * addresses, order history / latest order, and sign-out.
+ */
 data class ProfileUiState(
     val prenom: String = "",
     val nom: String = "",
@@ -39,27 +74,29 @@ data class ProfileUiState(
     val addressPendingDeletion: Address? = null,
     val deletingAddressId: String? = null,
     val addressErrorMessage: String? = null,
+    val activity: ActivityState = ActivityState.Loading,
 )
 
 /**
- * C-12 + C-13 account state: editable profile fields and the caller's saved
- * addresses, shown on one screen.
+ * Account ViewModel.
  *
- * Profile writes go through [SupabaseAuthRepository.updateProfile], which only
- * sends `nom`, `prenom` and `telephone`; e-mail stays read-only. Address reads
- * and deletes go through [AddressRepository], bounded by the existing owner RLS
- * policies.
+ * Responsibilities stay split by data source:
+ * - profile reads/writes via [SupabaseAuthRepository.updateProfile]
+ *   (nom, prenom, telephone only; e-mail is read-only);
+ * - addresses via [AddressRepository] (owner-scoped by RLS);
+ * - the activity snapshot via [OrderRepository.listMine] (real orders only).
  */
 class ProfileViewModel(
     private val authRepository: SupabaseAuthRepository = SupabaseAuthRepository(),
     private val addressRepository: AddressRepository = AddressRepository(),
+    private val orderRepository: OrderRepository = OrderRepository(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
-
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
-    private var addressJob: Job? = null
 
+    private var addressJob: Job? = null
+    private var activityJob: Job? = null
     private var seeded = false
 
     /** Seeds the form from the shared session the first time the screen opens. */
@@ -72,11 +109,41 @@ class ProfileViewModel(
         if (!hasData) return
         seeded = true
         _uiState.value = _uiState.value.copy(
-            prenom    = profile.prenom,
-            nom       = profile.nom,
+            prenom = profile.prenom,
+            nom = profile.nom,
             telephone = profile.telephone.orEmpty(),
-            email     = profile.email,
+            email = profile.email,
         )
+    }
+
+    /** Loads the real activity snapshot (order count, total spent, latest order). */
+    fun loadActivity() {
+        if (activityJob?.isActive == true) return
+        activityJob = viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(activity = ActivityState.Loading)
+            try {
+                if (!orderRepository.isConfigured) {
+                    _uiState.value = _uiState.value.copy(
+                        activity = ActivityState.Failure("Configuration manquante."),
+                    )
+                    return@launch
+                }
+                val orders = orderRepository.listMine()
+                _uiState.value = _uiState.value.copy(
+                    activity = ActivityState.Content(
+                        orderCount = orders.size,
+                        totalSpent = orders.sumOf { it.totalPrice },
+                        latest = orders.firstOrNull(),
+                    ),
+                )
+            } catch (_: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    activity = ActivityState.Failure(
+                        "Impossible de charger votre activité. Réessayez.",
+                    ),
+                )
+            }
+        }
     }
 
     fun onPrenomChange(value: String) {
@@ -115,23 +182,16 @@ class ProfileViewModel(
             current.prenom.isBlank() -> "Saisissez votre prénom."
             current.nom.isBlank() -> "Saisissez votre nom."
             current.telephone.isNotBlank() &&
-                normalizePhone(current.telephone).length !in 8..15 ->
+                    normalizePhone(current.telephone).length !in 8..15 ->
                 "Saisissez un numéro de téléphone valide."
             else -> null
         }
         if (validationError != null) {
-            _uiState.value = current.copy(
-                errorMessage = validationError,
-                successMessage = null,
-            )
+            _uiState.value = current.copy(errorMessage = validationError, successMessage = null)
             return
         }
 
-        _uiState.value = current.copy(
-            isSaving = true,
-            errorMessage = null,
-            successMessage = null,
-        )
+        _uiState.value = current.copy(isSaving = true, errorMessage = null, successMessage = null)
         viewModelScope.launch {
             val state = _uiState.value
             _uiState.value = try {
@@ -154,15 +214,11 @@ class ProfileViewModel(
                     savedProfile = updated,
                 )
             } catch (error: ProfileUpdateException) {
-                state.copy(
-                    isSaving = false,
-                    errorMessage = profileErrorMessage(error.failure),
-                )
+                state.copy(isSaving = false, errorMessage = profileErrorMessage(error.failure))
             } catch (_: Exception) {
                 state.copy(
                     isSaving = false,
-                    errorMessage = "Impossible d’enregistrer le profil. " +
-                        "Vérifiez votre connexion et réessayez.",
+                    errorMessage = "Impossible d'enregistrer le profil. Vérifiez votre connexion et réessayez.",
                 )
             }
         }
@@ -194,9 +250,7 @@ class ProfileViewModel(
                 } else {
                     val loaded = addressRepository.listOwned()
                     _uiState.value = _uiState.value.copy(
-                        addresses = AddressListState.Content(
-                            loaded,
-                        ),
+                        addresses = AddressListState.Content(loaded),
                         addressErrorMessage = null,
                     )
                 }
@@ -208,7 +262,7 @@ class ProfileViewModel(
                     addressErrorMessage = if (previous == null) {
                         null
                     } else {
-                        "Impossible d’actualiser vos adresses. Réessayez."
+                        "Impossible d'actualiser vos adresses. Réessayez."
                     },
                 )
             }
@@ -247,7 +301,6 @@ class ProfileViewModel(
                 )
             } catch (error: AddressDeleteException) {
                 if (error.failure == AddressDeleteFailure.NOT_FOUND) {
-                    // The row is already gone; drop it instead of showing a stale entry.
                     current.copy(
                         deletingAddressId = null,
                         addresses = current.withoutAddress(addressId),
@@ -261,8 +314,7 @@ class ProfileViewModel(
             } catch (_: Exception) {
                 current.copy(
                     deletingAddressId = null,
-                    addressErrorMessage = "Impossible de supprimer l’adresse. " +
-                        "Vérifiez votre connexion et réessayez.",
+                    addressErrorMessage = "Impossible de supprimer l'adresse. Vérifiez votre connexion et réessayez.",
                 )
             }
         }
@@ -275,8 +327,7 @@ private fun ProfileUiState.withoutAddress(addressId: String): AddressListState {
 }
 
 private fun profileErrorMessage(failure: ProfileUpdateFailure): String = when (failure) {
-    ProfileUpdateFailure.NOT_CONFIGURED ->
-        "La configuration Supabase est manquante."
+    ProfileUpdateFailure.NOT_CONFIGURED -> "La configuration Supabase est manquante."
     ProfileUpdateFailure.AUTH_REQUIRED ->
         "Votre session a expiré. Reconnectez-vous pour modifier votre profil."
     ProfileUpdateFailure.DUPLICATE_PHONE ->
@@ -284,18 +335,17 @@ private fun profileErrorMessage(failure: ProfileUpdateFailure): String = when (f
     ProfileUpdateFailure.NOT_FOUND ->
         "Votre profil est introuvable. Reconnectez-vous pour réessayer."
     ProfileUpdateFailure.UNKNOWN ->
-        "Impossible d’enregistrer le profil. Vérifiez votre connexion et réessayez."
+        "Impossible d'enregistrer le profil. Vérifiez votre connexion et réessayez."
 }
 
 private fun addressDeleteMessage(failure: AddressDeleteFailure): String = when (failure) {
-    AddressDeleteFailure.NOT_CONFIGURED ->
-        "La configuration Supabase est manquante."
+    AddressDeleteFailure.NOT_CONFIGURED -> "La configuration Supabase est manquante."
     AddressDeleteFailure.AUTH_REQUIRED ->
         "Votre session a expiré. Reconnectez-vous pour gérer vos adresses."
     AddressDeleteFailure.IN_USE ->
         "Cette adresse est liée à une commande et ne peut pas être supprimée."
     AddressDeleteFailure.NOT_FOUND ->
-        "Cette adresse n’existe déjà plus. La liste a été actualisée."
+        "Cette adresse n'existe déjà plus. La liste a été actualisée."
     AddressDeleteFailure.UNKNOWN ->
-        "Impossible de supprimer l’adresse. Vérifiez votre connexion et réessayez."
+        "Impossible de supprimer l'adresse. Vérifiez votre connexion et réessayez."
 }

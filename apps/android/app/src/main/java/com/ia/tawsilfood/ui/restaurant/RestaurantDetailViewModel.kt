@@ -32,6 +32,9 @@ sealed interface RestaurantDetailUiState {
  * Loads the restaurant opened from the home catalogue, then its public menu.
  * The detail destination only carries the restaurant id, so the restaurant is
  * reloaded here instead of being passed through the navigation arguments.
+ *
+ * Search and category filtering are pure UI concerns derived from the loaded
+ * sections, so they intentionally live in the screen, not here.
  */
 class RestaurantDetailViewModel(
     private val repository: RestaurantRepository = RestaurantRepository(),

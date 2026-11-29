@@ -25,6 +25,14 @@ data class CheckoutUiState(
     /** The server has created at least one order; the cart can be cleared. */
     val succeeded: Boolean
         get() = createdOrders.isNotEmpty()
+
+    /** The currently selected address, resolved for the delivery hero. */
+    val selectedAddress: Address?
+        get() = addresses.firstOrNull { it.id == selectedAddressId }
+
+    /** True when the shopper can place the order right now. */
+    val canConfirm: Boolean
+        get() = selectedAddressId != null && !isLoadingAddresses && !isSubmitting
 }
 
 class CheckoutViewModel(
