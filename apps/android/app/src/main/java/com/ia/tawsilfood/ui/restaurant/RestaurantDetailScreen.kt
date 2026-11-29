@@ -20,15 +20,23 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +63,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -104,6 +114,10 @@ private fun RestaurantDetailContent(
     var selectedDish by remember { mutableStateOf<MenuItem?>(null) }
     val sheetState = rememberModalBottomSheetState()
     val listState = rememberLazyListState()
+
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val collapseDistancePx = with(LocalDensity.current) { CollapseDistance.toPx() }
     val collapseFraction by remember(collapseDistancePx) {
@@ -118,6 +132,11 @@ private fun RestaurantDetailContent(
     val collapsedHeight = CollapsedBarHeight + statusBarTop
     val headerHeight = ExpandedHeaderHeight + (collapsedHeight - ExpandedHeaderHeight) * collapseFraction
 
+    val sections = (state as? RestaurantDetailUiState.Content)?.sections.orEmpty()
+    val visibleSections = remember(sections, selectedCategoryId, query) {
+        filterSections(sections, selectedCategoryId, query)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -130,31 +149,32 @@ private fun RestaurantDetailContent(
             onBack = onBack,
         )
 
+        if (state is RestaurantDetailUiState.Content && sections.isNotEmpty()) {
+            MenuControls(
+                query = query,
+                onQueryChange = { query = it },
+                sections = sections,
+                selectedCategoryId = selectedCategoryId,
+                onSelectCategory = { selectedCategoryId = it },
+            )
+        }
+
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (state) {
                 RestaurantDetailUiState.Loading -> item(key = "loading") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
-                    }
+                    LoadingSkeleton()
                 }
 
                 is RestaurantDetailUiState.Failure -> {
                     state.restaurant?.let { loadedRestaurant ->
-                        item(key = "summary") {
-                            RestaurantSummary(loadedRestaurant)
-                        }
+                        item(key = "summary") { RestaurantSummary(loadedRestaurant) }
                     }
                     item(key = "failure") {
                         MenuError(
@@ -170,23 +190,17 @@ private fun RestaurantDetailContent(
                 }
 
                 is RestaurantDetailUiState.Content -> {
-                    item(key = "summary") {
-                        RestaurantSummary(state.restaurant)
-                    }
+                    item(key = "summary") { RestaurantSummary(state.restaurant) }
+
                     if (state.sections.isEmpty()) {
-                        item(key = "empty") {
-                            EmptyMenu()
-                        }
+                        item(key = "empty") { EmptyMenu() }
+                    } else if (visibleSections.isEmpty()) {
+                        item(key = "no-results") { NoResults(query) }
                     } else {
-                        state.sections.forEach { section ->
-                            item(key = "category-${section.category.id}") {
-                                SectionHeader(section)
-                            }
+                        visibleSections.forEach { section ->
+                            item(key = "category-${section.category.id}") { SectionHeader(section) }
                             items(section.items, key = { "dish-${it.id}" }) { dish ->
-                                DishCard(
-                                    dish = dish,
-                                    onClick = { selectedDish = dish },
-                                )
+                                DishCard(dish = dish, onClick = { selectedDish = dish })
                             }
                         }
                     }
@@ -201,15 +215,16 @@ private fun RestaurantDetailContent(
             sheetState = sheetState,
             onDismiss = { selectedDish = null },
             onAddToCart = { quantity ->
-                restaurant?.let { loadedRestaurant ->
-                    onAddToCart(loadedRestaurant, dish, quantity)
-                }
+                restaurant?.let { loadedRestaurant -> onAddToCart(loadedRestaurant, dish, quantity) }
                 selectedDish = null
             },
         )
     }
 }
 
+// ============================================================================
+// COLLAPSING HEADER
+// ============================================================================
 @Composable
 private fun CollapsingHeader(
     restaurant: Restaurant?,
@@ -232,11 +247,7 @@ private fun CollapsingHeader(
                 .matchParentSize()
                 .graphicsLayer { alpha = coverAlpha },
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(brandHeroBrush()),
-            )
+            Box(modifier = Modifier.matchParentSize().background(brandHeroBrush()))
             restaurant?.coverUrl?.takeIf(String::isNotBlank)?.let { coverUrl ->
                 AsyncImage(
                     model = coverUrl,
@@ -281,9 +292,7 @@ private fun CollapsingHeader(
                         url = restaurant.logoUrl,
                         label = restaurant.nom,
                         contentDescription = null,
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape),
+                        modifier = Modifier.size(36.dp).clip(CircleShape),
                         textStyle = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(Modifier.width(10.dp))
@@ -311,30 +320,92 @@ private fun CollapsingHeader(
 }
 
 @Composable
-private fun HeaderBackButton(
-    collapseFraction: Float,
-    onBack: () -> Unit,
-) {
+private fun HeaderBackButton(collapseFraction: Float, onBack: () -> Unit) {
     val containerColor = Color.Black.copy(alpha = 0.35f * (1f - collapseFraction))
-    val contentColor = lerp(
-        Color.White,
-        MaterialTheme.colorScheme.onSurface,
-        collapseFraction,
-    )
+    val contentColor = lerp(Color.White, MaterialTheme.colorScheme.onSurface, collapseFraction)
     IconButton(
         onClick = onBack,
         modifier = Modifier
             .background(containerColor, CircleShape)
             .semantics { contentDescription = "Retour" },
     ) {
-        Text(
-            "←",
-            style = MaterialTheme.typography.titleLarge,
-            color = contentColor,
-        )
+        Text("←", style = MaterialTheme.typography.titleLarge, color = contentColor)
     }
 }
 
+// ============================================================================
+// MENU CONTROLS (search + sticky category filter)
+// ============================================================================
+@Composable
+private fun MenuControls(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    sections: List<MenuSection>,
+    selectedCategoryId: String?,
+    onSelectCategory: (String?) -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.background,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = { Text("Rechercher un plat") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Effacer")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = MaterialTheme.shapes.large,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(horizontal = 0.dp),
+            ) {
+                item(key = "all") {
+                    CategoryChip(
+                        label = "Tout",
+                        selected = selectedCategoryId == null,
+                        onClick = { onSelectCategory(null) },
+                    )
+                }
+                items(sections, key = { it.category.id }) { section ->
+                    CategoryChip(
+                        label = section.category.nom,
+                        selected = selectedCategoryId == section.category.id,
+                        onClick = { onSelectCategory(section.category.id) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        shape = MaterialTheme.shapes.small,
+    )
+}
+
+// ============================================================================
+// SUMMARY
+// ============================================================================
 @Composable
 private fun RestaurantSummary(restaurant: Restaurant) {
     Column {
@@ -343,9 +414,7 @@ private fun RestaurantSummary(restaurant: Restaurant) {
                 url = restaurant.logoUrl,
                 label = restaurant.nom,
                 contentDescription = "Logo de ${restaurant.nom}",
-                modifier = Modifier
-                    .size(58.dp)
-                    .clip(CircleShape),
+                modifier = Modifier.size(58.dp).clip(CircleShape),
             )
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -365,6 +434,21 @@ private fun RestaurantSummary(restaurant: Restaurant) {
             }
         }
 
+        restaurant.deliveryFee?.let { fee ->
+            Spacer(Modifier.height(10.dp))
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
+                Text(
+                    if (fee <= 0.0) "Livraison gratuite" else "Livraison ${formatPrice(fee)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
+        }
+
         restaurant.description?.takeIf(String::isNotBlank)?.let { description ->
             Spacer(Modifier.height(12.dp))
             Text(
@@ -374,7 +458,7 @@ private fun RestaurantSummary(restaurant: Restaurant) {
             )
         }
 
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         EyebrowLabel("Menu")
     }
 }
@@ -382,9 +466,7 @@ private fun RestaurantSummary(restaurant: Restaurant) {
 @Composable
 private fun SectionHeader(section: MenuSection) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -401,32 +483,26 @@ private fun SectionHeader(section: MenuSection) {
     }
 }
 
+// ============================================================================
+// DISH CARD + SHEET
+// ============================================================================
 @Composable
-private fun DishCard(
-    dish: MenuItem,
-    onClick: () -> Unit,
-) {
+private fun DishCard(dish: MenuItem, onClick: () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
     ) {
         Row(modifier = Modifier.padding(12.dp)) {
             ImageOrInitial(
                 url = dish.imageUrl,
                 label = dish.nom,
                 contentDescription = null,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(MaterialTheme.shapes.medium),
+                modifier = Modifier.size(64.dp).clip(MaterialTheme.shapes.medium),
                 textStyle = MaterialTheme.typography.titleMedium,
             )
-
             Spacer(Modifier.width(12.dp))
-
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     dish.nom,
@@ -445,12 +521,10 @@ private fun DishCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-
                 if (!dish.isAvailable) {
                     Spacer(Modifier.height(6.dp))
                     AvailabilityBadge()
                 }
-
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -459,7 +533,6 @@ private fun DishCard(
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(Modifier.weight(1f))
-                    // Enabled with the local cart (C-04/C-05).
                     Button(
                         onClick = onClick,
                         enabled = dish.isAvailable && dish.prix != null,
@@ -486,23 +559,15 @@ private fun DishSheet(
     val price = dish.prix
     val canAdd = dish.isAvailable && price != null
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 24.dp, end = 24.dp, bottom = 28.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 28.dp),
         ) {
             ImageOrInitial(
                 url = dish.imageUrl,
                 label = dish.nom,
                 contentDescription = "Image de ${dish.nom}",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(190.dp)
-                    .clip(MaterialTheme.shapes.large),
+                modifier = Modifier.fillMaxWidth().height(190.dp).clip(MaterialTheme.shapes.large),
                 textStyle = MaterialTheme.typography.displaySmall,
             )
             Spacer(Modifier.height(18.dp))
@@ -530,10 +595,7 @@ private fun DishSheet(
                 AvailabilityBadge()
             }
             Spacer(Modifier.height(20.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "Quantité",
                     style = MaterialTheme.typography.titleMedium,
@@ -543,26 +605,19 @@ private fun DishSheet(
                 IconButton(
                     onClick = { quantity = (quantity - 1).coerceAtLeast(1) },
                     enabled = quantity > 1,
-                ) {
-                    Text("−", style = MaterialTheme.typography.titleLarge)
-                }
+                ) { Text("−", style = MaterialTheme.typography.titleLarge) }
                 Text(
                     quantity.toString(),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics {
-                        contentDescription = "Quantité $quantity"
-                    },
+                    modifier = Modifier.semantics { contentDescription = "Quantité $quantity" },
                 )
                 IconButton(onClick = { quantity += 1 }) {
                     Text("+", style = MaterialTheme.typography.titleLarge)
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "Total",
                     style = MaterialTheme.typography.titleMedium,
@@ -579,12 +634,8 @@ private fun DishSheet(
             Button(
                 onClick = { onAddToCart(quantity) },
                 enabled = canAdd,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-            ) {
-                Text("Ajouter")
-            }
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) { Text("Ajouter") }
         }
     }
 }
@@ -604,6 +655,104 @@ private fun AvailabilityBadge() {
     }
 }
 
+// ============================================================================
+// STATES
+// ============================================================================
+@Composable
+private fun LoadingSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .clip(MaterialTheme.shapes.large)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        )
+        repeat(3) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(88.dp)
+                    .clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyMenu() {
+    StateMessage(
+        title = "Menu indisponible pour le moment.",
+        subtitle = "Ce restaurant n'a pas encore publié ses plats.",
+    )
+}
+
+@Composable
+private fun NoResults(query: String) {
+    StateMessage(
+        title = if (query.isBlank()) "Aucun plat dans cette catégorie" else "Aucun résultat",
+        subtitle = if (query.isBlank()) {
+            "Choisissez une autre catégorie."
+        } else {
+            "Aucun plat ne correspond à « $query »."
+        },
+    )
+}
+
+@Composable
+private fun StateMessage(title: String, subtitle: String) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun MenuError(title: String, message: String, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(20.dp))
+        Button(
+            onClick = onRetry,
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = MaterialTheme.shapes.medium,
+        ) { Text("Réessayer") }
+    }
+}
+
+// ============================================================================
+// HELPERS
+// ============================================================================
 @Composable
 private fun ImageOrInitial(
     url: String?,
@@ -632,66 +781,26 @@ private fun ImageOrInitial(
     }
 }
 
-@Composable
-private fun EmptyMenu() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            "Menu indisponible pour le moment.",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "Ce restaurant n'a pas encore publié ses plats.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
-private fun MenuError(
-    title: String,
-    message: String,
-    onRetry: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = onRetry,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = MaterialTheme.shapes.medium,
-        ) {
-            Text("Réessayer")
+private fun filterSections(
+    sections: List<MenuSection>,
+    selectedCategoryId: String?,
+    query: String,
+): List<MenuSection> {
+    val normalized = query.trim()
+    return sections
+        .filter { selectedCategoryId == null || it.category.id == selectedCategoryId }
+        .map { section ->
+            val filteredItems = if (normalized.isEmpty()) {
+                section.items
+            } else {
+                section.items.filter { dish ->
+                    dish.nom.contains(normalized, ignoreCase = true) ||
+                        (dish.description?.contains(normalized, ignoreCase = true) == true)
+                }
+            }
+            section.copy(items = filteredItems)
         }
-    }
+        .filter { it.items.isNotEmpty() }
 }
 
 private val ExpandedHeaderHeight = 190.dp

@@ -13,16 +13,61 @@ data class CartItem(
     val quantity: Int,
 )
 
+/**
+ * One restaurant's slice of the cart, with its own item count and subtotal.
+ *
+ * Grouping lives in the model so the UI does not recompute it on every
+ * recomposition and so the collapsed/expanded restaurant headers can show a
+ * per-restaurant subtotal without duplicating the aggregation logic.
+ */
+data class CartRestaurantGroup(
+    val restaurantId: String,
+    val restaurantName: String,
+    val deliveryFee: Double,
+    val items: List<CartItem>,
+) {
+    val itemCount: Int
+        get() = items.sumOf(CartItem::quantity)
+
+    val subtotal: Double
+        get() = items.sumOf { it.unitPrice * it.quantity }
+}
+
 data class ClientCart(
     val items: List<CartItem> = emptyList(),
 ) {
     val itemCount: Int
         get() = items.sumOf(CartItem::quantity)
 
+    /** Number of distinct restaurants in the cart. */
+    val restaurantCount: Int
+        get() = items.distinctBy(CartItem::restaurantId).size
+
+    /** Sum of line totals before delivery fees. */
+    val subtotal: Double
+        get() = items.sumOf { it.unitPrice * it.quantity }
+
+    /** One delivery fee per distinct restaurant. */
+    val deliveryFees: Double
+        get() = items.distinctBy(CartItem::restaurantId).sumOf {
+            it.restaurantDeliveryFee ?: 0.0
+        }
+
     val grandTotal: Double
-        get() = items.sumOf { it.unitPrice * it.quantity } +
-            items.distinctBy(CartItem::restaurantId).sumOf {
-                it.restaurantDeliveryFee ?: 0.0
+        get() = subtotal + deliveryFees
+
+    /** Items grouped by restaurant, preserving first-seen order. */
+    val restaurants: List<CartRestaurantGroup>
+        get() = items
+            .groupBy(CartItem::restaurantId)
+            .map { (restaurantId, groupItems) ->
+                val first = groupItems.first()
+                CartRestaurantGroup(
+                    restaurantId = restaurantId,
+                    restaurantName = first.restaurantName,
+                    deliveryFee = first.restaurantDeliveryFee ?: 0.0,
+                    items = groupItems,
+                )
             }
 
     fun add(
