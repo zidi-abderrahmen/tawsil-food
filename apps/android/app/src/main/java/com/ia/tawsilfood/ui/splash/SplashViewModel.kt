@@ -12,10 +12,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 const val CLIENT_ROLE = "CLIENT"
 
-/** Keeps the branded splash visible for three seconds, even when verification is fast. */
+/** Keeps the branded launch visible for three seconds, even when verification is fast. */
 private const val MINIMUM_SPLASH_MILLIS = 3_000L
 
 sealed interface ClientSession {
@@ -31,6 +32,15 @@ sealed interface SplashUiState {
     data class VerificationFailed(val message: String) : SplashUiState
 }
 
+/**
+ * Restores the persisted Supabase session, resolves the `public.users` profile
+ * through the normal access check, and keeps the branded launch visible for a
+ * minimum duration so the handoff never flashes.
+ *
+ * The state set is intentionally small and maps 1:1 to the launch experiences
+ * the UI renders: verifying, configuration missing, ready (transient), blocked
+ * account, and verification/network failure.
+ */
 class SplashViewModel(
     private val repository: SupabaseAuthRepository = SupabaseAuthRepository(),
 ) : ViewModel() {
@@ -89,7 +99,7 @@ class SplashViewModel(
     private suspend fun awaitMinimumSplashDuration(startedAt: Long) {
         val elapsed = System.currentTimeMillis() - startedAt
         if (elapsed < MINIMUM_SPLASH_MILLIS) {
-            delay(MINIMUM_SPLASH_MILLIS - elapsed)
+            delay((MINIMUM_SPLASH_MILLIS - elapsed).milliseconds)
         }
     }
 }

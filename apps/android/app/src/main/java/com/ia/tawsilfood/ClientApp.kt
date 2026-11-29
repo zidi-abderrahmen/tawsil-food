@@ -27,6 +27,10 @@ import com.ia.tawsilfood.ui.cart.ClientCart
 import com.ia.tawsilfood.ui.cart.CartStorage
 import com.ia.tawsilfood.ui.cart.CartScreen
 import com.ia.tawsilfood.ui.checkout.CheckoutScreen
+import androidx.compose.material3.Scaffold
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import com.ia.tawsilfood.ui.home.ClientBottomBar
 import com.ia.tawsilfood.ui.home.HomeScreen
 import com.ia.tawsilfood.ui.orders.OrderDetailScreen
 import com.ia.tawsilfood.ui.orders.OrdersScreen
@@ -231,23 +235,36 @@ fun ClientApp(
         }
 
         composable(ClientRoute.Cart) {
-            CartScreen(
-                cart = cart,
-                onBack = { navController.popBackStack() },
-                onUpdateQuantity = { restaurantId, dishId, quantity ->
-                    updateCart(cart.updateQuantity(restaurantId, dishId, quantity))
-                },
-                onRemove = { restaurantId, dishId ->
-                    updateCart(cart.remove(restaurantId, dishId))
-                },
-                onOrder = {
-                    if (session is ClientSession.Guest) {
-                        navController.navigate(ClientRoute.SignIn)
-                    } else {
-                        navController.navigate(ClientRoute.Checkout)
-                    }
-                },
-            )
+            Scaffold(bottomBar = {
+                ClientBottomBar(
+                    selectedTab = 2,
+                    cartItemCount = cart.itemCount,
+                    onHomeClick = { navController.navigate(ClientRoute.Home) { launchSingleTop = true } },
+                    onOrdersClick = { navController.navigate(ClientRoute.Orders) { launchSingleTop = true } },
+                    onCartClick = {},
+                    onProfileClick = { navController.navigate(ClientRoute.Profile) { launchSingleTop = true } },
+                )
+            }) { padding ->
+                androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                    CartScreen(
+                        cart = cart,
+                        onBack = { navController.popBackStack() },
+                        onUpdateQuantity = { restaurantId, dishId, quantity ->
+                            updateCart(cart.updateQuantity(restaurantId, dishId, quantity))
+                        },
+                        onRemove = { restaurantId, dishId ->
+                            updateCart(cart.remove(restaurantId, dishId))
+                        },
+                        onOrder = {
+                            if (session is ClientSession.Guest) {
+                                navController.navigate(ClientRoute.SignIn)
+                            } else {
+                                navController.navigate(ClientRoute.Checkout)
+                            }
+                        },
+                    )
+                }
+            }
         }
 
         composable(ClientRoute.Checkout) {
@@ -274,12 +291,25 @@ fun ClientApp(
 
         composable(ClientRoute.Orders) {
             if (session is ClientSession.Client) {
-                OrdersScreen(
-                    onBack = { navController.popBackStack() },
-                    onOrderClick = { orderId ->
-                        navController.navigate(ClientRoute.orderDetail(orderId))
-                    },
-                )
+                Scaffold(bottomBar = {
+                    ClientBottomBar(
+                        selectedTab = 1,
+                        cartItemCount = cart.itemCount,
+                        onHomeClick = { navController.navigate(ClientRoute.Home) { launchSingleTop = true } },
+                        onOrdersClick = {},
+                        onCartClick = { navController.navigate(ClientRoute.Cart) { launchSingleTop = true } },
+                        onProfileClick = { navController.navigate(ClientRoute.Profile) { launchSingleTop = true } },
+                    )
+                }) { padding ->
+                    androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                        OrdersScreen(
+                            onBack = { navController.popBackStack() },
+                            onOrderClick = { orderId ->
+                                navController.navigate(ClientRoute.orderDetail(orderId))
+                            },
+                        )
+                    }
+                }
             } else {
                 // The guard is UX only: order reads stay protected by RLS.
                 LaunchedEffect(Unit) {
@@ -319,22 +349,40 @@ fun ClientApp(
         composable(ClientRoute.Profile) {
             val current = session
             if (current is ClientSession.Client) {
-                ProfileScreen(
-                    profile = current.profile,
-                    onBack = { navController.popBackStack() },
-                    onProfileUpdated = { updated ->
-                        session = ClientSession.Client(updated)
-                    },
-                    onAddAddress = { navController.navigate(ClientRoute.Address) },
-                    onSignOut = {
-                        session = ClientSession.Guest
-                        splashViewModel.signOut()
-                        navController.navigate(ClientRoute.Home) {
-                            popUpTo(ClientRoute.Home) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    },
-                )
+                Scaffold(bottomBar = {
+                    ClientBottomBar(
+                        selectedTab = 3,
+                        cartItemCount = cart.itemCount,
+                        onHomeClick = { navController.navigate(ClientRoute.Home) { launchSingleTop = true } },
+                        onOrdersClick = { navController.navigate(ClientRoute.Orders) { launchSingleTop = true } },
+                        onCartClick = { navController.navigate(ClientRoute.Cart) { launchSingleTop = true } },
+                        onProfileClick = {},
+                    )
+                }) { padding ->
+                    androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
+                        ProfileScreen(
+                            profile = current.profile,
+                            onBack = { navController.popBackStack() },
+                            onProfileUpdated = { updated ->
+                                session = ClientSession.Client(updated)
+                            },
+                            onAddAddress = { navController.navigate(ClientRoute.Address) },
+                            onSignOut = {
+                                session = ClientSession.Guest
+                                splashViewModel.signOut()
+                                navController.navigate(ClientRoute.Home) {
+                                    popUpTo(ClientRoute.Home) { inclusive = true }
+                                    launchSingleTop = true
+                                }
+                            },
+                            onReorder = { orderId ->
+                                navController.navigate(ClientRoute.orderDetail(orderId))
+                            },
+                            onViewAllOrders = { navController.navigate(ClientRoute.Orders) },
+                            onViewAllAddresses = { navController.navigate(ClientRoute.Address) },
+                        )
+                    }
+                }
             } else {
                 // The guard is UX only: profile and address writes stay
                 // protected by the users/address RLS policies.
