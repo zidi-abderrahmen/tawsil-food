@@ -1,5 +1,6 @@
 package com.ia.tawsilfood.ui.orders
 
+import android.annotation.SuppressLint
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ia.tawsilfood.auth.OrderCancellationException
@@ -8,27 +9,66 @@ import com.ia.tawsilfood.auth.OrderDetail
 import com.ia.tawsilfood.auth.OrderRealtimeEvent
 import com.ia.tawsilfood.auth.OrderRealtimeRepository
 import com.ia.tawsilfood.auth.OrderRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val POLL_INTERVAL_MS = 15_000L
 
+private const val LOAD_ERROR = "Impossible de charger cette commande. Réessayez."
+private const val CONFIG_ERROR = "La configuration Supabase est manquante."
+private const val CANCEL_ERROR = "La commande n’a pas pu être annulée. Réessayez."
+
+/** What the screen body shows. Replaces the old isLoading / notFound / errorMessage flags. */
+sealed interface OrderLoadState {
+    object Loading : OrderLoadState
+    object NotFound : OrderLoadState
+    data class Error(val message: String) : OrderLoadState
+
+    /** [journey] is derived from [order] once, here, so the UI only renders. */
+    data class Loaded(
+        val order: OrderDetail,
+        val journey: OrderJourney,
+    ) : OrderLoadState
+}
+
+/** Cancellation flow as a single state machine instead of three booleans/strings. */
+sealed interface CancellationState {
+    object Idle : CancellationState
+    object Confirming : CancellationState
+    object InProgress : CancellationState
+    data class Failed(val message: String) : CancellationState
+}
+
 data class OrderDetailUiState(
-    val isLoading: Boolean = true,
-    val order: OrderDetail? = null,
-    val notFound: Boolean = false,
-    val errorMessage: String? = null,
-    val isCancelling: Boolean = false,
-    val showCancelDialog: Boolean = false,
-    val cancellationError: String? = null,
+    val content: OrderLoadState = OrderLoadState.Loading,
+    val cancellation: CancellationState = CancellationState.Idle,
+    /** True when a refresh failed but an older order is still displayed. */
+    val connectionIssue: Boolean = false,
 ) {
+    val order: OrderDetail?
+        get() = (content as? OrderLoadState.Loaded)?.order
+
     /** Cancellation is only offered while the database still reports CREATED. */
     val canCancel: Boolean
-        get() = order?.status == "CREATED" && !isCancelling
+        get() {
+            val loaded = content as? OrderLoadState.Loaded ?: return false
+            return loaded.journey.action == OrderAction.Cancel &&
+                    cancellation !is CancellationState.InProgress
+        }
+
+    val isCancelling: Boolean
+        get() = cancellation is CancellationState.InProgress
+
+    val showCancelDialog: Boolean
+        get() = cancellation is CancellationState.Confirming ||
+                cancellation is CancellationState.InProgress
 }
 
 /**
@@ -51,110 +91,159 @@ class OrderDetailViewModel(
     private var pollJob: Job? = null
     private var realtimeJob: Job? = null
     private var realtimeConnected = false
+    private var refetchRequested = false
 
     /** Loads [orderId] once; safe to call again on recomposition. */
     fun load(orderId: String) {
         if (this.orderId != orderId) {
             this.orderId = orderId
+            loadJob?.cancel()
+            pollJob?.cancel()
+            pollJob = null
+            _uiState.value = OrderDetailUiState()
             startRealtime(orderId)
         }
         fetch()
     }
 
-    /** Reloads the current order, e.g. when the screen resumes. */
+    /** Reloads the current order, e.g. when the screen resumes or on retry. */
     fun reload() {
         fetch()
     }
 
     fun requestCancel() {
-        val order = _uiState.value.order ?: return
-        if (order.status != "CREATED" || _uiState.value.isCancelling) return
-        _uiState.value = _uiState.value.copy(
-            showCancelDialog = true,
-            cancellationError = null,
-        )
+        if (!_uiState.value.canCancel) return
+        _uiState.update { it.copy(cancellation = CancellationState.Confirming) }
     }
 
     fun dismissCancelDialog() {
         if (_uiState.value.isCancelling) return
-        _uiState.value = _uiState.value.copy(showCancelDialog = false)
+        _uiState.update { it.copy(cancellation = CancellationState.Idle) }
+    }
+
+    fun dismissCancellationError() {
+        _uiState.update {
+            if (it.cancellation is CancellationState.Failed) {
+                it.copy(cancellation = CancellationState.Idle)
+            } else {
+                it
+            }
+        }
     }
 
     fun confirmCancel() {
         val order = _uiState.value.order ?: return
-        if (order.status != "CREATED" || _uiState.value.isCancelling) return
+        if (!_uiState.value.canCancel) return
 
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isCancelling = true,
-                cancellationError = null,
-            )
+            _uiState.update { it.copy(cancellation = CancellationState.InProgress) }
             try {
                 val cancelled = repository.cancelOrder(order.id)
-                _uiState.value = _uiState.value.copy(
-                    isCancelling = false,
-                    showCancelDialog = false,
-                    order = _uiState.value.order?.copy(status = cancelled.status),
-                )
-                fetch()
+                _uiState.update { state ->
+                    val current = (state.content as? OrderLoadState.Loaded)?.order
+                    state.copy(
+                        content = if (current != null) {
+                            loaded(current.copy(status = cancelled.status))
+                        } else {
+                            state.content
+                        },
+                        cancellation = CancellationState.Idle,
+                    )
+                }
+                fetch(queueIfBusy = true)
             } catch (error: OrderCancellationException) {
-                _uiState.value = _uiState.value.copy(
-                    isCancelling = false,
-                    showCancelDialog = false,
-                    cancellationError = cancellationMessage(error.failure),
-                )
+                _uiState.update {
+                    it.copy(
+                        cancellation = CancellationState.Failed(
+                            cancellationMessage(error.failure),
+                        ),
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
             } catch (_: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    isCancelling = false,
-                    showCancelDialog = false,
-                    cancellationError =
-                        "La commande n’a pas pu être annulée. Réessayez.",
-                )
+                _uiState.update {
+                    it.copy(cancellation = CancellationState.Failed(CANCEL_ERROR))
+                }
             }
         }
     }
 
-    private fun fetch() {
+    /**
+     * Fetches the order. A plain call is dropped while a fetch is running;
+     * [queueIfBusy] (Realtime events, post-cancel) instead schedules one more
+     * fetch right after, so no change is ever missed.
+     */
+    private fun fetch(queueIfBusy: Boolean = false) {
         val id = orderId ?: return
-        if (loadJob?.isActive == true) return
+        if (loadJob?.isActive == true) {
+            if (queueIfBusy) refetchRequested = true
+            return
+        }
 
         loadJob = viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                notFound = false,
-                errorMessage = null,
-            )
-            _uiState.value = try {
-                if (!repository.isConfigured) {
-                    _uiState.value.copy(
-                        isLoading = false,
-                        errorMessage = "La configuration Supabase est manquante.",
-                    )
-                } else {
-                    val detail = repository.getDetail(id)
-                    if (detail == null) {
-                        _uiState.value.copy(
-                            isLoading = false,
-                            order = null,
-                            notFound = true,
-                        )
-                    } else {
-                        _uiState.value.copy(
-                            isLoading = false,
-                            order = detail,
-                            notFound = false,
-                        )
-                    }
-                }
-            } catch (_: Exception) {
-                _uiState.value.copy(
-                    isLoading = false,
-                    errorMessage = "Impossible de charger cette commande. Réessayez.",
-                )
-            }
+            do {
+                refetchRequested = false
+                refresh(id)
+            } while (refetchRequested)
 
             syncPolling(_uiState.value.order?.status)
         }
+    }
+
+    private suspend fun refresh(id: String) {
+        // Keep showing the current order during silent refreshes; only a blank or
+        // failed screen goes back to Loading.
+        _uiState.update {
+            if (it.content is OrderLoadState.Loaded) it
+            else it.copy(content = OrderLoadState.Loading)
+        }
+
+        if (!repository.isConfigured) {
+            _uiState.update {
+                if (it.content is OrderLoadState.Loaded) it
+                else it.copy(content = OrderLoadState.Error(CONFIG_ERROR))
+            }
+            return
+        }
+
+        val result = attempt { repository.getDetail(id) }
+        result
+            .onSuccess { detail ->
+                if (detail == null) {
+                    _uiState.update {
+                        it.copy(content = OrderLoadState.NotFound, connectionIssue = false)
+                    }
+                } else {
+                    applyDetail(detail)
+                }
+            }
+            .onFailure {
+                _uiState.update {
+                    if (it.content is OrderLoadState.Loaded) {
+                        it.copy(connectionIssue = true)
+                    } else {
+                        it.copy(content = OrderLoadState.Error(LOAD_ERROR))
+                    }
+                }
+            }
+    }
+
+    private fun applyDetail(detail: OrderDetail) {
+        _uiState.update {
+            it.copy(content = loaded(detail), connectionIssue = false)
+        }
+    }
+
+    private fun loaded(order: OrderDetail): OrderLoadState.Loaded =
+        OrderLoadState.Loaded(order = order, journey = buildOrderJourney(order))
+
+    private suspend fun <T> attempt(block: suspend () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        Result.failure(error)
     }
 
     /**
@@ -174,7 +263,7 @@ class OrderDetailViewModel(
                         pollJob = null
                     }
 
-                    OrderRealtimeEvent.Changed -> fetch()
+                    OrderRealtimeEvent.Changed -> fetch(queueIfBusy = true)
 
                     is OrderRealtimeEvent.Failed -> {
                         realtimeConnected = false
@@ -193,7 +282,7 @@ class OrderDetailViewModel(
      */
     private fun syncPolling(status: String?) {
         val active = !realtimeConnected &&
-            (status == "ASSIGNED" || status == "PICKED_UP")
+                (status == "ASSIGNED" || status == "PICKED_UP")
         if (!active) {
             pollJob?.cancel()
             pollJob = null
@@ -203,23 +292,16 @@ class OrderDetailViewModel(
 
         pollJob = viewModelScope.launch {
             while (true) {
-                delay(POLL_INTERVAL_MS)
+                delay(POLL_INTERVAL_MS.milliseconds)
                 val id = orderId ?: break
-                val detail = try {
-                    repository.getDetail(id)
-                } catch (_: Exception) {
-                    null
-                } ?: continue
-                _uiState.value = _uiState.value.copy(
-                    order = detail,
-                    notFound = false,
-                    errorMessage = null,
-                )
+                val detail = attempt { repository.getDetail(id) }.getOrNull() ?: continue
+                applyDetail(detail)
                 if (detail.status != "ASSIGNED" && detail.status != "PICKED_UP") break
             }
         }
     }
 
+    @SuppressLint("EmptySuperCall")
     override fun onCleared() {
         realtimeJob?.cancel()
         pollJob?.cancel()
@@ -241,9 +323,9 @@ class OrderDetailViewModel(
                         "Elle ne peut plus être annulée."
 
             OrderCancellationFailure.NOT_CONFIGURED ->
-                "La configuration Supabase est manquante."
+                CONFIG_ERROR
 
             OrderCancellationFailure.UNKNOWN ->
-                "La commande n’a pas pu être annulée. Réessayez."
+                CANCEL_ERROR
         }
 }
