@@ -22,7 +22,9 @@ Conceived as a Projet de Fin d'Études (PFE) Minimum Viable Product (MVP) at the
 [![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-63B567?style=for-the-badge&logo=openstreetmap&logoColor=white)](https://www.openstreetmap.org/)
 [![Firebase Cloud Messaging](https://img.shields.io/badge/FCM-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com/products/cloud-messaging/)
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com/)
-[![MVP](https://img.shields.io/badge/Status-MVP-blue?style=for-the-badge)](docs/source/DEVELOPMENT_ROADMAP.md)
+[![Status: MVP](https://img.shields.io/badge/Status-MVP-blue?style=for-the-badge)](docs/source/DEVELOPMENT_ROADMAP.md)
+[![Language: French](https://img.shields.io/badge/UI-French-purple?style=for-the-badge)](#tech-stack)
+[![Currency: DT](https://img.shields.io/badge/Currency-DT-orange?style=for-the-badge)](#tech-stack)
 
 ---
 
@@ -95,7 +97,7 @@ TawsilFood is a food delivery marketplace MVP that lets customers browse restaur
 - Cash On Delivery only — no online payment or banking data.
 - Real-time order updates via Supabase Realtime.
 - Push notifications via Firebase Cloud Messaging.
-- Map-based address selection and live courier tracking (MapLibre + OpenStreetMap).
+- Map-based address selection and live courier tracking (MapLibre + OpenStreetMap/OpenFreeMap).
 - Row Level Security (RLS) on all seven database tables; business rules enforced server-side.
 
 ---
