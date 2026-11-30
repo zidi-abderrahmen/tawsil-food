@@ -21,6 +21,7 @@ class TawsilFoodMessagingService : FirebaseMessagingService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    @Deprecated("Deprecated in Java")
     override fun onNewToken(token: String) {
         scope.launch {
             // Re-registers the fresh token for the signed-in client. Restoring

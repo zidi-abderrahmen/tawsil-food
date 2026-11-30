@@ -11,7 +11,10 @@ import kotlinx.coroutines.launch
 
 sealed interface MyDeliveriesUiState {
     data object Loading : MyDeliveriesUiState
-    data class Content(val orders: List<AssignedOrder>) : MyDeliveriesUiState
+    data class Content(
+        val orders: List<AssignedOrder>,
+        val lastUpdatedAt: Long? = null,
+    ) : MyDeliveriesUiState
     data class Error(val message: String) : MyDeliveriesUiState
 }
 
@@ -60,12 +63,15 @@ class MyDeliveriesViewModel(
                 "Le service n’est pas configuré. Vérifiez la configuration Supabase.",
             )
         } else {
-            MyDeliveriesUiState.Content(repository.listAssignedToDelivery())
+            MyDeliveriesUiState.Content(
+                orders = repository.listAssignedToDelivery(),
+                lastUpdatedAt = System.currentTimeMillis(),
+            )
         }
-    } catch (error: Exception) {
+    } catch (_: Exception) {
         MyDeliveriesUiState.Error(
             "Impossible de charger vos livraisons. " +
-                    "Vérifiez votre connexion puis réessayez.",
+                "Vérifiez votre connexion puis réessayez.",
         )
     }
 }

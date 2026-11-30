@@ -20,7 +20,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,7 +35,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.LocationOn
@@ -128,6 +126,13 @@ private fun statusVisual(status: String): StatusVisual = when (status) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         icon = Icons.Default.LocalShipping,
     )
+}
+
+private fun statusIndex(status: String): Int = when (status) {
+    "ASSIGNED" -> 0
+    "PICKED_UP" -> 1
+    "DELIVERED" -> 2
+    else -> 0
 }
 
 // ---------------------------------------------------------------------------
@@ -282,7 +287,7 @@ fun ActiveDeliveryScreen(
 }
 
 // ---------------------------------------------------------------------------
-// Content
+// Content — mission control
 // ---------------------------------------------------------------------------
 
 @Composable
@@ -300,127 +305,305 @@ private fun ActiveDeliveryContent(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Restaurant header
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RestaurantAvatar(name = detail.restaurantName)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = detail.restaurantName ?: "Restaurant indisponible",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "Livraison #${detail.id.take(8)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        MissionStepper(status = detail.status)
 
-        // Map — primary content, rounded & elevated
+        HeroActionCard(
+            detail = detail,
+            onNavigate = {
+                detail.address?.let { address ->
+                    if (address.latitude != null && address.longitude != null) {
+                        openInMaps(
+                            context = context,
+                            latitude = address.latitude!!,
+                            longitude = address.longitude!!,
+                            label = address.label,
+                        )
+                    }
+                }
+            },
+        )
+
         DeliveryMap(
             address = detail.address,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(180.dp)
                 .clip(RoundedCornerShape(16.dp)),
         )
 
-        // Address card
-        detail.address?.let { address ->
-            SectionCard(
-                icon = Icons.Default.LocationOn,
-                title = "Adresse de livraison",
-            ) {
-                Text(
-                    text = listOfNotNull(address.label, address.adresse)
-                        .joinToString(" — "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                if (address.latitude != null && address.longitude != null) {
-                    TextButton(
-                        onClick = {
-                            openInMaps(
-                                context = context,
-                                latitude = address.latitude!!,
-                                longitude = address.longitude!!,
-                                label = address.label,
-                            )
-                        },
-                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-                    ) {
-                        Text("Ouvrir dans Maps")
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
+        ClientAddressSheet(
+            detail = detail,
+            onNavigate = {
+                detail.address?.let { address ->
+                    if (address.latitude != null && address.longitude != null) {
+                        openInMaps(
+                            context = context,
+                            latitude = address.latitude!!,
+                            longitude = address.longitude!!,
+                            label = address.label,
                         )
                     }
                 }
-            }
-        }
+            },
+            onCall = { phone -> callNumber(context, phone) },
+        )
 
-        // Client card
-        detail.client?.let { client ->
-            val fullName = listOf(client.prenom, client.nom)
-                .filter(String::isNotBlank)
-                .joinToString(" ")
-            SectionCard(
-                icon = null,
-                title = "Client",
-                trailing = {
-                    client.telephone?.takeIf { it.isNotBlank() }?.let { phone ->
-                        IconButton(
-                            onClick = { callNumber(context, phone) },
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Phone,
-                                contentDescription = "Appeler le client",
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
-                    }
-                },
-            ) {
-                Text(
-                    text = fullName.ifBlank { "Client inconnu" },
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                client.telephone?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-        }
-
-        // Location permission banner
         if (!hasLocationPermission) {
             LocationPermissionBanner(onRequestLocation = onRequestLocation)
         }
 
-        // Delivered success state
         if (detail.status == "DELIVERED") {
             DeliveredSuccessCard()
         }
 
         Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun MissionStepper(status: String) {
+    val steps = listOf("Assignée", "En livraison", "Livrée")
+    val currentIndex = statusIndex(status)
+    val accent = statusVisual(status).color
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            steps.forEachIndexed { index, label ->
+                val done = index < currentIndex
+                val active = index == currentIndex
+                val color = when {
+                    done || active -> accent
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(if (done || active) color else color.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (done) {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.surface,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        } else {
+                            Text(
+                                text = (index + 1).toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (active) MaterialTheme.colorScheme.surface else color,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                        color = if (done || active) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroActionCard(
+    detail: ActiveDeliveryDetail,
+    onNavigate: () -> Unit,
+) {
+    val visual = statusVisual(detail.status)
+    val (headline, instruction) = when (detail.status) {
+        "ASSIGNED" -> "À récupérer" to "Rendez-vous au restaurant puis confirmez la prise en charge."
+        "PICKED_UP" -> "En route" to "Livrez au client puis confirmez la livraison."
+        "DELIVERED" -> "Terminée" to "Cette livraison a été effectuée."
+        else -> visual.label to "Suivez les étapes de la livraison."
+    }
+    val hasCoords = detail.address?.latitude != null && detail.address?.longitude != null
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = visual.color.copy(alpha = 0.10f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RestaurantAvatar(name = detail.restaurantName)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = headline,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = detail.restaurantName ?: "Restaurant indisponible",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = "Total",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "%.2f DA".format(detail.totalPrice),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = visual.color,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = instruction,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (hasCoords) {
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = onNavigate,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.LocationOn,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Itinéraire", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClientAddressSheet(
+    detail: ActiveDeliveryDetail,
+    onNavigate: () -> Unit,
+    onCall: (String) -> Unit,
+) {
+    val address = detail.address
+    val client = detail.client
+    val fullName = client
+        ?.let { listOf(it.prenom, it.nom).filter(String::isNotBlank).joinToString(" ") }
+        ?.ifBlank { null }
+    val phone = client?.telephone?.takeIf { it.isNotBlank() }
+    val hasCoords = address?.latitude != null && address.longitude != null
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Client & adresse",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = fullName ?: "Client inconnu",
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            if (phone != null) {
+                Text(
+                    text = phone,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            address?.let {
+                Text(
+                    text = listOfNotNull(it.label, it.adresse).joinToString(" — "),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (hasCoords) {
+                    Button(
+                        onClick = onNavigate,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Itinéraire")
+                    }
+                }
+                if (phone != null) {
+                    Button(
+                        onClick = { onCall(phone) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Phone,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text("Appeler")
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -452,46 +635,6 @@ private fun StatusChip(status: String) {
                 fontWeight = FontWeight.Medium,
                 color = visual.color,
             )
-        }
-    }
-}
-
-@Composable
-private fun SectionCard(
-    icon: ImageVector?,
-    title: String,
-    trailing: (@Composable () -> Unit)? = null,
-    content: @Composable () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                )
-                trailing?.invoke()
-            }
-            Spacer(Modifier.height(8.dp))
-            content()
         }
     }
 }
@@ -704,22 +847,38 @@ private fun LoadingSkeleton() {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Map skeleton
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                repeat(3) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)),
+                    )
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(150.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(
-                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha * 0.5f),
-                ),
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha * 0.5f)),
         )
         repeat(2) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     SkeletonBar(widthFraction = 0.4f, height = 14, alpha = alpha)
