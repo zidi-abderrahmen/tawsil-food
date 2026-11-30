@@ -169,19 +169,16 @@ TawsilFood is a food delivery marketplace MVP that lets customers browse restaur
 
 ## Client Application
 
-![Client Home](./docs/screenshots/client-home.jpg)
-
-![Restaurant Details](./docs/screenshots/client-restaurant-details.jpg)
-
-![Multi-restaurant Cart](./docs/screenshots/client-cart.jpg)
-
-![Order Tracking](./docs/screenshots/client-order-tracking.jpg)
+| | | |
+|:---:|:---:|:---:|
+| ![Client Home](./docs/screenshots/client-home.jpg) | ![Restaurant Details](./docs/screenshots/client-restaurant-details.jpg) | ![Multi-restaurant Cart](./docs/screenshots/client-cart.jpg) |
+| ![Order Tracking](./docs/screenshots/client-order-tracking.jpg) | | |
 
 ## Delivery Application
 
-![Available Deliveries](./docs/screenshots/driver-available-orders.jpg)
-
-![Delivery Tracking](./docs/screenshots/driver-active-delivery.jpg)
+| | |
+|:---:|:---:|
+| ![Available Deliveries](./docs/screenshots/driver-available-orders.jpg) | ![Delivery Tracking](./docs/screenshots/driver-active-delivery.jpg) |
 
 ## Restaurant Dashboard
 
