@@ -170,6 +170,8 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
   `(idempotency_key, restaurant_id)` and the `create_orders` replay query qualified, so a
   two-restaurant checkout now succeeds (was `23505`/`42702`). Verified via REST on local and
   remote. See ADR-028.
+- **Full demo rehearsal passed (2026-11-30):** the owner ran all 14 jury demo steps end to end
+  with no blocking errors. The preparation track's rehearsal item is complete.
 - **Demo dataset seeded (2026-11-30):** `apps/web/scripts/seed-demo.mjs` (idempotent,
   service-role) wiped the old messy data and installed a production-grade set on local and
   remote: 1 ADMIN, 4 owners, 5 clients, 2 ACTIVE + 1 PENDING driver, 4 restaurants with 30
