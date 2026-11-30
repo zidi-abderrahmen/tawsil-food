@@ -161,7 +161,20 @@ For detailed versions and implementation structure, consult `ARCHITECTURE.md`.
 - **Shared splash (2026-11-22):** Implemented a shared `TawsilSplashScreen` in `:core:auth`
   (brand logo + app version) and migrated both apps to it. Both apps build successfully.
   **Owner report; not independently reproduced by an AI session.**
-- **Next milestone:** Project completion / final integration review."
+- **Next milestone:** Project completion / final integration review.
+- **Remote migrations confirmed (2026-11-30):** `supabase migration list --remote` shows all
+  migrations applied remotely, including the two idempotency migrations
+  `20261128120000`/`20261128130000` and the multi-restaurant idempotency fix
+  `20261130120000`/`20261130130000` (34 total).
+- **Multi-restaurant checkout fix (2026-11-30):** the idempotency unique index was widened to
+  `(idempotency_key, restaurant_id)` and the `create_orders` replay query qualified, so a
+  two-restaurant checkout now succeeds (was `23505`/`42702`). Verified via REST on local and
+  remote. See ADR-028.
+- **Demo dataset seeded (2026-11-30):** `apps/web/scripts/seed-demo.mjs` (idempotent,
+  service-role) wiped the old messy data and installed a production-grade set on local and
+  remote: 1 ADMIN, 4 owners, 5 clients, 2 ACTIVE + 1 PENDING driver, 4 restaurants with 30
+  menu items, 6 addresses, 12 consistent historical orders. All accounts password
+  `Demo@12345`; login verified (HTTP 200) on local and remote. No live-state orders seeded."
 
 The cumulative percentage must not be interpreted as the completion percentage of Day 7
 or as proof that individual features passed testing.
@@ -170,20 +183,18 @@ Consult `docs/source/DEVELOPMENT_ROADMAP.md` for the complete milestone scope.
 
 ## 5. Current Git Situation
 
-- **Branch:** `main`, tracking `origin/main`, at the Day 10 merge (PR #44, `1622641`).
-- **Uncommitted work (2026-11-22):** the shared splash refactor in `CURRENT_TASK.md` §9.20 —
-  new `core/auth/.../SharedSplashScreen.kt` and `core/auth/.../res/drawable/brand_logo.xml`,
-  rewritten `SplashScreen.kt` and `DeliverySplashScreen.kt`, renamed
-  `app-delivery/.../res/drawable/delivery_brand_logo.xml`, and removed the duplicate
-  Client `brand_logo.xml` plus the unreferenced `logo.xml` files. The AI session did not
-  commit, stage, or push.
-- **Uncommitted work (2026-11-28):** post-Day-10 hardening — dark-theme heading fix in
-  `HomeScreen.kt`; idempotency key for `create_orders` (two new migrations,
-  `OrderRepository`, `CheckoutViewModel`, `rpc-contracts.md`); resend-confirmation-email UI
-  (`SupabaseAuthRepository.resendConfirmation`, `AuthFlow`, `RegistrationFlow`); restaurant
-  logo rendering on Home catalogue cards (`HomeScreen.kt` replaces initial-letter avatars
-  with Coil `AsyncImage` loading `logo_url`, with initial-letter fallback). The AI session
-  did not commit, stage, or push.
+- **Branch:** `main`, tracking `origin/main`, clean working tree (only the untracked
+  `.kilo/` planning directory remains), at the Day 10 + post-Day-10 hardening merge
+  (PR #52, `6557e54`).
+- **Post-Day-10 hardening (2026-11-28) — now merged:** the dark-theme heading fix in
+  `HomeScreen.kt`; the idempotency key for `create_orders` (migrations
+  `20261128120000_add_idempotency_key_to_orders.sql` and
+  `20261128130000_add_idempotency_to_create_orders.sql`, plus `OrderRepository`,
+  `CheckoutViewModel`, `rpc-contracts.md`) merged through PR #49 (`9f7f7a8`); the
+  resend-confirmation-email UI and restaurant logo rendering on Home catalogue cards
+  merged through PR #51/#52 (`4c9213f`, `60107d7`). These are no longer uncommitted.
+- **Shared splash (2026-11-22):** the shared `TawsilSplashScreen` refactor is on `main`
+  (splash experience finalized in PR #52, `60107d7`).
 - **C-12 + C-13:** Merged into `main` through PR #31.
 - **C-11:** Merged into `main` through PR #30 (`5cf7261`).
 - **C-10:** Merged into `main` through PR #29 (`b660d0b`).
@@ -318,32 +329,19 @@ Status: reconciled on 17 November 2026. A first controlled session loaded only t
 
 ### Current AI mission
 
-C-08, C-09, and C-10 are complete and merged. C-09 checkout is owner-verified end-to-end
-on a physical Android device (2026-11-19), including a remote `create_orders` migration
-pushed by the owner. C-10 `Mes commandes` is owner-verified on device as a read-only
-history through the existing `orders` RLS policy.
+The MVP is feature-complete and feature-frozen. All 35 screens (A-01..A-07, R-01..R-06,
+C-01..C-13, L-01..L-09) are implemented in source and owner device-verified; the roadmap
+records Day 10 (94%) complete and Day 11–12 as freeze/rehearsal/closure only. The working
+tree is clean and merged to `main` (through PR #52). Post-Day-10 hardening (dark-theme
+headings, `create_orders` idempotency key, resend-confirmation-email UI, restaurant logos)
+is merged.
 
-C-11 order tracking (`Suivi d'une commande`), Day 7 scope, is implemented in source and
-build-verified: status progression, item/total detail, rejection reason, delivery
-address, and cancellation while `CREATED` through the new `cancel_order` RPC. The RPC was
-verified against local Postgres in a rolled-back transaction, and the project owner
-reported the flow working on a physical Android phone. **Owner report; not independently
-reproduced.** The remote migration application was not explicitly confirmed, and the
-owner did not itemize the rejection/guest/deactivated-restaurant branches. The
-map/Realtime/driver-position completion is Day 8. Verification status and acceptance
-criteria are in `docs/ai/CURRENT_TASK.md` §3 and §9.6.
-
-C-12 profile and C-13 saved addresses are merged and owner device-verified. Day 7 client
-order flow is complete. L-01 (Delivery start screen) is implemented in source, build-verified,
-and owner device-verified on 2026-11-20. The active milestone is Day 8: Android Delivery
-application (`app-delivery`), continuing with L-02 Connexion. Only the roadmap checklist
-ticks remain carry-over owner actions. Details are in `docs/ai/CURRENT_TASK.md`.
-
-Post-Day-10 hardening (2026-11-28): dark-theme headings verified by user on dark mode;
-idempotency key for `create_orders` implemented in source and build-verified (remote migration
-pending); resend-confirmation-email UI implemented in source and build-verified (CLIENT-only
-gating; device verification pending). No new active task assigned. Remaining carry-over:
-roadmap checklist ticks (project-owner action) and unit-test classpath diagnosis.
+Per the project assessment report (`.kilo/plans/1796061908400-project-assessment-report.md`),
+the active track is **preparation, not new development**: (1) owner confirms remote Supabase
+migration state (including the two idempotency migrations); (2) owner prepares the demo
+dataset and runs one full jury rehearsal; (3) documentation accuracy (this refresh). No new
+features, UI redesign, `AdminArea.tsx` refactor, or `:core:auth` split until after the
+defence. Remaining non-blocking debt: `:app:testDebugUnitTest` classpath failure (pre-existing).
 
 Do not implement features from a remembered or assumed task. Always take the active task from `CURRENT_TASK.md` and confirm it is still current.
 
