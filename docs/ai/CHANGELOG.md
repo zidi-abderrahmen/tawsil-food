@@ -760,6 +760,18 @@ This file records significant development changes and AI session handoffs.
 - **Verification:** `:app:assembleDebug` and `:app-delivery:assembleDebug` succeeded.
 - **Remaining:** Roadmap checklist ticks and unit-test runtime repair.
 
+## 2026-11-30 — Full 14-step jury demo rehearsal passed
+
+- **Status:** Owner-verified end to end (all 14 steps) with no blocking errors, after the
+  multi-restaurant checkout fix (ADR-028) and the production-grade dataset seed.
+- **Scope validated:** admin dashboard, guest catalogue, client multi-restaurant cart →
+  address → confirm (2 `CREATED` orders), DB amounts, Restaurant A accept / Restaurant B
+  reject with reason, client status + cancel gating, PENDING vs ACTIVE driver, atomic
+  assignment + concurrency "commande déjà prise", PICKED_UP → GPS sharing → DELIVERED, and
+  admin final reflection.
+- **Remaining (non-blocking):** optional restaurant/dish images; `:app:testDebugUnitTest`
+  classpath diagnosis (pre-existing). No code changes required by the rehearsal.
+
 ## 2026-11-30 — Fix: multi-restaurant checkout blocked by idempotency index
 
 - **Status:** Fixed; migrations applied to local and remote; verified via REST on both.
