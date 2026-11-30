@@ -12,7 +12,8 @@ Active preparation items (see the report's handoff):
 1. **Owner:** confirm remote Supabase migration state, including the two idempotency
    migrations `20261128120000`/`20261128130000`; apply if missing.
 2. **Owner:** prepare the demo dataset (2 restaurants + menus, 2 owners, admin, 1 ACTIVE +
-   1 PENDING driver) and run the 14-step demo scenario end-to-end once.
+   1 PENDING driver) and run the 14-step demo scenario end-to-end once. **DONE 2026-11-30** —
+   production-grade dataset seeded (local + remote) and all 14 steps owner-verified passing.
 3. **Docs (done 2026-11-30):** tick C-01/C-06/C-07 (already `[x]`), refresh
    `PROJECT_STATE.md` to the merged state, add a `CHANGELOG.md` entry.
 4. **Optional, only if time remains:** diagnose `:app:testDebugUnitTest` classpath failure.
