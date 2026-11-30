@@ -627,3 +627,13 @@ Use this format:
 - **Consequences:** No backend, migration, RLS, or schema change. `signUpWith` is idempotent for re-sending. Device verification remains an owner action.
 - **Evidence:** `core/auth/.../SupabaseAuthRepository.kt`, `core/auth/.../AuthFlow.kt`.
 
+### ADR-028 — Idempotency index is composite (key + restaurant) to allow multi-restaurant checkout
+
+- **Status:** Confirmed — fix applied to local and remote (2026-11-30); multi-restaurant checkout and replay verified via REST on both.
+- **Date:** 2026-11-30
+- **Context:** ADR-026's partial unique index on `orders.idempotency_key` alone blocked multi-restaurant checkout. `create_orders` inserts one order per restaurant sharing the single per-checkout key, so the second restaurant's insert raised `23505` and rolled back the whole transaction. Single-restaurant carts worked, which masked the defect. The replay branch also raised `42702` (ambiguous `restaurant_id`) because its `RETURN QUERY` selected columns unqualified.
+- **Decision:** Widen the unique index to `(idempotency_key, restaurant_id)` (still partial `WHERE idempotency_key IS NOT NULL`) and qualify the replay `RETURN QUERY` columns with a table alias. Idempotency is preserved: a retry with the same key returns the existing orders (one per restaurant) without creating duplicates.
+- **Rationale:** One key per checkout attempt must map to N orders (one per restaurant); uniqueness belongs at the (key, restaurant) grain. No security boundary changes (`SECURITY DEFINER`, `search_path = ''`, `EXECUTE` to `authenticated` only).
+- **Consequences:** Two new migrations (`20261130120000`, `20261130130000`) applied locally and remotely. Historical seeded orders have `idempotency_key = NULL` and are unaffected. No automated test (pre-existing `:app:testDebugUnitTest` classpath failure); verified by direct REST calls on local and remote.
+- **Evidence:** `supabase/migrations/20261130120000_fix_idempotency_index_multi_restaurant.sql`, `supabase/migrations/20261130130000_fix_create_orders_idempotency_replay.sql`.
+

@@ -2,7 +2,29 @@
 
 ## 1. Current Task
 
-**Task: Day 10 — FCM push notifications and four-application integration.**
+**Task: Presentation preparation track (feature-freeze; no new development).**
+
+Source: `.kilo/plans/1796061908400-project-assessment-report.md` (project assessment report,
+2026-11-30). The MVP is feature-complete and feature-frozen; all 35 screens are implemented
+and owner device-verified, and the tree is clean and merged to `main` (through PR #52).
+
+Active preparation items (see the report's handoff):
+1. **Owner:** confirm remote Supabase migration state, including the two idempotency
+   migrations `20261128120000`/`20261128130000`; apply if missing.
+2. **Owner:** prepare the demo dataset (2 restaurants + menus, 2 owners, admin, 1 ACTIVE +
+   1 PENDING driver) and run the 14-step demo scenario end-to-end once.
+3. **Docs (done 2026-11-30):** tick C-01/C-06/C-07 (already `[x]`), refresh
+   `PROJECT_STATE.md` to the merged state, add a `CHANGELOG.md` entry.
+4. **Optional, only if time remains:** diagnose `:app:testDebugUnitTest` classpath failure.
+   Do not change product code.
+5. **Out of scope until after the defence:** new features, UI redesign, `AdminArea.tsx`
+   refactor, `:core:auth` split.
+
+The historical Day 10 task and per-screen completion records below are retained for context.
+
+---
+
+**Task (historical): Day 10 — FCM push notifications and four-application integration.**
 
 Source:
 - `docs/source/DEVELOPMENT_ROADMAP.md`, Day 10: FCM token registration, status-change push
