@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,7 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Warning
@@ -47,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -110,6 +110,7 @@ fun DeliveryOrderDetailScreen(
     val state by viewModel.uiState.collectAsState()
     val acceptError by viewModel.acceptError.collectAsState()
     val isAccepting by viewModel.isAccepting.collectAsState()
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
 
     LaunchedEffect(orderId) {
         viewModel.load(orderId)
@@ -121,7 +122,7 @@ fun DeliveryOrderDetailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Détail de la commande",
+                        text = "Offre de livraison",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -134,14 +135,6 @@ fun DeliveryOrderDetailScreen(
                         )
                     }
                 },
-                actions = {
-                    IconButton(onClick = { viewModel.load(orderId) }) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Actualiser",
-                        )
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
@@ -149,7 +142,7 @@ fun DeliveryOrderDetailScreen(
         },
         bottomBar = {
             (state as? DeliveryOrderDetailUiState.Content)?.let { content ->
-                BottomAcceptBar(
+                AcceptBar(
                     total = content.order.totalPrice,
                     acceptError = acceptError,
                     isAccepting = isAccepting,
@@ -158,7 +151,9 @@ fun DeliveryOrderDetailScreen(
             }
         },
     ) { padding ->
-        Box(
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -175,7 +170,7 @@ fun DeliveryOrderDetailScreen(
                         icon = Icons.Default.Warning,
                         title = "Commande indisponible",
                         description = "Cette commande n'est plus disponible. " +
-                                "Elle a peut-être déjà été acceptée.",
+                            "Elle a peut-être déjà été acceptée.",
                         actionLabel = "Retour",
                         onAction = onBack,
                         isError = false,
@@ -191,7 +186,7 @@ fun DeliveryOrderDetailScreen(
                     )
 
                     is DeliveryOrderDetailUiState.Content ->
-                        OrderContent(order = current.order)
+                        OfferBriefing(order = current.order)
                 }
             }
         }
@@ -199,11 +194,11 @@ fun DeliveryOrderDetailScreen(
 }
 
 // ---------------------------------------------------------------------------
-// Content
+// Offer briefing
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun OrderContent(order: AvailableOrderDetail) {
+private fun OfferBriefing(order: AvailableOrderDetail) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -211,23 +206,231 @@ private fun OrderContent(order: AvailableOrderDetail) {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        RestaurantHeader(order = order)
+        OfferHero(order = order)
 
-        SectionCard(icon = Icons.Default.LocationOn, title = "Adresse de livraison") {
-            val addressText = order.address?.let {
-                listOfNotNull(it.label, it.adresse).joinToString(" — ")
-            } ?: "L'adresse sera communiquée après acceptation."
+        JourneyCard(order = order)
+
+        ItemsCard(items = order.items)
+
+        RecapCard(order = order)
+
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun OfferHero(order: AvailableOrderDetail) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.12f),
+                ) {
+                    Text(
+                        text = "À accepter",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "Total à encaisser",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
+
             Text(
-                text = addressText,
+                text = formatAmount(order.totalPrice),
+                style = MaterialTheme.typography.displaySmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+
+            Spacer(Modifier.height(14.dp))
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RestaurantAvatar(name = order.restaurantName)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = order.restaurantName ?: "Restaurant indisponible",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.DateRange,
+                            contentDescription = null,
+                            modifier = Modifier.size(13.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = formatRelativeTime(order.createdAt)
+                                ?: formatOrderDate(order.createdAt),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            modifier = Modifier.size(12.dp),
+                            tint = MaterialTheme.colorScheme.primaryContainer,
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "Prête",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun JourneyCard(order: AvailableOrderDetail) {
+    val clientAddress = order.address?.let {
+        listOfNotNull(it.label, it.adresse).joinToString(" — ")
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.LocalShipping,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Trajet",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            JourneyStop(
+                color = MaterialTheme.colorScheme.primary,
+                title = "Restaurant",
+                detail = order.restaurantName ?: "Restaurant indisponible",
+                isLast = false,
+            )
+            JourneyStop(
+                color = MaterialTheme.colorScheme.tertiary,
+                title = "Client",
+                detail = clientAddress ?: "Adresse communiquée après acceptation.",
+                isLast = true,
+            )
+        }
+    }
+}
+
+@Composable
+private fun JourneyStop(
+    color: Color,
+    title: String,
+    detail: String,
+    isLast: Boolean,
+) {
+    Row {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(14.dp)
+                    .clip(CircleShape)
+                    .background(color),
+            )
+            if (!isLast) {
+                Box(
+                    modifier = Modifier
+                        .width(2.dp)
+                        .height(30.dp)
+                        .background(color.copy(alpha = 0.3f)),
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = color,
+            )
+            Text(
+                text = detail,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            if (!isLast) {
+                Spacer(Modifier.height(8.dp))
+            }
         }
+    }
+}
 
-        SectionCard(icon = Icons.Default.ShoppingCart, title = "Articles") {
-            order.items.forEachIndexed { index, item ->
+@Composable
+private fun ItemsCard(items: List<OrderItemDetail>) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.ShoppingCart,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Articles",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            items.forEachIndexed { index, item ->
                 ItemRow(item = item)
-                if (index < order.items.lastIndex) {
+                if (index < items.lastIndex) {
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 4.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
@@ -235,8 +438,24 @@ private fun OrderContent(order: AvailableOrderDetail) {
                 }
             }
         }
+    }
+}
 
-        SectionCard(icon = null, title = "Récapitulatif") {
+@Composable
+private fun RecapCard(order: AvailableOrderDetail) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "Récapitulatif",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(8.dp))
             AmountRow("Sous-total", order.subtotal)
             AmountRow("Frais de livraison", order.deliveryFee)
             HorizontalDivider(
@@ -244,96 +463,6 @@ private fun OrderContent(order: AvailableOrderDetail) {
                 color = MaterialTheme.colorScheme.outlineVariant,
             )
             AmountRow("Total à encaisser", order.totalPrice, emphasize = true)
-        }
-
-        Spacer(Modifier.height(4.dp))
-    }
-}
-
-@Composable
-private fun RestaurantHeader(order: AvailableOrderDetail) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Row(modifier = Modifier.padding(16.dp)) {
-            RestaurantAvatar(name = order.restaurantName)
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = order.restaurantName ?: "Restaurant indisponible",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.DateRange,
-                        contentDescription = null,
-                        modifier = Modifier.size(14.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = formatOrderDate(order.createdAt),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                formatRelativeTime(order.createdAt)?.let { relative ->
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = relative,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                StatusChip()
-            }
-        }
-    }
-}
-
-@Composable
-private fun SectionCard(
-    icon: ImageVector?,
-    title: String,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            content()
         }
     }
 }
@@ -435,38 +564,12 @@ private fun RestaurantAvatar(name: String?) {
     }
 }
 
-@Composable
-private fun StatusChip() {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.primaryContainer,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Default.CheckCircle,
-                contentDescription = null,
-                modifier = Modifier.size(12.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(
-                text = "Prête pour livraison",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------
-// Bottom action bar
+// Bottom accept bar
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun BottomAcceptBar(
+private fun AcceptBar(
     total: Double,
     acceptError: String?,
     isAccepting: Boolean,
@@ -506,7 +609,7 @@ private fun BottomAcceptBar(
                 Button(
                     onClick = onAccept,
                     enabled = !isAccepting,
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.height(52.dp),
                 ) {
                     if (isAccepting) {
                         CircularProgressIndicator(
@@ -516,7 +619,7 @@ private fun BottomAcceptBar(
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text(if (isAccepting) "Acceptation…" else "Accepter")
+                    Text(if (isAccepting) "Acceptation…" else "Accepter la course")
                 }
             }
         }
@@ -572,38 +675,35 @@ private fun LoadingSkeleton() {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Header skeleton
         Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
-            Row(modifier = Modifier.padding(16.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-                        ),
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    SkeletonBar(widthFraction = 0.6f, height = 18, alpha = alpha)
-                    Spacer(Modifier.height(8.dp))
-                    SkeletonBar(widthFraction = 0.4f, height = 12, alpha = alpha)
-                    Spacer(Modifier.height(12.dp))
-                    SkeletonBar(widthFraction = 0.35f, height = 18, alpha = alpha)
+            Column(modifier = Modifier.padding(18.dp)) {
+                SkeletonBar(widthFraction = 0.3f, height = 12, alpha = alpha)
+                Spacer(Modifier.height(10.dp))
+                SkeletonBar(widthFraction = 0.5f, height = 30, alpha = alpha)
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha)),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        SkeletonBar(widthFraction = 0.6f, height = 16, alpha = alpha)
+                        Spacer(Modifier.height(8.dp))
+                        SkeletonBar(widthFraction = 0.4f, height = 12, alpha = alpha)
+                    }
                 }
             }
         }
-        // Section skeletons
         repeat(3) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     SkeletonBar(widthFraction = 0.4f, height = 14, alpha = alpha)

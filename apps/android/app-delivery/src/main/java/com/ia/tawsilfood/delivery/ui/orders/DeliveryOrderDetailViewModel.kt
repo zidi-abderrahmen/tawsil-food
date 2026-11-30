@@ -32,6 +32,10 @@ class DeliveryOrderDetailViewModel(
     private val _isAccepting = MutableStateFlow(false)
     val isAccepting: StateFlow<Boolean> = _isAccepting.asStateFlow()
 
+    /** True while a swipe-to-refresh is in flight and content is on screen. */
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private var currentOrderId: String? = null
 
     fun load(orderId: String) {
@@ -39,22 +43,46 @@ class DeliveryOrderDetailViewModel(
         _acceptError.value = null
         _uiState.value = DeliveryOrderDetailUiState.Loading
         viewModelScope.launch {
-            _uiState.value = try {
-                if (!repository.isConfigured) {
-                    DeliveryOrderDetailUiState.Error(
-                        "Le service n’est pas configuré. Vérifiez la configuration Supabase.",
-                    )
-                } else {
-                    repository.getAvailableDetail(orderId)?.let {
-                        DeliveryOrderDetailUiState.Content(it)
-                    } ?: DeliveryOrderDetailUiState.NotFound
+            _uiState.value = fetchState(orderId)
+        }
+    }
+
+    /**
+     * Swipe-to-refresh — keeps the current offer on screen while re-fetching so
+     * the pull indicator overlays the content instead of replacing it. Errors
+     * during a refresh are ignored so the driver keeps the last good offer.
+     */
+    fun refresh() {
+        val orderId = currentOrderId ?: return
+        if (_isRefreshing.value) return
+        if (_uiState.value !is DeliveryOrderDetailUiState.Content) return
+        _isRefreshing.value = true
+        viewModelScope.launch {
+            try {
+                val result = fetchState(orderId)
+                if (result is DeliveryOrderDetailUiState.Content) {
+                    _uiState.value = result
                 }
-            } catch (_: Exception) {
-                DeliveryOrderDetailUiState.Error(
-                    "Impossible de charger la commande. Vérifiez votre connexion puis réessayez.",
-                )
+            } finally {
+                _isRefreshing.value = false
             }
         }
+    }
+
+    private suspend fun fetchState(orderId: String): DeliveryOrderDetailUiState = try {
+        if (!repository.isConfigured) {
+            DeliveryOrderDetailUiState.Error(
+                "Le service n’est pas configuré. Vérifiez la configuration Supabase.",
+            )
+        } else {
+            repository.getAvailableDetail(orderId)?.let {
+                DeliveryOrderDetailUiState.Content(it)
+            } ?: DeliveryOrderDetailUiState.NotFound
+        }
+    } catch (_: Exception) {
+        DeliveryOrderDetailUiState.Error(
+            "Impossible de charger la commande. Vérifiez votre connexion puis réessayez.",
+        )
     }
 
     fun accept(onAccepted: () -> Unit) {

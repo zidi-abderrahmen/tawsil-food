@@ -31,8 +31,8 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -71,7 +71,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ia.tawsilfood.auth.UserProfile
-import kotlin.math.absoluteValue
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,10 +99,10 @@ fun DeliveryProfileScreen(
 
     // Dirty tracking — save is only enabled once something actually changed.
     val isDirty = loadedProfile != null && (
-            nom.trim() != loadedProfile.nom.trim() ||
-                    prenom.trim() != loadedProfile.prenom.trim() ||
-                    telephone.trim() != loadedProfile.telephone.orEmpty().trim()
-            )
+        nom.trim() != loadedProfile.nom.trim() ||
+            prenom.trim() != loadedProfile.prenom.trim() ||
+            telephone.trim() != loadedProfile.telephone.orEmpty().trim()
+        )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -111,7 +110,7 @@ fun DeliveryProfileScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Profil",
+                        text = "Espace livreur",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -124,14 +123,6 @@ fun DeliveryProfileScreen(
                         )
                     }
                 },
-                actions = {
-                    IconButton(onClick = { showSignOutDialog = true }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = "Se déconnecter",
-                        )
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
@@ -139,7 +130,7 @@ fun DeliveryProfileScreen(
         },
         bottomBar = {
             (state as? DeliveryProfileUiState.Content)?.let {
-                SaveBottomBar(
+                SaveBar(
                     isDirty = isDirty,
                     isSaving = isSaving,
                     message = message,
@@ -162,12 +153,12 @@ fun DeliveryProfileScreen(
                 when (current) {
                     DeliveryProfileUiState.Loading -> LoadingSkeleton()
 
-                    is DeliveryProfileUiState.Error -> ProfileErrorState(
+                    is DeliveryProfileUiState.Error -> ErrorState(
                         message = current.message,
-                        onRetry = viewModel::load,
+                        onRetry = viewModel::retry,
                     )
 
-                    is DeliveryProfileUiState.Content -> ProfileContent(
+                    is DeliveryProfileUiState.Content -> ConsoleContent(
                         profile = current.profile,
                         nom = nom,
                         prenom = prenom,
@@ -175,6 +166,7 @@ fun DeliveryProfileScreen(
                         onNomChange = { nom = it },
                         onPrenomChange = { prenom = it },
                         onTelephoneChange = { telephone = it },
+                        onSignOut = { showSignOutDialog = true },
                     )
                 }
             }
@@ -217,11 +209,11 @@ fun DeliveryProfileScreen(
 }
 
 // ---------------------------------------------------------------------------
-// Content
+// Console content — status first, identity, session
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun ProfileContent(
+private fun ConsoleContent(
     profile: UserProfile,
     nom: String,
     prenom: String,
@@ -229,6 +221,7 @@ private fun ProfileContent(
     onNomChange: (String) -> Unit,
     onPrenomChange: (String) -> Unit,
     onTelephoneChange: (String) -> Unit,
+    onSignOut: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -237,9 +230,169 @@ private fun ProfileContent(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        ProfileHeader(profile = profile)
+        StatusConsole(profile = profile)
 
-        SectionCard(icon = Icons.Default.Person, title = "Identité") {
+        IdentitySection(
+            prenom = prenom,
+            nom = nom,
+            telephone = telephone,
+            email = profile.email,
+            onPrenomChange = onPrenomChange,
+            onNomChange = onNomChange,
+            onTelephoneChange = onTelephoneChange,
+        )
+
+        SessionRow(onSignOut = onSignOut)
+
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun StatusConsole(profile: UserProfile) {
+    val status = courierStatus(profile.status)
+    val color: Color
+    val icon: ImageVector
+    val label: String
+    val headline: String
+    val detail: String
+    when (status) {
+        CourierStatus.Active -> {
+            color = Color(0xFF2E7D32)
+            icon = Icons.Default.CheckCircle
+            label = "Actif"
+            headline = "Vous êtes opérationnel"
+            detail = "Vous pouvez accepter et réaliser des courses."
+        }
+        CourierStatus.Pending -> {
+            color = Color(0xFFF57C00)
+            icon = Icons.Default.Schedule
+            label = "En attente"
+            headline = "Validation en cours"
+            detail = "Votre compte doit être validé avant de prendre des courses."
+        }
+        CourierStatus.Suspended -> {
+            color = MaterialTheme.colorScheme.error
+            icon = Icons.Default.Warning
+            label = "Suspendu"
+            headline = "Accès désactivé"
+            detail = "Contactez le support pour réactiver votre compte."
+        }
+        CourierStatus.Unknown -> {
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+            icon = Icons.Default.Person
+            label = profile.status
+            headline = "Statut du compte"
+            detail = "Statut actuel : ${profile.status}."
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.10f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(color.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = color,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = headline,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = detail,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = color,
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            val fullName = listOf(profile.prenom, profile.nom)
+                .filter(String::isNotBlank)
+                .joinToString(" ")
+                .ifBlank { "Livreur" }
+            Text(
+                text = fullName,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = profile.email,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun IdentitySection(
+    prenom: String,
+    nom: String,
+    telephone: String,
+    email: String,
+    onPrenomChange: (String) -> Unit,
+    onNomChange: (String) -> Unit,
+    onTelephoneChange: (String) -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "Informations professionnelles",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = prenom,
                 onValueChange = onPrenomChange,
@@ -263,9 +416,7 @@ private fun ProfileContent(
                     imeAction = ImeAction.Next,
                 ),
             )
-        }
-
-        SectionCard(icon = Icons.Default.Phone, title = "Contact") {
+            Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = telephone,
                 onValueChange = onTelephoneChange,
@@ -279,7 +430,7 @@ private fun ProfileContent(
             )
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
-                value = profile.email,
+                value = email,
                 onValueChange = {},
                 label = { Text("E-mail") },
                 readOnly = true,
@@ -301,133 +452,55 @@ private fun ProfileContent(
                 },
             )
         }
-
-        Spacer(Modifier.height(4.dp))
     }
 }
 
 @Composable
-private fun ProfileHeader(profile: UserProfile) {
+private fun SessionRow(onSignOut: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ProfileAvatar(prenom = profile.prenom, nom = profile.nom)
-            Spacer(Modifier.width(14.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                val fullName = listOf(profile.prenom, profile.nom)
-                    .filter(String::isNotBlank)
-                    .joinToString(" ")
-                    .ifBlank { "Livreur" }
                 Text(
-                    text = fullName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = profile.email,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = null,
-                            modifier = Modifier.size(12.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = "Livreur",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileAvatar(prenom: String, nom: String) {
-    val initials = buildString {
-        prenom.trim().firstOrNull()?.let { append(it.uppercaseChar()) }
-        nom.trim().firstOrNull()?.let { append(it.uppercaseChar()) }
-    }.ifBlank { "?" }
-    val palette = listOf(
-        Color(0xFFE57373), Color(0xFF64B5F6), Color(0xFF81C784),
-        Color(0xFFFFB74D), Color(0xFFBA68C8), Color(0xFF4DB6AC),
-    )
-    val key = (prenom + nom).trim().ifBlank { "?" }
-    val color = palette[key.hashCode().absoluteValue % palette.size]
-    Box(
-        modifier = Modifier
-            .size(56.dp)
-            .clip(CircleShape)
-            .background(color.copy(alpha = 0.20f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = initials,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = color,
-        )
-    }
-}
-
-@Composable
-private fun SectionCard(
-    icon: ImageVector,
-    title: String,
-    content: @Composable () -> Unit,
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = title,
+                    text = "Session",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                Text(
+                    text = "Déconnectez-vous de cet appareil.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Spacer(Modifier.height(12.dp))
-            content()
+            TextButton(
+                onClick = onSignOut,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                    horizontal = 8.dp,
+                    vertical = 4.dp,
+                ),
+            ) {
+                Text(
+                    text = "Déconnexion",
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }
@@ -437,7 +510,7 @@ private fun SectionCard(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun SaveBottomBar(
+private fun SaveBar(
     isDirty: Boolean,
     isSaving: Boolean,
     message: String?,
@@ -538,45 +611,30 @@ private fun LoadingSkeleton() {
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Header skeleton
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-            ),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
-            Row(modifier = Modifier.padding(16.dp)) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-                        ),
-                )
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    SkeletonBar(widthFraction = 0.55f, height = 18, alpha = alpha)
-                    Spacer(Modifier.height(8.dp))
-                    SkeletonBar(widthFraction = 0.7f, height = 12, alpha = alpha)
-                }
+            Column(modifier = Modifier.padding(18.dp)) {
+                SkeletonBar(widthFraction = 0.5f, height = 18, alpha = alpha)
+                Spacer(Modifier.height(8.dp))
+                SkeletonBar(widthFraction = 0.7f, height = 12, alpha = alpha)
+                Spacer(Modifier.height(14.dp))
+                SkeletonBar(widthFraction = 0.6f, height = 14, alpha = alpha)
+                Spacer(Modifier.height(6.dp))
+                SkeletonBar(widthFraction = 0.9f, height = 12, alpha = alpha)
             }
         }
-        // Form skeletons
-        repeat(2) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    SkeletonBar(widthFraction = 0.35f, height = 14, alpha = alpha)
-                    Spacer(Modifier.height(16.dp))
-                    SkeletonBar(widthFraction = 1f, height = 40, alpha = alpha)
-                    Spacer(Modifier.height(10.dp))
-                    SkeletonBar(widthFraction = 1f, height = 40, alpha = alpha)
-                }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                SkeletonBar(widthFraction = 0.4f, height = 14, alpha = alpha)
+                Spacer(Modifier.height(16.dp))
+                SkeletonBar(widthFraction = 1f, height = 40, alpha = alpha)
+                Spacer(Modifier.height(10.dp))
+                SkeletonBar(widthFraction = 1f, height = 40, alpha = alpha)
             }
         }
     }
@@ -594,7 +652,7 @@ private fun SkeletonBar(widthFraction: Float, height: Int, alpha: Float) {
 }
 
 @Composable
-private fun ProfileErrorState(
+private fun ErrorState(
     message: String,
     onRetry: () -> Unit,
 ) {
