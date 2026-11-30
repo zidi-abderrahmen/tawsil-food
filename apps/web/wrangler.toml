@@ -1,7 +1,6 @@
 name = "tawsil-food"
 compatibility_date = "2026-11-30"
-workers_dev = false
-preview_urls = false
+workers_dev = true
 
 [vars]
 VITE_SUPABASE_ANON_KEY = "sb_publishable_rEh96P7z0GjvD8vRaE1YOA_deRMhyOW"
