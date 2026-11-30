@@ -1,13 +1,5 @@
 package com.ia.tawsilfood.delivery
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -15,10 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -31,15 +19,13 @@ import com.ia.tawsilfood.auth.RegistrationFlow
 import com.ia.tawsilfood.auth.UserProfile
 import com.ia.tawsilfood.auth.determineAuthAccess
 import com.ia.tawsilfood.auth.AuthAccessDecision
+import com.ia.tawsilfood.delivery.ui.DeliveryMainScreen
+import com.ia.tawsilfood.delivery.ui.active.ActiveDeliveryScreen
 import com.ia.tawsilfood.delivery.ui.holding.DeliveryAccountViewModel
 import com.ia.tawsilfood.delivery.ui.holding.PendingApprovalScreen
 import com.ia.tawsilfood.delivery.ui.holding.SuspendedScreen
-import com.ia.tawsilfood.delivery.ui.home.DeliveryHomeScreen
 import com.ia.tawsilfood.delivery.ui.home.DeliveryHomeViewModel
-import com.ia.tawsilfood.delivery.ui.active.ActiveDeliveryScreen
 import com.ia.tawsilfood.delivery.ui.orders.DeliveryOrderDetailScreen
-import com.ia.tawsilfood.delivery.ui.orders.MyDeliveriesScreen
-import com.ia.tawsilfood.delivery.ui.profile.DeliveryProfileScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashDestination
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashScreen
 import com.ia.tawsilfood.delivery.ui.splash.DeliverySplashUiState
@@ -53,9 +39,7 @@ object DeliveryRoute {
     const val Suspended = "suspended"
     const val Home = "home"
     const val OrderDetail = "order_detail/{orderId}"
-    const val MyDeliveries = "my_deliveries"
     const val ActiveDelivery = "active_delivery/{orderId}"
-    const val Profile = "profile"
 }
 
 @Composable
@@ -197,15 +181,7 @@ fun DeliveryApp(
             )
         }
 
-        // L-07 (Mes livraisons)
-        composable(DeliveryRoute.MyDeliveries) {
-            MyDeliveriesScreen(
-                onBack = { navController.popBackStack() },
-                onOrderClick = { order ->
-                    navController.navigate("active_delivery/${order.id}")
-                },
-            )
-        }
+        // L-07 (Mes livraisons) — now a tab inside DeliveryMainScreen.
 
         // L-08 (Livraison en cours)
         composable(
@@ -219,20 +195,7 @@ fun DeliveryApp(
             )
         }
 
-        // L-09 (Profil)
-        composable(DeliveryRoute.Profile) {
-            DeliveryProfileScreen(
-                onBack = { navController.popBackStack() },
-                onSignedOut = {
-                    currentProfile = null
-                    homeViewModel.load()
-                    navController.navigate(DeliveryRoute.Login) {
-                        popUpTo(DeliveryRoute.Profile) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                },
-            )
-        }
+        // L-09 (Profil) — now a tab inside DeliveryMainScreen.
 
         // L-04 (Compte en attente de validation)
         composable(DeliveryRoute.PendingApproval) {
@@ -271,10 +234,11 @@ fun DeliveryApp(
         // L-05 (Commandes disponibles / Espace Livreur actif)
         composable(DeliveryRoute.Home) {
             val accountViewModel: DeliveryAccountViewModel = viewModel()
-            DeliveryHomeScreen(
+            DeliveryMainScreen(
                 onSignOut = {
                     accountViewModel.signOut {
                         currentProfile = null
+                        homeViewModel.load()
                         navController.navigate(DeliveryRoute.Login) {
                             popUpTo(DeliveryRoute.Home) { inclusive = true }
                             launchSingleTop = true
@@ -284,9 +248,10 @@ fun DeliveryApp(
                 onOrderClick = { order ->
                     navController.navigate("order_detail/${order.id}")
                 },
-                onMyDeliveries = { navController.navigate(DeliveryRoute.MyDeliveries) },
-                onProfile = { navController.navigate(DeliveryRoute.Profile) },
-                viewModel = homeViewModel,
+                onActiveDelivery = { orderId ->
+                    navController.navigate("active_delivery/$orderId")
+                },
+                homeViewModel = homeViewModel,
             )
         }
 
@@ -304,48 +269,6 @@ fun DeliveryApp(
                 navController.popBackStack()
             },
             )
-        }
-    }
-}
-
-@Composable
-private fun DeliveryPlaceholderScreen(
-    title: String,
-    subtitle: String,
-    user: UserProfile? = null,
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(24.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            if (user != null) {
-                Text(
-                    text = "${user.prenom} ${user.nom} (${user.role} - ${user.status})",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-            }
         }
     }
 }

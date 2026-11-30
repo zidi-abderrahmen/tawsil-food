@@ -1,5 +1,6 @@
 package com.ia.tawsilfood.auth
 
+import android.annotation.SuppressLint
 import android.util.Patterns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -251,9 +253,7 @@ fun AuthFlow(
                             Text(it, color = MaterialTheme.colorScheme.error)
                         }
                         val emailNotConfirmed = expectedRole == "CLIENT" &&
-                            state.error?.let {
-                                it.contains("confirmer", ignoreCase = true)
-                            } == true
+                            state.error?.contains("confirmer", ignoreCase = true) == true
                         if (emailNotConfirmed) {
                             Spacer(Modifier.height(12.dp))
                             if (resending) {
@@ -352,6 +352,7 @@ fun AuthFlow(
     }
 }
 
+@SuppressLint("AutoboxingStateCreation")
 @Composable
 fun RegistrationFlow(
     appName: String,
@@ -361,7 +362,7 @@ fun RegistrationFlow(
 ) {
     val repository = remember { SupabaseAuthRepository() }
     val scope = rememberCoroutineScope()
-    var step by remember { mutableStateOf(1) }
+    var step by remember { mutableIntStateOf(1) }
     var lastName by remember { mutableStateOf("") }
     var firstName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }

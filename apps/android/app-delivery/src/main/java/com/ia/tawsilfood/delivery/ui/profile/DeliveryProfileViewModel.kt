@@ -17,6 +17,21 @@ sealed interface DeliveryProfileUiState {
     data class Error(val message: String) : DeliveryProfileUiState
 }
 
+/** Operational classification of a courier account, derived from the raw status. */
+enum class CourierStatus { Active, Pending, Suspended, Unknown }
+
+/**
+ * Maps the raw account status to an operational [CourierStatus] so the UI can
+ * frame "what this means / what I can do next" without embedding business
+ * rules in the screen.
+ */
+fun courierStatus(raw: String?): CourierStatus = when (raw?.trim()?.uppercase()) {
+    "ACTIVE", "ENABLED", "APPROVED" -> CourierStatus.Active
+    "PENDING", "PENDING_APPROVAL", "INACTIVE" -> CourierStatus.Pending
+    "SUSPENDED", "BANNED", "DISABLED", "BLOCKED" -> CourierStatus.Suspended
+    else -> CourierStatus.Unknown
+}
+
 class DeliveryProfileViewModel(
     private val repository: SupabaseAuthRepository = SupabaseAuthRepository(),
 ) : ViewModel() {
@@ -61,6 +76,9 @@ class DeliveryProfileViewModel(
             }
         }
     }
+
+    /** Re-runs the last load (used by the retry action). */
+    fun retry() = load()
 
     fun save(nom: String, prenom: String, telephone: String) {
         if (_isSaving.value) return          // prevent double-tap
