@@ -308,7 +308,9 @@ Remaining work is limited to documentation finalization and non-blocking tooling
 
 # License
 
-This project is developed as an academic Projet de Fin d'Études. See the repository for any applicable licensing terms.
+This project is licensed under the [MIT License](LICENSE).
+
+Copyright (c) 2026 Zidi Abderrahmen
 
 ---
 
