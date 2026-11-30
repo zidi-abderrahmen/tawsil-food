@@ -15,7 +15,18 @@ Active preparation items (see the report's handoff):
    1 PENDING driver) and run the 14-step demo scenario end-to-end once. **DONE 2026-11-30** —
    production-grade dataset seeded (local + remote) and all 14 steps owner-verified passing.
 3. **Docs (done 2026-11-30):** tick C-01/C-06/C-07 (already `[x]`), refresh
-   `PROJECT_STATE.md` to the merged state, add a `CHANGELOG.md` entry.
+   `PROJECT_STATE.md` to the merged state, add a `CHANGELOG.md` entry, refresh
+   the root `README.md` as a complete professional GitHub README, and rewrite
+   `apps/web/README.md` and `apps/android/README.md` with per-app structure
+   including environment examples. **DONE** — root README rewritten (title/slogan,
+   badges, live-demo placeholder, table of contents, overview, feature matrix by
+   actor, screenshot placeholders, tech stack, database, security, project
+   context, getting started, roadmap, license, author); `apps/web/README.md`
+   (overview, Admin/Restaurant features, tech stack, security, getting started
+   with `.env.local` example); `apps/android/README.md` (overview, Client/Delivery
+   features, tech stack, security, getting started with `local.properties`
+   example). Only implemented features and actual repository technologies are
+   described.
 4. **Optional, only if time remains:** diagnose `:app:testDebugUnitTest` classpath failure.
    Do not change product code.
 5. **Out of scope until after the defence:** new features, UI redesign, `AdminArea.tsx`

@@ -11,6 +11,25 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-11-30 — apps/web/README.md and apps/android/README.md rewritten (per-app professional READMEs)
+
+- **Status:** Documentation only. No application, migration, or Edge Function code changed.
+- **Implemented:** Rewrote `apps/web/README.md` (React/Vite/Tailwind/Supabase) and `apps/android/README.md` (Kotlin/Jetpack Compose/Supabase/MapLibre/FCM) with complete structure each: title/slogan/intro, Shields.io badges for actual technologies, table of contents, overview, feature matrix by area/app, tech stack, database summary, security rules, getting-started with environment variable examples (`.env.local` for web with `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY`; `local.properties` for Android with `supabase.url`/`supabase.anonKey`), project context (PFE/ISET Tozeur), license.
+- **Files:** `apps/web/README.md`, `apps/android/README.md`.
+- **Verification:** Content reviewed against `docs/source/CAHIER_DES_CHARGES.md`, `docs/source/DEVELOPMENT_ROADMAP.md`, `docs/ai/PROJECT_STATE.md`, `docs/ai/ARCHITECTURE.md`, `docs/ai/DECISIONS.md`, and inspected `apps/web/.env.example` and `apps/android/local.properties`; only implemented features and actual repository technologies are described.
+
+---
+
+## 2026-11-30 — Root README.md refreshed (professional GitHub README)
+
+- **Status:** Documentation only. No application, migration, or Edge Function code changed.
+- **Implemented:** Rewrote the root `README.md` as a complete, project-specific professional README for GitHub: title/slogan, introduction, Shields.io badges for the actual stack (React, TypeScript, Tailwind CSS, Vite, Supabase, PostgreSQL, Kotlin, Jetpack Compose, MapLibre, OpenStreetMap, Firebase Cloud Messaging, Android), live-demo placeholder, table of contents, overview (purpose, business flow, core users, MVP goals), feature matrix grouped by actor (Client, Delivery, Restaurant Dashboard, Administration Dashboard, shared platform capabilities), screenshot placeholders, tech stack, database schema summary, security rules, project context (PFE/ISET Tozeur), getting-started instructions for web and Android, roadmap/status, license, and author.
+- **Files:** `README.md` (root).
+- **Verification:** Content reviewed against `docs/source/CAHIER_DES_CHARGES.md`, `docs/source/DEVELOPMENT_ROADMAP.md`, `docs/ai/PROJECT_STATE.md`, `docs/ai/ARCHITECTURE.md`, and `docs/ai/DECISIONS.md`; only implemented features and actual repository technologies are described (e.g. MapLibre/OpenFreeMap is listed for maps; Google Maps Platform is not claimed as it was excluded from the MVP).
+- **Remaining:** Add actual screenshot images under `docs/screenshots/`; add live demo URLs if deployments are configured.
+
+---
+
 ## 2026-11-30 — Root README.md created
 
 - **Status:** Documentation only. No application, migration, or Edge Function code changed.
