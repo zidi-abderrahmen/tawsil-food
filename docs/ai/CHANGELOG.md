@@ -11,6 +11,27 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-11-30 — Root README.md created
+
+- **Status:** Documentation only. No application, migration, or Edge Function code changed.
+- **Implemented:** Replaced the minimal root `README.md` with a complete, project-specific
+  README for GitHub: title/slogan, introduction, Shields.io badges for the actual stack
+  (React, TypeScript, Tailwind CSS, Vite, Supabase, PostgreSQL, Kotlin, Jetpack Compose,
+  MapLibre, OpenStreetMap, Firebase Cloud Messaging, Android), live-demo placeholder,
+  table of contents, overview (purpose, business flow, core users, MVP goals), feature
+  matrix grouped by actor (Client, Delivery, Restaurant Dashboard, Administration
+  Dashboard, shared platform capabilities), screenshot placeholders, tech stack, database
+  schema summary, security rules, project context (PFE/ISET Tozeur), getting-started
+  instructions for web and Android, roadmap/status, license, and author.
+- **Files:** `README.md` (root).
+- **Verification:** Content reviewed against `docs/source/CAHIER_DES_CHARGES.md`,
+  `docs/source/DEVELOPMENT_ROADMAP.md`, `docs/ai/PROJECT_STATE.md`,
+  `docs/ai/ARCHITECTURE.md`, and `docs/ai/DECISIONS.md`; only implemented features and
+  actual repository technologies are described (e.g. MapLibre/OpenFreeMap is listed for
+  maps; Google Maps Platform is not claimed as it was excluded from the MVP).
+- **Remaining:** Add actual screenshot images under `docs/screenshots/`; add live demo
+  URLs if deployments are configured.
+
 ## 2026-11-20 — L-01 Android Delivery start screen (Écran de démarrage)
 
 - **Status:** Implemented in source, build-verified, and owner device-verified on a physical Android phone.
