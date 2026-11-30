@@ -760,6 +760,64 @@ This file records significant development changes and AI session handoffs.
 - **Verification:** `:app:assembleDebug` and `:app-delivery:assembleDebug` succeeded.
 - **Remaining:** Roadmap checklist ticks and unit-test runtime repair.
 
+## 2026-11-30 — Fix: multi-restaurant checkout blocked by idempotency index
+
+- **Status:** Fixed; migrations applied to local and remote; verified via REST on both.
+- **Symptom:** Step 5 checkout failed with the generic "La commande n'a pas pu être confirmée…" because `create_orders` threw an unmapped error.
+- **Root cause (two defects from ADR-026):**
+  1. `23505` — the partial unique index on `orders.idempotency_key` alone rejected the 2nd restaurant's insert (one order per restaurant shares the per-checkout key), rolling back the whole transaction. Single-restaurant carts were unaffected, which masked it.
+  2. `42702` — the idempotency replay `RETURN QUERY` selected `restaurant_id` unqualified, ambiguous with the output column.
+- **Fix (migrations `20261130120000`, `20261130130000`):** widened the unique index to `(idempotency_key, restaurant_id)` (still partial) and qualified the replay columns with a table alias. Idempotency preserved (replay returns existing orders, no duplicates).
+- **Files:** `supabase/migrations/20261130120000_fix_idempotency_index_multi_restaurant.sql`, `supabase/migrations/20261130130000_fix_create_orders_idempotency_replay.sql`, `docs/ai/DECISIONS.md` (ADR-028), `docs/ai/PROJECT_STATE.md`.
+- **Verification:** local + remote `create_orders` with two restaurants → 2 `CREATED` orders, HTTP 200; replay with same key → same orders, HTTP 200. Datasets reseeded clean afterwards (9 DELIVERED / 2 REJECTED / 1 CANCELLED, no leftover test orders).
+- **Remaining:** none for this fix. Run the full 14-step demo to validate end to end.
+
+## 2026-11-30 — Production-grade demo dataset seeded (local + remote)
+
+- **Status:** Done and verified on local and remote (data integrity + logins). Owner-approved.
+- **Tooling:** Added `apps/web/scripts/seed-demo.mjs` — an idempotent, service-role seeder
+  that wipes the existing dataset (FK-safe order) and recreates a realistic set. Flags:
+  `--dry-run`, `--no-wipe`. Works identically local/remote via `SUPABASE_URL` +
+  `SUPABASE_SERVICE_ROLE_KEY`.
+- **Dataset (production feel, not dev fixtures):** 1 ADMIN (`s.gharbi@tawsilfood.tn`),
+  4 RESTAURANT_OWNERs, 5 CLIENTs, 2 ACTIVE + 1 PENDING DELIVERY (realistic Tunisian names,
+  `@gmail.com` addresses, `+216` phones). 4 active restaurants across Grand Tunis
+  (Dar Fatma, La Table de Carthage, Trattoria Roma, Pâtisserie Nour) with 12 categories /
+  30 menu items in DT (one item marked unavailable). 6 client addresses. 12 historical
+  orders (9 DELIVERED, 2 REJECTED with reasons, 1 CANCELLED) with amounts computed exactly
+  like `create_orders`. No CREATED/AVAILABLE/ASSIGNED orders, so the live jury scenario
+  starts clean. All accounts password `Demo@12345`.
+- **Verification:**
+  - Migrations: `supabase migration list --remote` shows all 32 local = remote, including
+    idempotency `20261128120000`/`20261128130000`.
+  - Local + remote integrity: `badTotal=0`, `badProfit=0`, `rejectedNoReason=0`; role
+    counts correct.
+  - Logins: ADMIN/owner/client/active-driver/pending-driver all HTTP 200 on local and remote.
+- **Note:** remote wipe replaced the previous 5 remote auth users (the old messy set).
+  Restaurant/menu images are left null (owners can upload via the Restaurant web app);
+  no image files were seeded.
+- **Remaining:** none for the dataset. Optional: add restaurant/dish images; final jury
+  rehearsal; `:app:testDebugUnitTest` classpath diagnosis (pre-existing).
+
+## 2026-11-30 — Documentation accuracy pass (assessment preparation track)
+
+- **Status:** Documentation only. No application, migration, or Edge Function code changed.
+- **Context:** Implements step 4 of the project assessment report handoff
+  (`.kilo/plans/1796061908400-project-assessment-report.md`): align memory docs with the
+  merged repository state before the presentation.
+- **Verified repository state:** branch `main`, clean tree (only untracked `.kilo/`), HEAD at
+  PR #52 (`6557e54`). The 2026-11-28 hardening is merged: idempotency migrations
+  `20261128120000`/`20261128130000` (PR #49, `9f7f7a8`), resend-email + restaurant logos
+  (PR #51/#52). Shared splash on `main`.
+- **Roadmap checklist:** C-01, C-06, C-07 were already ticked `[x]` in
+  `DEVELOPMENT_ROADMAP.md` (lines 1336/1341/1342); the report's "unchecked" claim was stale.
+  No change required.
+- **Files:** `docs/ai/PROJECT_STATE.md` (§5 Git Situation rewritten to show merged hardening;
+  §8 Current AI mission refreshed to the preparation track), `docs/ai/CHANGELOG.md`.
+- **Remaining (owner actions, not AI-verified):** confirm remote Supabase migration state
+  (incl. idempotency); prepare demo dataset + one full jury rehearsal; optional
+  `:app:testDebugUnitTest` classpath diagnosis. No new features/refactors before the defence.
+
 ## 2026-11-28 — Post-Day-10 hardening (dark theme, idempotency, resend email, restaurant logos)
 
 - **Status:** Implemented in source, build-verified; not device-verified by an AI session. User reported dark-theme headings verified on a physical Android phone.
