@@ -134,7 +134,7 @@ Add these properties to `apps/android/local.properties`:
 ```properties
 ## Local varibales for local supabase backend
 # supabase.url=http://192.168.1.166:54321
-# supabase.anonKey=REMOVED_SECRET
+# supabase.anonKey=your-local-anon-key
 
 ## Remotely varibales for remote supabase backend
 supabase.url=https://your-project.supabase.co
