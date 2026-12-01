@@ -20,7 +20,7 @@ TawsilFood est un MVP de plateforme de livraison de repas partagé entre quatre 
 - **Android Client** — Kotlin et Jetpack Compose, rôle `CLIENT`.
 - **Android Livreur** — Kotlin et Jetpack Compose, rôle `DELIVERY`.
 
-Supabase fournit PostgreSQL, Auth, RLS, Realtime, Storage et les fonctions serveur. Firebase Cloud Messaging assure les notifications push. Google Maps Platform fournit les cartes, le choix des adresses et le suivi de la position.
+Supabase fournit PostgreSQL, Auth, RLS, Realtime, Storage et les fonctions serveur. Firebase Cloud Messaging assure les notifications push. MapLibre + OpenFreeMap (OpenStreetMap) fournit les cartes, le choix des adresses et le suivi de la position.
 
 Le flux métier prioritaire est : consultation publique des restaurants et menus → inscription/connexion client → panier → création des commandes → acceptation ou refus par le restaurant → publication aux livreurs → affectation atomique à un seul livreur → récupération → livraison. Le paiement est exclusivement **à la livraison**.
 
@@ -45,7 +45,7 @@ Le panier peut contenir des plats de plusieurs restaurants. Une validation crée
 |---|---|---|
 | Quatre applications pour un seul développeur (RK-01) | Très élevé | UI minimale, composants réutilisables, priorité au parcours complet plutôt qu’au polish. |
 | RLS incorrecte (RK-05) | Très élevé | Activer RLS sur les sept tables et tester chaque rôle dès J2. |
-| Cartes, GPS et permissions Android (RK-02, RK-08) | Élevé | Tester la clé Google Maps et la permission sur un appareil réel au plus tard J6/J8 ; repli par rafraîchissement périodique. |
+| Cartes, GPS et permissions Android (RK-02, RK-08) | Élevé | Tester la permission de localisation sur un appareil réel au plus tard J6/J8 ; repli par rafraîchissement périodique. |
 | Configuration FCM (RK-03) | Moyen | Préparer Firebase et les secrets avant J10 ; garder Realtime et les statuts visibles dans l’application comme repli. |
 | Double affectation d’une commande (RK-04) | Élevé | Une fonction SQL atomique, jamais une affectation faite uniquement par l’interface ; test de concurrence J11. |
 | Dépendances externes et réseau de démonstration (RK-06, RK-10) | Élevé | Comptes, restaurants, menus et commandes de démonstration préparés ; répétition et solution de connexion de secours. |
@@ -961,7 +961,7 @@ Les 35 écrans ci-dessous reprennent les références de la section 15 du Cahier
 | C-05 Panier | Android Client | P2 | 2.5 h | C-04, prix/frais par restaurant |
 | C-06 Connexion | Android Client | P1 | 1 h | Supabase Auth, Users |
 | C-07 Inscription | Android Client | P1 | 1.5 h | Supabase Auth, création CLIENT |
-| C-08 Choix de l’adresse sur la carte | Android Client | P2 | 2.5 h | Addresses, Google Maps, géocodage inverse |
+| C-08 Choix de l’adresse sur la carte | Android Client | P2 | 2.5 h | Addresses, MapLibre/OpenFreeMap, géocodage inverse |
 | C-09 Récapitulatif de commande | Android Client | P2 | 1.5 h | Panier, adresse, `create_orders` |
 | C-10 Mes commandes | Android Client | P2 | 1.5 h | Orders, RLS client |
 | C-11 Suivi d’une commande | Android Client | P3 | 3 h | Orders, Realtime, Maps, localisation |
@@ -979,7 +979,7 @@ Les 35 écrans ci-dessous reprennent les références de la section 15 du Cahier
 | R-01 Connexion | Web Restaurant | P1 | 1 h | Auth, rôle RESTAURANT_OWNER |
 | R-02 Commandes | Web Restaurant | P1 | 2 h | Orders, Realtime, restaurant lié |
 | R-03 Détail d’une commande | Web Restaurant | P1 | 1.5 h | Orders, OrderItems, RPC accept/reject |
-| R-04 Mon restaurant | Web Restaurant | P2 | 2.5 h | Restaurants, Storage, Google Maps |
+| R-04 Mon restaurant | Web Restaurant | P2 | 2.5 h | Restaurants, Storage, MapLibre/OpenFreeMap |
 | R-05 Catégories | Web Restaurant | P1 | 1.5 h | Categories, RLS |
 | R-06 Plats | Web Restaurant | P1 | 2.5 h | MenuItems, Storage, Categories |
 | A-01 Connexion | Web Administration | P1 | 1 h | Auth, rôle ADMIN |
@@ -1115,7 +1115,7 @@ Les noms/signatures ci-dessous reprennent les opérations identifiées dans le C
 
 | Service | Usage | Priority | Estimated Effort |
 |---|---|---:|---:|
-| Google Maps Platform | Sélection d’adresse Client, position du restaurant, cartes Client/Livreur, suivi GPS. | P2 pour sélection/adresses ; P3 pour suivi live | 2–3 h de configuration/intégration initiale |
+| MapLibre + OpenFreeMap | Sélection d’adresse Client, position du restaurant, cartes Client/Livreur, suivi GPS. | P2 pour sélection/adresses ; P3 pour suivi live | 2–3 h de configuration/intégration initiale |
 | Firebase Cloud Messaging | Notifications Client sur l’évolution des commandes et notifications livreurs actifs pour les nouvelles commandes disponibles. | P3 | 2.5 h + tests sur appareils |
 
 ---
@@ -1378,7 +1378,7 @@ Ces éléments restent inclus dans le périmètre décrit du MVP et apparaissent
 - [x] Les livreurs actifs voient les commandes disponibles via Realtime.
 - [x] Le Client reçoit les changements de statut/position via Realtime.
 - [x] Le Storage respecte formats, taille et propriétaire.
-- [x] Google Maps fonctionne sur les appareils utilisés pour la démonstration.
+- [x] MapLibre/OpenFreeMap fonctionne sur les appareils utilisés pour la démonstration.
 - [x] Les permissions de localisation sont testées.
 - [x] Le jeton FCM est enregistré dans `users.fcm_token`.
 - [x] Les notifications Client et Livreur sont testées ou le repli Realtime est prêt.

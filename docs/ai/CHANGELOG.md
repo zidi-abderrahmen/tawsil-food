@@ -11,6 +11,23 @@ This file records significant development changes and AI session handoffs.
 - Do not expose secrets, tokens, or credentials.
 - Keep entries concise. This is a handoff history, not a duplicate project-state document.
 
+## 2026-12-01 — RLS and RPC verification
+
+- **Status:** Verification only. No code changed.
+- **Verified:** All seven tables have RLS enabled and all expected RPCs present on local and remote Supabase.
+- **Files:** `supabase/tests/smoke.sql`.
+
+---
+
+## 2026-12-01 — CI/CD workflows added
+
+- **Status:** Infrastructure only. No application code changed.
+- **Implemented:** Added `.github/workflows/web.yml` and `.github/workflows/android.yml` for web build/lint and Android release APK builds with artifact upload. Documented in root `README.md`.
+- **Files:** `.github/workflows/web.yml`, `.github/workflows/android.yml`, `README.md`.
+- **Verification:** Workflow YAML reviewed; not yet executed on GitHub.
+
+---
+
 ## 2026-11-30 — apps/web/README.md and apps/android/README.md rewritten (per-app professional READMEs)
 
 - **Status:** Documentation only. No application, migration, or Edge Function code changed.

@@ -490,7 +490,7 @@ Use this format:
 - **Consequences:** What must future development respect?
 - **Evidence:** Relevant source files, documentation, or tests.
 
-### ADR-012 — AuthFlow extended with optional pending/suspended callbacks for Delivery
+### ADR-029 — AuthFlow extended with optional pending/suspended callbacks for Delivery
 
 - **Status:** Confirmed
 - **Date:** 2026-11-20
@@ -503,7 +503,7 @@ Use this format:
 - **Consequences:** AuthFlow remains the single shared entry point; new Delivery flows reuse it
   without role-specific forks.
 
-### ADR-013 — Delivery signup creates a PENDING delivery profile
+### ADR-030 — Delivery signup creates a PENDING delivery profile
 
 - **Status:** Confirmed
 - **Date:** 2026-11-20
@@ -516,7 +516,7 @@ Use this format:
   client flow is unchanged. Delivery accounts require admin approval before reaching the active
   delivery home.
 
-### ADR-014 — Suspended delivery accounts are detected via Supabase Auth ban
+### ADR-031 — Suspended delivery accounts are detected via Supabase Auth ban
 
 - **Status:** Confirmed
 - **Date:** 2026-11-20
@@ -529,7 +529,7 @@ Use this format:
 - **Consequences:** The suspended screen is reachable with a null profile; sign-out remains
   available. No RLS or schema change.
 
-### ADR-015 — Delivery available orders read through existing RLS
+### ADR-032 — Delivery available orders read through existing RLS
 
 - **Status:** Confirmed
 - **Date:** 2026-11-20
@@ -543,7 +543,7 @@ Use this format:
 - **Consequences:** Order acceptance (L-06) and status transitions require a verified backend
   path and must be reported before changing the backend.
 
-### ADR-016 — Delivery order acceptance via a SECURITY DEFINER RPC
+### ADR-033 — Delivery order acceptance via a SECURITY DEFINER RPC
 
 - **Status:** Confirmed
 - **Date:** 2026-11-20
@@ -557,7 +557,7 @@ Use this format:
 - **Consequences:** `EXECUTE` is granted to `authenticated` only; no write policy was added.
   Order status progression (L-08) still requires a verified RPC path.
 
-### ADR-017 — Delivery status and location updates via SECURITY DEFINER RPCs
+### ADR-034 — Delivery status and location updates via SECURITY DEFINER RPCs
 
 - **Status:** Confirmed
 - **Date:** 2026-11-20
@@ -571,7 +571,7 @@ Use this format:
 - **Consequences:** `EXECUTE` is granted to `authenticated` only; no write policy was added. GPS
   sharing is limited to `ASSIGNED`/`PICKED_UP` by the database.
 
-### ADR-018 — Client tracking uses periodic polling instead of Realtime
+### ADR-035 — Client tracking uses periodic polling instead of Realtime
 
 - **Status:** Confirmed
 - **Date:** 2026-11-21
@@ -584,7 +584,7 @@ Use this format:
 - **Consequences:** Updates lag by up to ~15 seconds. A future task may add Realtime without
   changing the read model.
 
-### ADR-019 — Day 10 notifications use a Vault-backed pg_net webhook and FCM HTTP v1
+### ADR-036 — Day 10 notifications use a Vault-backed pg_net webhook and FCM HTTP v1
 
 - **Status:** Confirmed
 - **Date:** 2026-11-21
@@ -597,7 +597,7 @@ Use this format:
 - **Consequences:** Notification delivery depends on Vault secrets and the Edge Function being
   deployed; pg_net requests are asynchronous and cannot roll back order transactions.
 
-### ADR-020 — Shared splash screen lives in `:core:auth`
+### ADR-037 — Shared splash screen lives in `:core:auth`
 
 - **Status:** Confirmed
 - **Date:** 2026-11-22

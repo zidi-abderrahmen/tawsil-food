@@ -2,7 +2,7 @@
 
 > A role-based food delivery platform connecting customers, restaurants, and couriers — built as a feature-complete MVP on a shared Supabase backend.
 
-**TawsilFood** is a food delivery platform that connects **customers** who order meals, **restaurants** that prepare them, and **couriers** who deliver them, under the supervision of an **administrator**. It solves the problem of orchestrating the full order lifecycle — from public restaurant browsing to delivery completion — across four role-specific applications that share a single PostgreSQL database through Supabase.
+**TawsilFood** is a food delivery platform that connects **customers** who order meals, **restaurants** that prepare them, and **couriers** who deliver them, under the supervision of an **administrator**. It solves the problem of orchestrating the full order lifecycle — from public restaurant browsing to delivery completion — across three role-specific applications that share a single PostgreSQL database through Supabase.
 
 Conceived as a Projet de Fin d'Études (PFE) Minimum Viable Product (MVP) at the Institut Supérieur des Études Technologiques (ISET) de Tozeur, TawsilFood is a single-developer, end-to-end working platform: a web application with Admin and Restaurant Owner areas, plus two native Android applications for Customers and Couriers. All critical business rules (order status transitions, atomic courier assignment, amount calculations) are enforced in the database so they stay consistent whichever application triggers them.
 
@@ -23,6 +23,7 @@ Conceived as a Projet de Fin d'Études (PFE) Minimum Viable Product (MVP) at the
 [![Firebase Cloud Messaging](https://img.shields.io/badge/FCM-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)](https://firebase.google.com/products/cloud-messaging/)
 [![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://developer.android.com/)
 [![Status: MVP](https://img.shields.io/badge/Status-MVP-blue?style=for-the-badge)](docs/source/DEVELOPMENT_ROADMAP.md)
+[![Academic / Portfolio MVP](https://img.shields.io/badge/Academic%20%2F%20Portfolio%20MVP-8A2BE2?style=for-the-badge)](#)
 [![Language: French](https://img.shields.io/badge/UI-French-purple?style=for-the-badge)](#tech-stack)
 [![Currency: DT](https://img.shields.io/badge/Currency-DT-orange?style=for-the-badge)](#tech-stack)
 
@@ -30,9 +31,11 @@ Conceived as a Projet de Fin d'Études (PFE) Minimum Viable Product (MVP) at the
 
 # Live Demo
 
-> Demo links will be added later.
+Web application (admin): [Link Application](https://tawsil-food.zd-abderrahmen.workers.dev/)
 
-The web application produces static files deployable on any static host, and the Android applications are built as debug APKs for on-device demonstration. No public deployment is configured yet.
+Demo video: [Link Video](https://youtu.be/pMaSmCckVZQ?si=F8j0gyc_EfpNUaa9)
+
+
 
 ---
 
@@ -194,7 +197,7 @@ TawsilFood is a food delivery marketplace MVP that lets customers browse restaur
 
 ![User Management](./docs/screenshots/admin-users.png)
 
-> Placeholder images. Add actual screenshots under `docs/screenshots/` as they are produced.
+
 
 ---
 
@@ -207,7 +210,7 @@ TawsilFood is a food delivery marketplace MVP that lets customers browse restaur
 | Android Delivery | Kotlin, Jetpack Compose, Material 3, MapLibre | Courier app: accept and complete deliveries |
 | Shared Android module | `:core:auth` (Supabase Kotlin, Ktor, serialization) | Shared Supabase client, auth, and data repositories |
 | Maps | MapLibre Native Android + OpenFreeMap Liberty (OpenStreetMap), Android Geocoder | Address picker and live tracking maps |
-| Backend | Supabase (Auth, PostgreSQL, Realtime, Storage, Edge Functions) | Shared backend for all four applications |
+| Backend | Supabase (Auth, PostgreSQL, Realtime, Storage, Edge Functions) | Shared backend for all three applications |
 | Push notifications | Firebase Cloud Messaging (FCM HTTP v1) | Order-event notifications |
 | Database | PostgreSQL (7 tables, RLS, RPCs, triggers) | Single shared database; business rules server-side |
 | Language (UI) | French | All user-facing strings |
@@ -293,7 +296,7 @@ See `apps/android/README.md`.
 2. From `apps/android/`, run:
 
 ```bash
-./gradlew :app:assembleDebug :app-delivery:assembleDebug
+./gradlew :app:assembleRelease :app-delivery:assembleRelease
 ```
 
 The Client app ID is `com.ia.tawsilfood`; the Delivery app ID is `com.ia.tawsilfood.delivery`.
@@ -308,7 +311,17 @@ Remaining work is limited to documentation finalization and non-blocking tooling
 
 ---
 
-# License
+# CI/CD
+
+GitHub Actions workflows are available under `.github/workflows/`:
+- `web.yml`: installs, lints, and builds the web app.
+- `android.yml`: builds release APKs for both Android apps and uploads them as artifacts.
+
+Push the repository to GitHub to enable these workflows.
+
+# Backend Verification
+
+RLS is enabled on all seven tables and all expected RPCs are present on both local and remote Supabase.
 
 This project is licensed under the [MIT License](LICENSE).
 

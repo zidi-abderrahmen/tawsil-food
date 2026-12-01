@@ -90,7 +90,7 @@ TawsilFood Android delivers the two mobile-facing roles of the TawsilFood food d
 | Android Client | Kotlin, Jetpack Compose, Material 3, Coil | Customer app: browse, order, track |
 | Android Delivery | Kotlin, Jetpack Compose, Material 3, MapLibre | Courier app: accept and complete deliveries |
 | Shared Android module | `:core:auth` (Supabase Kotlin, Ktor, serialization) | Shared Supabase client, auth, and data repositories |
-| Backend | Supabase (Auth, PostgreSQL, Realtime, Storage, Edge Functions) | Shared backend for all four applications |
+| Backend | Supabase (Auth, PostgreSQL, Realtime, Storage, Edge Functions) | Shared backend for all three applications |
 | Maps | MapLibre Native Android + OpenFreeMap Liberty (OpenStreetMap), Android Geocoder | Address picker and live tracking maps |
 | Push notifications | Firebase Cloud Messaging (FCM HTTP v1) | Order-event notifications |
 | Language (UI) | French | All user-facing strings |
@@ -153,7 +153,7 @@ supabase.anonKey=your-public-anon-key
 From the `apps/android/` directory, run:
 
 ```bash
-./gradlew :app:assembleDebug :app-delivery:assembleDebug
+./gradlew :app:assembleRelease :app-delivery:assembleRelease
 ```
 
 The Client app ID is `com.ia.tawsilfood`; the Delivery app ID is `com.ia.tawsilfood.delivery`.
@@ -181,7 +181,7 @@ Authoritative specification documents:
 
 ---
 
-# License
+Demo video: https://youtu.be/pMaSmCckVZQ?si=F8j0gyc_EfpNUaa9
 
 This project is licensed under the [MIT License](../../../LICENSE).
 

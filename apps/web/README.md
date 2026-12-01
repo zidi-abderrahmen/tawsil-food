@@ -84,7 +84,7 @@ TawsilFood Web provides the two web-facing roles of the TawsilFood platform. The
 | Frontend | React 19, TypeScript | Single-page application |
 | Build tool | Vite | Development server and production build |
 | Styling | Tailwind CSS | Utility-first CSS |
-| Backend | Supabase (Auth, PostgreSQL, Realtime, Storage, Edge Functions) | Shared backend for all four applications |
+| Backend | Supabase (Auth, PostgreSQL, Realtime, Storage, Edge Functions) | Shared backend for all three applications |
 | Database | PostgreSQL (7 tables, RLS, RPCs, triggers) | Single shared database; business rules server-side |
 | Language (UI) | French | All user-facing strings |
 | Currency | Tunisian Dinar (DT) | Amounts with three decimals |
@@ -194,7 +194,7 @@ Authoritative specification documents:
 
 ---
 
-# License
+Demo video: https://youtu.be/pMaSmCckVZQ?si=F8j0gyc_EfpNUaa9
 
 This project is licensed under the [MIT License](../../LICENSE).
 

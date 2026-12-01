@@ -1739,7 +1739,7 @@ Source:
 - `docs/source/CAHIER_DES_CHARGES.md`.
 
 Objective:
-Enable push notifications for order status changes and verify the four applications integrate
+Enable push notifications for order status changes and verify the three applications integrate
 against the same Supabase project.
 
 Scope:

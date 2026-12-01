@@ -29,8 +29,8 @@ apps/
     core/
       auth/              # Shared Android authentication module (:core:auth)
 
-docs/
-  ai/                    # Persistent AI project memory
+.github/
+  workflows/             # CI/CD workflows
   source/                # Requirements and roadmap source documents
   rpc-contracts.md       # RPC contract documentation
 
@@ -300,7 +300,7 @@ This is only a source-tree and flow observation. It does not establish build suc
 
 ### 5.1 Database migrations
 
-At the time of inspection, `supabase/migrations/` contains 24 SQL migration files.
+At the time of inspection, `supabase/migrations/` contains 34 SQL migration files.
 
 Their names indicate database work for:
 - Initial schema.
